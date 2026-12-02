@@ -68,7 +68,7 @@ function LanguageMenu({
   useEffect(() => {
     if (!open) return;
     setActive(selectedIndex);
-    listRef.current?.focus();
+    listRef.current?.focus({ preventScroll: true });
     const onPointerDown = (event: PointerEvent) => {
       if (!rootRef.current?.contains(event.target as Node)) setOpen(false);
     };
@@ -78,11 +78,18 @@ function LanguageMenu({
   }, [open]);
 
   useEffect(() => {
-    if (!open) return;
-    listRef.current
-      ?.querySelector<HTMLElement>(`#${CSS.escape(`${id}-${active}`)}`)
-      ?.scrollIntoView({ block: "nearest" });
-  }, [open, active, id]);
+    const list = listRef.current;
+    const item = list?.children[active] as HTMLElement | undefined;
+    if (!open || !list || !item) return;
+    if (item.offsetTop < list.scrollTop) {
+      list.scrollTop = item.offsetTop;
+    } else if (
+      item.offsetTop + item.offsetHeight >
+      list.scrollTop + list.clientHeight
+    ) {
+      list.scrollTop = item.offsetTop + item.offsetHeight - list.clientHeight;
+    }
+  }, [open, active]);
 
   const close = () => {
     setOpen(false);

@@ -348,6 +348,7 @@ function CodeSnippets({
         languages={mergedLangs}
         language={language}
         onLanguageChange={(value) => {
+          if (value === language.language) return;
           const next = mergedLangs.find((lang) => lang.language === value);
           if (!next) return;
           setSelectedSample(next.samples?.[0]);

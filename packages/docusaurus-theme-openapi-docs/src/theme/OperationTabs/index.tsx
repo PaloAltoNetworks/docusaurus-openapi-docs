@@ -7,6 +7,7 @@
 
 import React, {
   cloneElement,
+  createContext,
   useEffect,
   useState,
   useRef,
@@ -201,16 +202,20 @@ function TabsComponent(props: TabProps): React.JSX.Element {
     </TabsProvider>
   );
 }
+export const InCallbackContext = createContext(false);
+
 export default function OperationTabs(props: TabProps): React.JSX.Element {
   const isBrowser = useIsBrowser();
   return (
-    <TabsComponent
-      // Remount tabs after hydration
-      // Temporary fix for https://github.com/facebook/docusaurus/issues/5653
-      key={String(isBrowser)}
-      {...props}
-    >
-      {sanitizeTabsChildren(props.children)}
-    </TabsComponent>
+    <InCallbackContext.Provider value={true}>
+      <TabsComponent
+        // Remount tabs after hydration
+        // Temporary fix for https://github.com/facebook/docusaurus/issues/5653
+        key={String(isBrowser)}
+        {...props}
+      >
+        {sanitizeTabsChildren(props.children)}
+      </TabsComponent>
+    </InCallbackContext.Provider>
   );
 }

@@ -36,7 +36,13 @@
 }
 
 /* Shared helpers */
-.openapi-code-card__sr-only {
+.openapi-compact-select {
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.openapi-compact-select__label {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -45,8 +51,11 @@
   white-space: nowrap;
 }
 
-.openapi-code-card__select {
+.openapi-compact-select__control {
   field-sizing: content;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
   appearance: none;
   padding: 0.25rem 1.5rem 0.25rem 0.5rem;
   border: none;
@@ -60,6 +69,8 @@
   font-family: var(--ifm-font-family-base);
   font-size: 0.8125rem;
   font-weight: var(--ifm-font-weight-semibold);
+  text-overflow: ellipsis;
+  white-space: nowrap;
   cursor: pointer;
 
   &:hover {
@@ -299,11 +310,9 @@
 }
 
 .openapi-code-card__variant {
-  display: flex;
-  align-items: center;
-  flex-shrink: 0;
+  flex: 0 1 auto;
 
-  .openapi-code-card__select {
+  .openapi-compact-select__control {
     color: var(--openapi-modern-muted);
     font-weight: var(--ifm-font-weight-normal);
   }
@@ -345,6 +354,8 @@
   font-family: var(--ifm-font-family-base);
   font-size: 0.8125rem;
   font-weight: var(--ifm-font-weight-semibold);
+  text-overflow: ellipsis;
+  white-space: nowrap;
   cursor: pointer;
 
   &:hover,
@@ -442,10 +453,12 @@
   }
 
   .openapi-response-preview__tabs {
-    flex: 1 1 auto;
+    flex: 0 1 auto;
     gap: 0;
     align-self: stretch;
     min-width: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
   }
 
   .openapi-response-preview__tab {
@@ -475,9 +488,11 @@
 
   .openapi-response-preview__meta {
     display: flex;
-    flex-shrink: 0;
+    flex: 1 1 0;
     align-items: center;
+    justify-content: flex-end;
     gap: 0.25rem;
+    min-width: 5rem;
   }
 
   .openapi-response-preview__mime,
@@ -760,9 +775,8 @@
   }
 }
 
-/* One tab style for MIME, schema, discriminator and status code tabs */
+/* One tab style for schema, discriminator and status code tabs */
 :is(.openapi-layout--modern, .openapi-try-it) {
-  .openapi-tabs__mime-item,
   .openapi-tabs__schema-item,
   .openapi-tabs__discriminator-item,
   .openapi-tabs__response-code-item {
@@ -795,18 +809,9 @@
     }
   }
 
-  .openapi-tabs__mime-item {
-    font-family: var(--ifm-font-family-monospace);
-    font-weight: var(--ifm-font-weight-normal);
-  }
-
   .openapi-tabs__discriminator-tab-label {
     font-weight: inherit;
   }
-}
-
-.openapi-layout--modern .openapi-tabs__mime-container {
-  margin-top: 1.5rem;
 }
 
 /* Try it modal: flat sections, bordered inputs, body-font labels */

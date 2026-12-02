@@ -49,26 +49,38 @@ function toXml(value: any): string {
   }
 }
 
-function serialize(value: any, mimeType: string): string {
-  if (typeof value === "string") return value;
+interface PreviewText {
+  text: string;
+  language: string;
+}
+
+function serialize(value: any, mimeType: string): PreviewText {
+  if (typeof value === "string") {
+    const language = mimeType.includes("xml")
+      ? "xml"
+      : mimeType.includes("json")
+        ? "json"
+        : "shell";
+    return { text: value, language };
+  }
   try {
     if (mimeType.includes("xml") && typeof value === "object") {
-      return toXml(value);
+      return { text: toXml(value), language: "xml" };
     }
   } catch {
     // Fall back to JSON below.
   }
   try {
-    return JSON.stringify(value, null, 2);
+    return { text: JSON.stringify(value, null, 2), language: "json" };
   } catch {
-    return String(value);
+    return { text: String(value), language: "shell" };
   }
 }
 
 function exampleText(
   example: PreviewExample | undefined,
   mimeType: string
-): string | undefined {
+): PreviewText | undefined {
   if (!example) return undefined;
   let value = example.value;
   if (example.schema) {
@@ -148,14 +160,12 @@ function ResponsePreview({ responses }: Props) {
     current?.media.find((m) => m.mimeType === accept) ?? current?.media[0];
   const example =
     media?.examples.find((e) => e.key === exampleKey) ?? media?.examples[0];
-  const text = useMemo(
+  const preview = useMemo(
     () => (media ? exampleText(example, media.mimeType) : undefined),
     [example, media]
   );
 
   if (!current) return null;
-
-  const language = media?.mimeType.includes("xml") ? "xml" : "json";
 
   const selectStatus = (index: number) => {
     setSelected(index);
@@ -262,12 +272,12 @@ function ResponsePreview({ responses }: Props) {
             {current.description}
           </p>
         )}
-        {text ? (
+        {preview?.text ? (
           <CodeBlock
-            language={language}
+            language={preview.language}
             className="openapi-response-preview__code"
           >
-            {text}
+            {preview.text}
           </CodeBlock>
         ) : (
           <p className="openapi-response-preview__empty">

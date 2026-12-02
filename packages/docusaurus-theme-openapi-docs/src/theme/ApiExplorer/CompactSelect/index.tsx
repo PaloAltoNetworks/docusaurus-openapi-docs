@@ -34,13 +34,13 @@ export default function CompactSelect({
 }: Props): React.JSX.Element {
   const id = useId();
   return (
-    <span className={className}>
-      <label htmlFor={id} className="openapi-code-card__sr-only">
+    <span className={clsx("openapi-compact-select", className)}>
+      <label htmlFor={id} className="openapi-compact-select__label">
         {label}
       </label>
       <select
         id={id}
-        className={clsx("openapi-code-card__select", selectClassName)}
+        className={clsx("openapi-compact-select__control", selectClassName)}
         value={value}
         onChange={(event) => onChange(event.target.value)}
       >

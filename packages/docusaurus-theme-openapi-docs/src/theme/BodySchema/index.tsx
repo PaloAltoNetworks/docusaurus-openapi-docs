@@ -5,7 +5,7 @@
  * LICENSE file in the root directory of this source tree.
  * ========================================================================== */
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useContext, useMemo, useState } from "react";
 
 import { translate } from "@docusaurus/Translate";
 import { setAccept } from "@theme/ApiExplorer/Accept/slice";
@@ -13,6 +13,7 @@ import CompactSelect from "@theme/ApiExplorer/CompactSelect";
 import { setContentType } from "@theme/ApiExplorer/ContentType/slice";
 import { useTypedDispatch, useTypedSelector } from "@theme/ApiItem/hooks";
 import Markdown from "@theme/Markdown";
+import { InCallbackContext } from "@theme/OperationTabs";
 import {
   ExampleFromSchema,
   ResponseExample,
@@ -57,18 +58,19 @@ export default function BodySchema({
   const content = body?.content ?? {};
   const mimeTypes = Object.keys(content);
 
+  const inCallback = useContext(InCallbackContext);
   const dispatch = useTypedDispatch();
-  const contentType = useTypedSelector((state: any) =>
+  const storeValue = useTypedSelector((state: any) =>
     isRequest ? state.contentType?.value : state.accept?.value
   );
-  const [selected, setSelected] = useState<string | undefined>(() =>
-    mimeTypes.includes(contentType) ? contentType : mimeTypes[0]
-  );
-
-  useEffect(() => {
-    if (mimeTypes.includes(contentType)) setSelected(contentType);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [contentType]);
+  const [localValue, setLocalValue] = useState<string | undefined>();
+  const selected =
+    !inCallback && mimeTypes.includes(storeValue)
+      ? storeValue
+      : localValue && mimeTypes.includes(localValue)
+        ? localValue
+        : mimeTypes[0];
+  const [examplesOpen, setExamplesOpen] = useState(false);
 
   const media = selected ? content[selected] : undefined;
   const schema =
@@ -78,8 +80,14 @@ export default function BodySchema({
         ? media?.schema
         : undefined;
 
+  const hasExamples =
+    media !== undefined &&
+    ((media.examples !== undefined && Object.keys(media.examples).length > 0) ||
+      media.example != null ||
+      schema !== undefined);
+
   const exampleTabs = useMemo(() => {
-    if (!selected || !media) return undefined;
+    if (!examplesOpen || !selected || !media) return undefined;
     const named =
       media.examples && Object.keys(media.examples).length > 0
         ? (ResponseExamples({
@@ -99,7 +107,7 @@ export default function BodySchema({
         ? (ExampleFromSchema({ schema, mimeType: selected }) as React.ReactNode)
         : null;
     return named || single || auto ? { named, single, auto } : undefined;
-  }, [isRequest, media, schema, selected]);
+  }, [examplesOpen, isRequest, media, schema, selected]);
 
   if (!selected) return null;
 
@@ -148,8 +156,12 @@ export default function BodySchema({
               value={selected}
               options={mimeTypes.map((type) => ({ value: type, label: type }))}
               onChange={(value) => {
-                setSelected(value);
-                dispatch(isRequest ? setContentType(value) : setAccept(value));
+                setLocalValue(value);
+                if (!inCallback) {
+                  dispatch(
+                    isRequest ? setContentType(value) : setAccept(value)
+                  );
+                }
               }}
             />
           ) : (
@@ -179,19 +191,26 @@ export default function BodySchema({
           />
         </ul>
       )}
-      {exampleTabs && (
-        <details className="openapi-body__examples">
+      {hasExamples && (
+        <details
+          className="openapi-body__examples"
+          onToggle={(event) => {
+            if (event.currentTarget.open) setExamplesOpen(true);
+          }}
+        >
           <summary>
             {translate({
               id: "theme.openapi.request.body.examples",
               message: "Examples",
             })}
           </summary>
-          <SchemaTabs className="openapi-tabs__schema">
-            {exampleTabs.auto}
-            {exampleTabs.named}
-            {exampleTabs.single}
-          </SchemaTabs>
+          {exampleTabs && (
+            <SchemaTabs className="openapi-tabs__schema">
+              {exampleTabs.auto}
+              {exampleTabs.named}
+              {exampleTabs.single}
+            </SchemaTabs>
+          )}
         </details>
       )}
     </section>
