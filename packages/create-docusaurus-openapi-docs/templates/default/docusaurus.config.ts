@@ -134,6 +134,11 @@ const config: Config = {
       ],
       copyright: `Copyright © ${new Date().getFullYear()} My Project, Inc. Built with Docusaurus.`,
     },
+    api: {
+      layout: "modern",
+      sidebarMethodBadges: true,
+      hideTableOfContents: true,
+    },
     prism: {
       additionalLanguages: [
         "ruby",

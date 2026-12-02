@@ -1,0 +1,478 @@
+/* ============================================================================
+ * Copyright (c) Palo Alto Networks
+ *
+ * This source code is licensed under the MIT license found in the
+ * LICENSE file in the root directory of this source tree.
+ * ========================================================================== */
+
+/* Modern layout (opt-in). Everything is scoped to the API page and the Try it
+ * modal; no Docusaurus or Infima global values are changed. */
+
+:is(.openapi-layout--modern, .openapi-try-it) {
+  --openapi-modern-radius: 0.875rem;
+  --openapi-modern-radius-sm: 0.5rem;
+  --openapi-modern-border: var(--ifm-color-emphasis-200);
+  --openapi-modern-surface: var(--ifm-background-surface-color);
+  --openapi-modern-code-background: var(--ifm-color-emphasis-100);
+  --openapi-modern-muted: color-mix(
+    in srgb,
+    var(--ifm-font-color-base) 72%,
+    transparent
+  );
+  --openapi-modern-subtle: color-mix(
+    in srgb,
+    var(--ifm-font-color-base) 52%,
+    transparent
+  );
+  --openapi-modern-accent: var(--ifm-color-primary);
+  --openapi-modern-panel-width: 30rem;
+}
+
+[data-theme="dark"] :is(.openapi-layout--modern, .openapi-try-it) {
+  --openapi-modern-border: rgba(255, 255, 255, 0.08);
+  --openapi-modern-surface: rgba(255, 255, 255, 0.02);
+  --openapi-modern-code-background: rgba(255, 255, 255, 0.03);
+}
+
+/* Method badges (endpoint bar and Try it modal) */
+.openapi-method-badge {
+  --openapi-method-color: var(
+    --openapi-badge-neutral,
+    var(--ifm-color-emphasis-600)
+  );
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  padding: 0.125rem 0.5rem;
+  border-radius: var(--openapi-modern-radius-sm, 0.375rem);
+  background-color: color-mix(
+    in srgb,
+    var(--openapi-method-color) 14%,
+    transparent
+  );
+  color: var(--openapi-method-color);
+  font-family: var(--ifm-font-family-monospace);
+  font-size: 0.8125rem;
+  font-weight: var(--ifm-font-weight-semibold);
+  line-height: 1.5;
+}
+
+.openapi-method-badge--get,
+.openapi-method-badge--query {
+  --openapi-method-color: var(--openapi-badge-get, var(--ifm-color-primary));
+}
+
+.openapi-method-badge--post {
+  --openapi-method-color: var(--openapi-badge-post, var(--ifm-color-success));
+}
+
+.openapi-method-badge--put {
+  --openapi-method-color: var(--openapi-badge-put, var(--ifm-color-info));
+}
+
+.openapi-method-badge--patch {
+  --openapi-method-color: var(--openapi-badge-patch, var(--ifm-color-warning));
+}
+
+.openapi-method-badge--delete {
+  --openapi-method-color: var(--openapi-badge-delete, var(--ifm-color-danger));
+}
+
+.openapi-layout--modern {
+  /* Two-column body: content plus a fixed-width code panel */
+  .theme-api-markdown {
+    flex-wrap: nowrap;
+    gap: 3rem;
+  }
+
+  .openapi-left-panel__container {
+    flex: 1 1 auto;
+    min-width: 0;
+    max-width: none;
+    border-right: none;
+  }
+
+  .openapi-right-panel__container {
+    flex: 0 0 var(--openapi-modern-panel-width);
+    max-width: var(--openapi-modern-panel-width);
+    padding-left: 0;
+    padding-right: 0;
+  }
+
+  .openapi__heading {
+    margin-bottom: 1rem !important;
+    font-size: 2.25rem;
+    font-weight: var(--ifm-font-weight-bold);
+    letter-spacing: -0.02em;
+  }
+
+  .openapi__divider {
+    display: none;
+  }
+
+  /* Endpoint bar */
+  .openapi-endpoint-bar {
+    width: 100%;
+    margin-bottom: 2rem;
+    padding: 0.3125rem;
+    border: 1px solid var(--openapi-modern-border);
+    border-radius: var(--openapi-modern-radius);
+
+    .openapi__method-endpoint {
+      flex: 1 1 auto;
+      width: auto;
+      gap: 0.5rem;
+      padding: 0.375rem 0.5rem;
+      border: 1px solid var(--openapi-modern-border);
+      border-radius: calc(var(--openapi-modern-radius) - 0.3125rem);
+      background-color: transparent;
+    }
+
+    .openapi__method-endpoint-path {
+      font-size: 0.9375rem;
+      font-weight: var(--ifm-font-weight-normal);
+    }
+
+    .openapi__method-endpoint-actions {
+      align-self: stretch;
+    }
+
+    .openapi__method-endpoint-try {
+      gap: 0.375rem;
+      height: 100%;
+      padding: 0 1rem;
+      border: none;
+      border-radius: calc(var(--openapi-modern-radius) - 0.3125rem);
+      background-color: var(--openapi-modern-accent);
+      color: var(--ifm-font-color-base-inverse);
+      font-size: 0.9375rem;
+
+      &:hover {
+        background-color: var(--ifm-color-primary-dark);
+      }
+
+      svg {
+        width: 0.875rem;
+        height: 0.875rem;
+      }
+    }
+  }
+}
+
+/* Code panel: one card with a language menu in the header */
+.openapi-code-card {
+  margin-bottom: 1.5rem;
+  border: 1px solid var(--openapi-modern-border);
+  border-radius: var(--openapi-modern-radius);
+  background-color: var(--openapi-modern-surface);
+  overflow: hidden;
+}
+
+.openapi-code-card__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  min-height: 2.75rem;
+  padding: 0 0.5rem 0 0.75rem;
+}
+
+.openapi-code-card__sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.openapi-code-card__select {
+  field-sizing: content;
+  appearance: none;
+  padding: 0.25rem 1.5rem 0.25rem 0.5rem;
+  border: none;
+  border-radius: var(--openapi-modern-radius-sm);
+  background-color: transparent;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='m6 9 6 6 6-6'/></svg>");
+  background-position: right 0.25rem center;
+  background-repeat: no-repeat;
+  background-size: 0.875rem;
+  color: var(--ifm-font-color-base);
+  font-family: var(--ifm-font-family-base);
+  font-size: 0.8125rem;
+  font-weight: var(--ifm-font-weight-semibold);
+  cursor: pointer;
+
+  &:hover {
+    background-color: var(--ifm-color-emphasis-100);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--ifm-color-primary);
+    outline-offset: 1px;
+  }
+}
+
+.openapi-code-card__variant .openapi-code-card__select {
+  color: var(--openapi-modern-muted);
+  font-weight: var(--ifm-font-weight-normal);
+}
+
+.openapi-code-card__code {
+  margin: 0 0.25rem 0.25rem;
+  border-radius: calc(var(--openapi-modern-radius) - 0.25rem);
+  box-shadow: none;
+
+  pre {
+    max-height: 22rem;
+    border-radius: inherit;
+    font-size: 0.8125rem;
+    scrollbar-width: none;
+  }
+
+  .openapi-explorer__code-block-btn-group {
+    top: 0.5rem;
+    right: 0.5rem;
+  }
+}
+
+/* Response example card */
+:is(.openapi-layout--modern, .openapi-try-it) {
+  .openapi-response-preview {
+    border-color: var(--openapi-modern-border);
+    border-radius: var(--openapi-modern-radius);
+    background-color: var(--openapi-modern-surface);
+  }
+
+  .openapi-response-preview__header {
+    min-height: 2.75rem;
+    padding: 0 0.75rem;
+    border-bottom: none;
+  }
+
+  .openapi-response-preview__title {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+
+  .openapi-response-preview__tabs {
+    gap: 0;
+    align-self: stretch;
+  }
+
+  .openapi-response-preview__tab {
+    padding: 0 0.625rem;
+    border: none;
+    border-radius: 0;
+    border-bottom: 2px solid transparent;
+    font-family: var(--ifm-font-family-base);
+    font-size: 0.8125rem;
+    font-weight: var(--ifm-font-weight-normal);
+
+    &::before {
+      display: none;
+    }
+
+    &:hover {
+      color: var(--ifm-font-color-base);
+    }
+
+    &--active {
+      border-bottom-color: var(--ifm-font-color-base);
+      background-color: transparent;
+      color: var(--ifm-font-color-base);
+      font-weight: var(--ifm-font-weight-semibold);
+    }
+  }
+
+  .openapi-response-preview__body {
+    padding: 0 0.25rem 0.25rem;
+  }
+
+  .openapi-response-preview__description {
+    display: none;
+  }
+
+  .openapi-response-preview__code {
+    margin-bottom: 0;
+    border-radius: calc(var(--openapi-modern-radius) - 0.25rem);
+    box-shadow: none;
+
+    pre {
+      font-size: 0.8125rem;
+      scrollbar-width: none;
+    }
+  }
+
+  .openapi-response-preview__empty {
+    padding: 0 0.5rem 0.5rem;
+  }
+}
+
+@media (max-width: 996px) {
+  .openapi-layout--modern {
+    .theme-api-markdown {
+      flex-wrap: wrap;
+      gap: 0;
+    }
+
+    .openapi-right-panel__container {
+      flex-basis: 100%;
+      max-width: 100%;
+    }
+  }
+}
+
+/* Parameter and schema lists: flat rows with dividers */
+.openapi-layout--modern {
+  .openapi-left-panel__container {
+    > h2,
+    .openapi-tabs__heading,
+    .openapi-markdown__details > summary h2,
+    h2.openapi-tabs__heading {
+      font-size: 1.5rem;
+      letter-spacing: -0.01em;
+    }
+  }
+
+  .openapi-params__list-item,
+  .openapi-schema__list-item {
+    margin: 0 !important;
+    padding: 1rem 0 !important;
+    border-left: none !important;
+    border-bottom: 1px solid var(--openapi-modern-border);
+
+    &::before {
+      display: none;
+    }
+
+    &:last-child {
+      border-bottom: none;
+    }
+  }
+
+  .openapi-schema__list-item .openapi-schema__list-item {
+    padding: 0.75rem 0 0.75rem 1rem !important;
+    border-left: 1px solid var(--openapi-modern-border) !important;
+    border-bottom: none;
+  }
+
+  .openapi-schema__container {
+    flex-wrap: wrap;
+    gap: 0.375rem;
+  }
+
+  .openapi-schema__property {
+    margin-top: 0;
+    font-size: 0.9375rem;
+    font-weight: var(--ifm-font-weight-semibold);
+  }
+
+  .openapi-schema__container:hover .openapi-schema__property,
+  .openapi-params__list-item:hover .openapi-schema__property {
+    color: inherit;
+  }
+
+  .openapi-schema__type,
+  .openapi-schema__name {
+    padding: 0.0625rem 0.4375rem;
+    border-radius: 0.375rem;
+    background-color: var(--ifm-color-emphasis-100);
+    color: var(--openapi-modern-muted);
+    font-size: 0.75rem;
+  }
+
+  .openapi-schema__divider {
+    display: none;
+  }
+
+  .openapi-schema__required,
+  .openapi-schema__deprecated,
+  .openapi-schema__nullable {
+    margin-left: 0;
+    padding: 0.0625rem 0.4375rem;
+    border-radius: 0.375rem;
+    font-family: var(--ifm-font-family-monospace);
+    font-size: 0.75rem;
+    font-weight: var(--ifm-font-weight-normal);
+    letter-spacing: 0;
+  }
+
+  .openapi-params__list-item > div,
+  .openapi-params__list-item > p,
+  .openapi-schema__list-item > div > p,
+  .openapi-schema__list-item p {
+    color: var(--openapi-modern-muted);
+    font-size: 0.9375rem;
+  }
+}
+
+.openapi-layout--modern {
+  .openapi-schema__list-item,
+  .openapi-params__list-item {
+    p,
+    > div > div,
+    .openapi-example {
+      margin-bottom: 0.25rem;
+      color: var(--openapi-modern-muted);
+      font-size: 0.9375rem;
+    }
+
+    strong:not(.openapi-schema__property) {
+      color: var(--openapi-modern-subtle);
+      font-weight: var(--ifm-font-weight-normal);
+    }
+
+    .openapi-schema__container + p {
+      margin-top: 0.5rem;
+    }
+  }
+}
+
+/* One tab style for MIME, schema, discriminator and status code tabs */
+:is(.openapi-layout--modern, .openapi-try-it) {
+  .openapi-tabs__mime-item,
+  .openapi-tabs__schema-item,
+  .openapi-tabs__discriminator-item,
+  .openapi-tabs__response-code-item {
+    margin-right: 0.25rem;
+    padding: 0.25rem 0.625rem;
+    border: none !important;
+    border-radius: var(--openapi-modern-radius-sm);
+    background-color: transparent;
+    color: var(--openapi-modern-subtle);
+    font-family: var(--ifm-font-family-base);
+    font-size: 0.8125rem;
+    font-weight: var(--ifm-font-weight-semibold);
+    text-transform: none;
+    opacity: 1;
+    transition:
+      background-color 150ms ease,
+      color 150ms ease;
+
+    &:hover {
+      background-color: var(--ifm-color-emphasis-100);
+      color: var(--ifm-font-color-base);
+    }
+
+    &.active,
+    &.success.active,
+    &.danger.active,
+    &.info.active {
+      background-color: var(--ifm-color-emphasis-200);
+      color: var(--ifm-font-color-base);
+    }
+  }
+
+  .openapi-tabs__mime-item {
+    font-family: var(--ifm-font-family-monospace);
+    font-weight: var(--ifm-font-weight-normal);
+  }
+
+  .openapi-tabs__discriminator-tab-label {
+    font-weight: inherit;
+  }
+}

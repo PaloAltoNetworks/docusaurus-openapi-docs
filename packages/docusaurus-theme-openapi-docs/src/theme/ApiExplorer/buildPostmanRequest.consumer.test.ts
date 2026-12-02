@@ -54,6 +54,11 @@ jest.mock(
   () => ({ useStorageSlot: () => mockStorage }),
   { virtual: true }
 );
+jest.mock("@theme/ApiExplorer/useApiLayout", () => ({
+  __esModule: true,
+  default: () => "classic",
+}));
+
 jest.mock("@theme/ApiItem/hooks", () => ({
   useTypedSelector: (select: (state: any) => any) => select(mockState),
   useTypedDispatch: (select?: (state: any) => any) =>

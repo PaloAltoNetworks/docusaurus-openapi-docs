@@ -14,6 +14,7 @@ import ApiCodeBlock from "@theme/ApiExplorer/ApiCodeBlock";
 import { tryBuildPostmanRequest } from "@theme/ApiExplorer/buildPostmanRequest";
 import CodeTabs from "@theme/ApiExplorer/CodeTabs";
 import { useResolvedEncoding } from "@theme/ApiExplorer/EncodingSelection/useResolvedEncoding";
+import useApiLayout from "@theme/ApiExplorer/useApiLayout";
 import { useTypedSelector } from "@theme/ApiItem/hooks";
 import type { ThemeConfig } from "docusaurus-theme-openapi-docs/src/types";
 import cloneDeep from "lodash/cloneDeep";
@@ -21,6 +22,7 @@ import codegen from "postman-code-generators";
 import * as sdk from "postman-collection";
 
 import { CodeSample, Language } from "./code-snippets-types";
+import CodeCard, { type CodeCardOption } from "./CodeCard";
 import {
   getCodeSampleSourceFromLanguage,
   mergeArraysbyLanguage,
@@ -158,7 +160,11 @@ function CodeSnippets({
     );
   }, [userDefinedLanguageSet, codeSamples]);
 
-  const [persistedOuterTab] = useStorageSlot("docusaurus.tab.code-samples");
+  const layout = useApiLayout();
+  const [persistedOuterTab, persistedOuterTabSlot] = useStorageSlot(
+    "docusaurus.tab.code-samples"
+  );
+  const [cardOption, setCardOption] = useState<string | undefined>();
 
   const initialOuterLanguage = useMemo(
     () => resolveOuterLanguageFromPersistedTab(persistedOuterTab, mergedLangs),
@@ -193,6 +199,7 @@ function CodeSnippets({
   // id that belongs to a different language's samples.
   useEffect(() => {
     setSelectedSample(language?.samples?.[0]);
+    setCardOption(undefined);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [language?.language]);
 
@@ -308,6 +315,53 @@ function CodeSnippets({
 
   if (language === undefined) {
     return null;
+  }
+
+  if (layout === "modern") {
+    const options: CodeCardOption[] = [
+      ...(language.samples ?? []).map((sample, index) => ({
+        value: `sample:${sample}`,
+        label: language.samplesLabels?.[index] ?? sample,
+      })),
+      ...(hideGeneratedSnippets && language.samples?.length
+        ? []
+        : language.variants.map((variant) => ({
+            value: `variant:${variant.toLowerCase()}`,
+            label: variant,
+          }))),
+    ];
+    const option = options.some((opt) => opt.value === cardOption)
+      ? cardOption
+      : options[0]?.value;
+
+    return (
+      <CodeCard
+        languages={mergedLangs}
+        language={language}
+        onLanguageChange={(value) => {
+          const next = mergedLangs.find((lang) => lang.language === value);
+          if (!next) return;
+          setSelectedVariant(next.variants[0]?.toLowerCase());
+          setLanguage(next);
+          persistedOuterTabSlot.set(value);
+        }}
+        options={options}
+        option={option}
+        onOptionChange={(value) => {
+          setCardOption(value);
+          const [kind, ...rest] = value.split(":");
+          const name = rest.join(":");
+          if (kind === "sample") {
+            setSelectedSample(name);
+            setLanguage((prev) => ({ ...prev, sample: name }));
+          } else {
+            setSelectedVariant(name);
+            setLanguage((prev) => ({ ...prev, variant: name }));
+          }
+        }}
+        code={option?.startsWith("sample:") ? codeSampleCodeText : codeText}
+      />
+    );
   }
 
   return (

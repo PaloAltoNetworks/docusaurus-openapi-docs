@@ -160,7 +160,6 @@ function ResponsePreview({ responses }: Props) {
         {current.example ? (
           <CodeBlock
             language={language}
-            title={current.mimeType}
             className="openapi-response-preview__code"
           >
             {current.example}
