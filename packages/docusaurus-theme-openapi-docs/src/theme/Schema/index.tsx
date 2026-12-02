@@ -32,6 +32,7 @@ import SchemaTabs from "@theme/SchemaTabs";
 import TabItem from "@theme/TabItem";
 import clsx from "clsx";
 
+import { isInteractiveTarget } from "./interactive";
 import { getQualifierMessage, getSchemaName } from "../../markdown/schema";
 import type { SchemaObject } from "../../types.d";
 
@@ -115,9 +116,11 @@ const Summary: React.FC<SummaryProps> = ({
       {React.Children.toArray(children).length > 0 && (
         <div
           onClick={(e) => {
-            // Keep links in the description working. Details preventDefaults
-            // clicks inside <summary> to toggle, which would swallow them.
-            if ((e.target as HTMLElement).closest("a")) {
+            // Keep links, buttons and form controls in the description
+            // working (including the code block Copy and Word wrap buttons).
+            // Details preventDefaults clicks inside <summary> to toggle,
+            // which would swallow them.
+            if (isInteractiveTarget(e.target)) {
               e.stopPropagation();
             }
           }}
