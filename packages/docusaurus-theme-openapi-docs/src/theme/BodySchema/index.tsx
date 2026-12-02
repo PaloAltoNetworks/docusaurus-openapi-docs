@@ -8,10 +8,8 @@
 import React, { useContext, useMemo, useState } from "react";
 
 import { translate } from "@docusaurus/Translate";
-import { setAccept } from "@theme/ApiExplorer/Accept/slice";
 import CompactSelect from "@theme/ApiExplorer/CompactSelect";
-import { setContentType } from "@theme/ApiExplorer/ContentType/slice";
-import { useTypedDispatch, useTypedSelector } from "@theme/ApiItem/hooks";
+import useMimeSelection from "@theme/ApiExplorer/CompactSelect/useMimeSelection";
 import Markdown from "@theme/Markdown";
 import {
   ExampleFromSchema,
@@ -59,24 +57,12 @@ export default function BodySchema({
   const mimeTypes = Object.keys(content);
 
   const inCallback = useContext(InCallbackContext);
-  const dispatch = useTypedDispatch();
-  const storeValue = useTypedSelector((state: any) =>
-    isRequest ? state.contentType?.value : state.accept?.value
-  );
-  const storeOptions: string[] =
-    useTypedSelector((state: any) =>
-      isRequest ? state.contentType?.options : state.accept?.options
-    ) ?? [];
-  const [localValue, setLocalValue] = useState<string | undefined>();
-  const selected =
-    localValue && mimeTypes.includes(localValue)
-      ? localValue
-      : !inCallback && mimeTypes.includes(storeValue)
-        ? storeValue
-        : mimeTypes[0];
+  const [selected, selectMime] = useMimeSelection(mimeTypes, schemaType, {
+    followStore: !inCallback,
+  });
   const [examplesOpen, setExamplesOpen] = useState(false);
 
-  const media = selected ? content[selected] : undefined;
+  const media = (selected && content[selected]) || undefined;
   const schema =
     isRequest && mimeTypes.length === 1
       ? (media?.schema ?? media)
@@ -159,16 +145,7 @@ export default function BodySchema({
               }
               value={selected}
               options={mimeTypes.map((type) => ({ value: type, label: type }))}
-              onChange={(value) => {
-                if (!inCallback && storeOptions.includes(value)) {
-                  setLocalValue(undefined);
-                  dispatch(
-                    isRequest ? setContentType(value) : setAccept(value)
-                  );
-                } else {
-                  setLocalValue(value);
-                }
-              }}
+              onChange={selectMime}
             />
           ) : (
             <span className="openapi-body__mime">{selected}</span>

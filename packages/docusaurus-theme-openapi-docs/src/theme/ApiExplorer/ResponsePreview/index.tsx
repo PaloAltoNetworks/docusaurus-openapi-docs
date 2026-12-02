@@ -8,10 +8,8 @@
 import React, { useId, useMemo, useState } from "react";
 
 import { translate } from "@docusaurus/Translate";
-import { setAccept } from "@theme/ApiExplorer/Accept/slice";
 import CompactSelect from "@theme/ApiExplorer/CompactSelect";
-import { statusTone } from "@theme/ApiExplorer/utils/endpoint";
-import { useTypedDispatch, useTypedSelector } from "@theme/ApiItem/hooks";
+import useMimeSelection from "@theme/ApiExplorer/CompactSelect/useMimeSelection";
 import CodeBlock from "@theme/CodeBlock";
 import { json2xml } from "@theme/ResponseExamples";
 import clsx from "clsx";
@@ -160,19 +158,14 @@ function ResponsePreview({ responses }: Props) {
   );
   const [selected, setSelected] = useState(0);
   const [exampleKey, setExampleKey] = useState<string | undefined>();
-  const [localMime, setLocalMime] = useState<string | undefined>();
-  const accept = useTypedSelector((state: any) => state.accept?.value);
-  const acceptOptions: string[] = useTypedSelector(
-    (state: any) => state.accept?.options ?? []
-  );
-  const dispatch = useTypedDispatch();
   const baseId = useId();
 
   const current = entries[Math.min(selected, entries.length - 1)];
-  const media =
-    current?.media.find((m) => m.mimeType === localMime) ??
-    current?.media.find((m) => m.mimeType === accept) ??
-    current?.media[0];
+  const [mimeType, selectMime] = useMimeSelection(
+    current?.media.map((m) => m.mimeType) ?? [],
+    "response"
+  );
+  const media = current?.media.find((m) => m.mimeType === mimeType);
   const example =
     media?.examples.find((e) => e.key === exampleKey) ?? media?.examples[0];
   const preview = useMemo(
@@ -185,7 +178,6 @@ function ResponsePreview({ responses }: Props) {
   const selectStatus = (index: number) => {
     setSelected(index);
     setExampleKey(undefined);
-    setLocalMime(undefined);
   };
 
   return (
@@ -215,11 +207,9 @@ function ResponsePreview({ responses }: Props) {
               aria-selected={i === selected}
               aria-controls={`${baseId}-panel`}
               tabIndex={i === selected ? 0 : -1}
-              className={clsx(
-                "openapi-response-preview__tab",
-                `openapi-response-preview__tab--${statusTone(entry.code)}`,
-                { "openapi-response-preview__tab--active": i === selected }
-              )}
+              className={clsx("openapi-response-preview__tab", {
+                "openapi-response-preview__tab--active": i === selected,
+              })}
               onClick={() => selectStatus(i)}
               onKeyDown={(e) => {
                 if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
@@ -250,12 +240,7 @@ function ResponsePreview({ responses }: Props) {
                   label: m.mimeType,
                 }))}
                 onChange={(value) => {
-                  if (acceptOptions.includes(value)) {
-                    dispatch(setAccept(value));
-                    setLocalMime(undefined);
-                  } else {
-                    setLocalMime(value);
-                  }
+                  selectMime(value);
                   setExampleKey(undefined);
                 }}
               />

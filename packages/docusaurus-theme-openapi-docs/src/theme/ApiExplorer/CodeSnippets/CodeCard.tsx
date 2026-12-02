@@ -13,12 +13,21 @@ import CompactSelect, {
   type CompactSelectOption,
 } from "@theme/ApiExplorer/CompactSelect";
 
+import codegen from "postman-code-generators";
+
 import { Language } from "./code-snippets-types";
+
+let codegenLabels: Map<string, string> | undefined;
 
 export function languageLabel(lang: Language): string {
   if (lang.language === "nodejs") return "Node.js";
+  codegenLabels ??= new Map(
+    codegen
+      .getLanguageList()
+      .map((item: any) => [item.key, item.label] as [string, string])
+  );
   return (
-    lang.codeSampleLanguage ??
+    codegenLabels.get(lang.language) ??
     lang.language.charAt(0).toUpperCase() + lang.language.slice(1)
   );
 }

@@ -42,13 +42,17 @@
   min-width: 0;
 }
 
-.openapi-compact-select__label {
+%openapi-visually-hidden {
   position: absolute;
   width: 1px;
   height: 1px;
   overflow: hidden;
   clip: rect(0 0 0 0);
   white-space: nowrap;
+}
+
+.openapi-compact-select__label {
+  @extend %openapi-visually-hidden;
 }
 
 %openapi-compact-control {
@@ -434,11 +438,7 @@
   }
 
   .openapi-response-preview__title {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0 0 0 0);
+    @extend %openapi-visually-hidden;
   }
 
   .openapi-response-preview__tabs {
