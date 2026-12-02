@@ -592,3 +592,83 @@
     margin-top: 1.5rem;
   }
 }
+
+.openapi-layout--modern {
+  .openapi-markdown__details > div > div > ul[style],
+  .openapi-markdown__details > div > div > div[style] {
+    margin-left: 0 !important;
+  }
+
+  .openapi-tabs__response-header-section {
+    margin-top: 2.5rem;
+    padding-top: 0;
+    border-top: none;
+
+    .openapi-tabs__heading {
+      margin: 0;
+    }
+  }
+
+  .openapi-tabs__response-container {
+    padding-left: 0;
+  }
+}
+
+/* Code card: buttons always visible in the header; code area blends into the card */
+.openapi-code-card {
+  position: relative;
+
+  .openapi-code-card__header {
+    padding-right: 6.5rem;
+  }
+
+  .openapi-explorer__code-block-container {
+    background: var(--openapi-modern-code-background);
+  }
+
+  .openapi-explorer__code-block-content {
+    position: static;
+  }
+
+  .openapi-explorer__code-block-btn-group {
+    top: 0.5rem;
+    right: 0.5rem;
+
+    button {
+      padding: 0.3125rem;
+      border: none;
+      border-radius: var(--openapi-modern-radius-sm);
+      background: transparent;
+      color: var(--openapi-modern-subtle);
+      opacity: 1;
+
+      &:hover {
+        background-color: var(--ifm-color-emphasis-100);
+        color: var(--ifm-font-color-base);
+      }
+    }
+  }
+}
+
+/* Inline code in the content column */
+.openapi-layout--modern .openapi-left-panel__container code {
+  padding: 0.0625rem 0.375rem;
+  border: 1px solid var(--openapi-modern-border);
+  border-radius: 0.375rem;
+  background-color: var(--ifm-color-emphasis-100);
+  color: var(--ifm-font-color-base);
+  font-size: 0.8125em;
+  vertical-align: baseline;
+}
+
+:is(.openapi-layout--modern, .openapi-try-it) {
+  .openapi-code-card pre,
+  .openapi-response-preview__code,
+  .openapi-response-preview__code pre {
+    background-color: var(--openapi-modern-code-background) !important;
+  }
+
+  .openapi-response-preview__code pre {
+    background-color: transparent !important;
+  }
+}
