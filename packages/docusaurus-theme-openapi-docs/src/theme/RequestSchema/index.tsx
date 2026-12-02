@@ -9,9 +9,11 @@ import React from "react";
 
 import BrowserOnly from "@docusaurus/BrowserOnly";
 import { translate } from "@docusaurus/Translate";
+import useApiLayout from "@theme/ApiExplorer/useApiLayout";
 import Details from "@theme/Details";
 import Markdown from "@theme/Markdown";
 import MimeTabs from "@theme/MimeTabs"; // Assume these components exist
+import ModernRequestSchema from "@theme/RequestSchema/Modern";
 import {
   ExampleFromSchema,
   ResponseExample,
@@ -225,9 +227,17 @@ const RequestSchemaComponent: React.FC<Props> = ({ title, body, style }) => {
 };
 
 const RequestSchema: React.FC<Props> = (props) => {
+  const layout = useApiLayout();
   return (
     <BrowserOnly fallback={<SkeletonLoader size="sm" />}>
       {() => {
+        if (
+          layout === "modern" &&
+          props.body?.content &&
+          Object.keys(props.body.content).length > 0
+        ) {
+          return <ModernRequestSchema {...props} />;
+        }
         return <RequestSchemaComponent {...props} />;
       }}
     </BrowserOnly>

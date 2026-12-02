@@ -672,3 +672,73 @@
     background-color: transparent !important;
   }
 }
+
+@media (max-width: 576px) {
+  .openapi-layout--modern .openapi-endpoint-bar {
+    flex-wrap: nowrap;
+
+    .openapi__method-endpoint {
+      flex: 1 1 auto;
+    }
+
+    .openapi__method-endpoint-actions {
+      flex-basis: auto;
+    }
+
+    .openapi__method-endpoint-try {
+      padding: 0 0.75rem;
+    }
+  }
+}
+
+/* Request body section (RequestSchema/Modern) */
+.openapi-body {
+  margin-top: 2rem;
+}
+
+.openapi-body__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid var(--openapi-modern-border);
+}
+
+.openapi-body__title {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: var(--ifm-font-weight-semibold);
+}
+
+.openapi-body__meta {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.openapi-body__mime,
+.openapi-body__mime-select {
+  color: var(--openapi-modern-subtle);
+  font-family: var(--ifm-font-family-monospace);
+  font-size: 0.8125rem;
+  font-weight: var(--ifm-font-weight-normal);
+}
+
+.openapi-body__description {
+  margin-top: 1rem;
+  color: var(--openapi-modern-muted);
+
+  p {
+    margin-bottom: 0;
+  }
+}
+
+.openapi-body__fields {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
