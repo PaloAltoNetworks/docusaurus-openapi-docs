@@ -743,8 +743,8 @@
   list-style: none;
 }
 
-/* Description first, then the endpoint bar (Mintlify subtitle position).
- * Content after the first structural block keeps its source order. */
+/* A first description paragraph shows above the endpoint bar, as a subtitle.
+ * Everything else keeps its source order. */
 @media (min-width: 577px) {
   .openapi-layout--modern .openapi-left-panel__container {
     position: relative;
@@ -752,31 +752,15 @@
     flex-direction: column;
 
     > .openapi__heading ~ * {
-      order: 1;
+      order: 3;
     }
 
     > .openapi-endpoint-bar {
       order: 2;
     }
 
-    > .openapi-endpoint-bar
-      ~ :is(
-        h2,
-        .openapi-markdown__details,
-        .openapi-body,
-        .tabs-container,
-        .openapi-tabs__container
-      ),
-    > .openapi-endpoint-bar
-      ~ :is(
-        h2,
-        .openapi-markdown__details,
-        .openapi-body,
-        .tabs-container,
-        .openapi-tabs__container
-      )
-      ~ * {
-      order: 3;
+    > .openapi-endpoint-bar + p {
+      order: 1;
     }
 
     > .openapi-page-actions {
@@ -796,10 +780,6 @@
 
     > .openapi-page-actions:first-child + .openapi__heading {
       padding-right: 11rem;
-    }
-
-    > .openapi__heading + .openapi-endpoint-bar ~ p:first-of-type {
-      margin-top: -0.25rem;
     }
   }
 }
