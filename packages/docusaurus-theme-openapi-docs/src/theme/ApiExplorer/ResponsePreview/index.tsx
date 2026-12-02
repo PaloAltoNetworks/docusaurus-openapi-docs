@@ -42,10 +42,11 @@ function toXml(value: any): string {
     lineSeparator: "\n",
     collapseContent: true,
   };
+  const clean = JSON.parse(JSON.stringify(value));
   try {
-    return format(json2xml(value, ""), options);
+    return format(json2xml(clean, ""), options);
   } catch {
-    return format(json2xml({ root: value }, ""), options);
+    return format(json2xml({ root: clean }, ""), options);
   }
 }
 
@@ -60,7 +61,11 @@ function serialize(value: any, mimeType: string): PreviewText {
       ? "xml"
       : mimeType.includes("json")
         ? "json"
-        : "shell";
+        : mimeType.includes("yaml")
+          ? "yaml"
+          : mimeType.includes("html")
+            ? "html"
+            : "text";
     return { text: value, language };
   }
   try {
@@ -73,7 +78,7 @@ function serialize(value: any, mimeType: string): PreviewText {
   try {
     return { text: JSON.stringify(value, null, 2), language: "json" };
   } catch {
-    return { text: String(value), language: "shell" };
+    return { text: String(value), language: "text" };
   }
 }
 

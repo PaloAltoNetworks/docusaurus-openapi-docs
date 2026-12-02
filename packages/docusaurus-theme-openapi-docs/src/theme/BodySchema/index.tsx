@@ -13,7 +13,6 @@ import CompactSelect from "@theme/ApiExplorer/CompactSelect";
 import { setContentType } from "@theme/ApiExplorer/ContentType/slice";
 import { useTypedDispatch, useTypedSelector } from "@theme/ApiItem/hooks";
 import Markdown from "@theme/Markdown";
-import { InCallbackContext } from "@theme/OperationTabs";
 import {
   ExampleFromSchema,
   ResponseExample,
@@ -22,6 +21,7 @@ import {
 import SchemaNode from "@theme/Schema";
 import SchemaExpansionControl from "@theme/SchemaExpansion";
 import SchemaTabs from "@theme/SchemaTabs";
+import { InCallbackContext } from "@theme/utils/tabsUtils";
 import type { MediaTypeObject } from "docusaurus-plugin-openapi-docs/src/openapi/types";
 
 export interface Props {
@@ -84,7 +84,7 @@ export default function BodySchema({
     media !== undefined &&
     ((media.examples !== undefined && Object.keys(media.examples).length > 0) ||
       media.example != null ||
-      schema !== undefined);
+      (schema !== undefined && Object.keys(schema).length > 0));
 
   const exampleTabs = useMemo(() => {
     if (!examplesOpen || !selected || !media) return undefined;
@@ -204,12 +204,21 @@ export default function BodySchema({
               message: "Examples",
             })}
           </summary>
-          {exampleTabs && (
+          {exampleTabs ? (
             <SchemaTabs className="openapi-tabs__schema">
               {exampleTabs.auto}
               {exampleTabs.named}
               {exampleTabs.single}
             </SchemaTabs>
+          ) : (
+            examplesOpen && (
+              <p className="openapi-body__empty">
+                {translate({
+                  id: "theme.openapi.request.body.noExamples",
+                  message: "No examples",
+                })}
+              </p>
+            )
           )}
         </details>
       )}

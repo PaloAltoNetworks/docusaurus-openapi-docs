@@ -7,7 +7,6 @@
 
 import React, {
   cloneElement,
-  createContext,
   useEffect,
   useState,
   useRef,
@@ -19,6 +18,7 @@ import clsx from "clsx";
 
 import { useScrollPositionBlocker } from "@theme/utils/scrollUtils";
 import {
+  InCallbackContext,
   sanitizeTabsChildren,
   type TabItemProps,
   TabProps,
@@ -202,8 +202,6 @@ function TabsComponent(props: TabProps): React.JSX.Element {
     </TabsProvider>
   );
 }
-export const InCallbackContext = createContext(false);
-
 export default function OperationTabs(props: TabProps): React.JSX.Element {
   const isBrowser = useIsBrowser();
   return (

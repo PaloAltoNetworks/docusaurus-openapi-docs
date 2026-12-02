@@ -57,7 +57,9 @@ function TryItDrawer({ item, infoPath, snippets }: Props) {
     let attempts = 0;
     const focusFirstField = () => {
       const fields = Array.from(
-        panel?.querySelectorAll<HTMLElement>("input, select, textarea") ?? []
+        panel?.querySelectorAll<HTMLElement>(
+          ".openapi-try-it__form :is(input, select, textarea)"
+        ) ?? []
       );
       const target =
         fields.find(isVisible) ??
