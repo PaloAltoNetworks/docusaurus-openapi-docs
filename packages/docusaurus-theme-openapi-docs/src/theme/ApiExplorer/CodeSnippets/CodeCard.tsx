@@ -5,7 +5,7 @@
  * LICENSE file in the root directory of this source tree.
  * ========================================================================== */
 
-import React, { useEffect, useId, useRef } from "react";
+import React, { useEffect, useId, useRef, useState } from "react";
 
 import { translate } from "@docusaurus/Translate";
 import ApiCodeBlock from "@theme/ApiExplorer/ApiCodeBlock";
@@ -92,77 +92,167 @@ function Select({
   );
 }
 
-function LanguageTabs({
+function LanguageLogo({ language }: { language: Language }) {
+  return (
+    <span
+      aria-hidden="true"
+      className={`openapi-code-card__logo openapi-tabs__code-item--${language.logoClass}`}
+    />
+  );
+}
+
+function LanguageMenu({
   languages,
   language,
   onLanguageChange,
 }: Pick<CodeCardProps, "languages" | "language" | "onLanguageChange">) {
-  const listRef = useRef<HTMLDivElement>(null);
+  const [open, setOpen] = useState(false);
+  const [active, setActive] = useState(0);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const listRef = useRef<HTMLUListElement>(null);
+  const id = useId();
+  const label = translate({
+    id: "theme.openapi.codeCard.language",
+    message: "Language",
+  });
+
+  const selectedIndex = Math.max(
+    0,
+    languages.findIndex((lang) => lang.language === language.language)
+  );
 
   useEffect(() => {
-    const list = listRef.current;
-    const active = list?.querySelector<HTMLElement>('[aria-selected="true"]');
-    if (!list || !active) return;
-    const start = active.offsetLeft - list.offsetLeft;
-    const end = start + active.offsetWidth;
-    if (start < list.scrollLeft || end > list.scrollLeft + list.clientWidth) {
-      list.scrollLeft = start - 8;
-    }
-  }, [language.language]);
+    if (!open) return;
+    setActive(selectedIndex);
+    listRef.current?.focus();
+    const onPointerDown = (event: PointerEvent) => {
+      if (!rootRef.current?.contains(event.target as Node)) setOpen(false);
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    return () => document.removeEventListener("pointerdown", onPointerDown);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
 
-  const select = (index: number) => {
-    const next = languages[(index + languages.length) % languages.length];
-    onLanguageChange(next.language);
-    requestAnimationFrame(() =>
-      listRef.current
-        ?.querySelector<HTMLElement>(`[data-language="${next.language}"]`)
-        ?.focus()
-    );
+  useEffect(() => {
+    if (!open) return;
+    listRef.current
+      ?.querySelector<HTMLElement>(`#${CSS.escape(`${id}-${active}`)}`)
+      ?.scrollIntoView({ block: "nearest" });
+  }, [open, active, id]);
+
+  const close = () => {
+    setOpen(false);
+    buttonRef.current?.focus();
+  };
+
+  const choose = (index: number) => {
+    onLanguageChange(languages[index].language);
+    close();
+  };
+
+  const onListKeyDown = (event: React.KeyboardEvent<HTMLUListElement>) => {
+    const last = languages.length - 1;
+    switch (event.key) {
+      case "ArrowDown":
+        event.preventDefault();
+        setActive((i) => Math.min(i + 1, last));
+        break;
+      case "ArrowUp":
+        event.preventDefault();
+        setActive((i) => Math.max(i - 1, 0));
+        break;
+      case "Home":
+        event.preventDefault();
+        setActive(0);
+        break;
+      case "End":
+        event.preventDefault();
+        setActive(last);
+        break;
+      case "Enter":
+      case " ":
+        event.preventDefault();
+        choose(active);
+        break;
+      case "Escape":
+        event.preventDefault();
+        event.stopPropagation();
+        close();
+        break;
+      case "Tab":
+        setOpen(false);
+        break;
+      default:
+        if (event.key.length === 1) {
+          const key = event.key.toLowerCase();
+          const match = languages.findIndex(
+            (lang, i) =>
+              i > active && languageLabel(lang).toLowerCase().startsWith(key)
+          );
+          const wrapped =
+            match >= 0
+              ? match
+              : languages.findIndex((lang) =>
+                  languageLabel(lang).toLowerCase().startsWith(key)
+                );
+          if (wrapped >= 0) setActive(wrapped);
+        }
+    }
   };
 
   return (
-    <div
-      ref={listRef}
-      className="openapi-code-card__tabs"
-      role="tablist"
-      aria-label={translate({
-        id: "theme.openapi.codeCard.language",
-        message: "Language",
-      })}
-    >
-      {languages.map((lang, index) => {
-        const selected = lang.language === language.language;
-        return (
-          <button
-            key={lang.language}
-            type="button"
-            role="tab"
-            data-language={lang.language}
-            aria-selected={selected}
-            tabIndex={selected ? 0 : -1}
-            className="openapi-code-card__tab"
-            title={languageLabel(lang)}
-            onClick={() => onLanguageChange(lang.language)}
-            onKeyDown={(event) => {
-              if (event.key === "ArrowRight") {
-                event.preventDefault();
-                select(index + 1);
-              } else if (event.key === "ArrowLeft") {
-                event.preventDefault();
-                select(index - 1);
+    <div ref={rootRef} className="openapi-code-card__menu">
+      <button
+        ref={buttonRef}
+        type="button"
+        className="openapi-code-card__menu-button"
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-controls={`${id}-list`}
+        aria-label={`${label}: ${languageLabel(language)}`}
+        onClick={() => setOpen((value) => !value)}
+        onKeyDown={(event) => {
+          if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+            event.preventDefault();
+            setOpen(true);
+          }
+        }}
+      >
+        <LanguageLogo language={language} />
+        {languageLabel(language)}
+      </button>
+      {open && (
+        <ul
+          ref={listRef}
+          id={`${id}-list`}
+          className="openapi-code-card__menu-list"
+          role="listbox"
+          tabIndex={-1}
+          aria-label={label}
+          aria-activedescendant={`${id}-${active}`}
+          onKeyDown={onListKeyDown}
+        >
+          {languages.map((lang, index) => (
+            <li
+              key={lang.language}
+              id={`${id}-${index}`}
+              role="option"
+              aria-selected={index === selectedIndex}
+              className={
+                index === active
+                  ? "openapi-code-card__menu-item openapi-code-card__menu-item--active"
+                  : "openapi-code-card__menu-item"
               }
-            }}
-          >
-            <span
-              aria-hidden="true"
-              className={`openapi-code-card__logo openapi-tabs__code-item--${lang.logoClass}`}
-            />
-            <span className="openapi-code-card__tab-label">
+              onPointerMove={() => setActive(index)}
+              onClick={() => choose(index)}
+            >
+              <LanguageLogo language={lang} />
               {languageLabel(lang)}
-            </span>
-          </button>
-        );
-      })}
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }
@@ -179,7 +269,7 @@ export default function CodeCard({
   return (
     <div className="openapi-code-card">
       <div className="openapi-code-card__header">
-        <LanguageTabs
+        <LanguageMenu
           languages={languages}
           language={language}
           onLanguageChange={onLanguageChange}
