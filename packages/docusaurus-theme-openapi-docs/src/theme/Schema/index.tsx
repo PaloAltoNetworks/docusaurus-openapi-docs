@@ -56,6 +56,8 @@ interface SummaryProps {
     nullable?: boolean;
   };
   required?: boolean | string[];
+  /** Content rendered under the summary line, visible while collapsed. */
+  children?: React.ReactNode;
 }
 
 const Summary: React.FC<SummaryProps> = ({
@@ -63,6 +65,7 @@ const Summary: React.FC<SummaryProps> = ({
   schemaName,
   schema,
   required,
+  children,
 }) => {
   const { deprecated, nullable } = schema;
 
@@ -109,6 +112,19 @@ const Summary: React.FC<SummaryProps> = ({
           </span>
         )}
       </span>
+      {React.Children.toArray(children).length > 0 && (
+        <div
+          onClick={(e) => {
+            // Keep links in the description working. Details preventDefaults
+            // clicks inside <summary> to toggle, which would swallow them.
+            if ((e.target as HTMLElement).closest("a")) {
+              e.stopPropagation();
+            }
+          }}
+        >
+          {children}
+        </div>
+      )}
     </summary>
   );
 };
@@ -664,14 +680,17 @@ const SchemaNodeDetails: React.FC<SchemaEdgeProps> = ({
             schemaName={schemaName}
             schema={schema}
             required={required}
-          />
+          >
+            {schema.description && (
+              <MarkdownWrapper text={schema.description} />
+            )}
+            {getQualifierMessage(schema) && (
+              <MarkdownWrapper text={getQualifierMessage(schema)} />
+            )}
+          </Summary>
         }
       >
         <div style={{ marginLeft: "1rem" }}>
-          {schema.description && <MarkdownWrapper text={schema.description} />}
-          {getQualifierMessage(schema) && (
-            <MarkdownWrapper text={getQualifierMessage(schema)} />
-          )}
           <SchemaDepthProvider depth={depth + 1}>
             <SchemaNode
               schema={schema}
