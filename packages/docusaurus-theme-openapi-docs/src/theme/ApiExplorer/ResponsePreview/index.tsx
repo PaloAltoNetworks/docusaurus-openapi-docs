@@ -36,17 +36,6 @@ interface PreviewEntry {
   media: PreviewMedia[];
 }
 
-function orderMimeTypes(content: Record<string, any>): string[] {
-  const types = Object.keys(content);
-  const preferred =
-    types.find((t) => t.includes("json")) ??
-    types.find((t) => t.includes("xml")) ??
-    types[0];
-  return preferred
-    ? [preferred, ...types.filter((t) => t !== preferred)]
-    : types;
-}
-
 function toXml(value: any): string {
   const options = {
     indentation: "  ",
@@ -105,12 +94,22 @@ function buildMedia(mimeType: string, media: any): PreviewMedia {
     }
   }
   if (examples.length === 0 && media?.example != null) {
-    examples.push({ key: "example", label: "Example", value: media.example });
+    examples.push({
+      key: "example",
+      label: translate({
+        id: "theme.openapi.responseExamples.example",
+        message: "Example",
+      }),
+      value: media.example,
+    });
   }
   if (examples.length === 0 && media?.schema) {
     examples.push({
       key: "schema",
-      label: "Example (auto)",
+      label: translate({
+        id: "theme.openapi.responseExamples.autoExample",
+        message: "Example (auto)",
+      }),
       schema: media.schema,
     });
   }
@@ -122,9 +121,7 @@ function buildEntry(code: string, response: any): PreviewEntry {
   return {
     code,
     description: response?.description?.split("\n")[0],
-    media: orderMimeTypes(content).map((type) =>
-      buildMedia(type, content[type])
-    ),
+    media: Object.keys(content).map((type) => buildMedia(type, content[type])),
   };
 }
 

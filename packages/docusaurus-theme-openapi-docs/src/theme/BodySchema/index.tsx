@@ -95,17 +95,18 @@ export default function BodySchema({
           }) as React.ReactNode)
         : null;
     const auto =
-      !named && !single && schema !== undefined
+      schema !== undefined && (!isRequest || (!named && !single))
         ? (ExampleFromSchema({ schema, mimeType: selected }) as React.ReactNode)
         : null;
     return named || single || auto ? { named, single, auto } : undefined;
-  }, [media, schema, selected]);
+  }, [isRequest, media, schema, selected]);
 
   if (!selected) return null;
 
-  const required = isRequest
-    ? Boolean(body?.required)
-    : body?.required === true;
+  const required =
+    isRequest && mimeTypes.length === 1
+      ? Boolean(body?.required)
+      : body?.required === true;
 
   return (
     <section className="openapi-body" style={style}>
@@ -187,9 +188,9 @@ export default function BodySchema({
             })}
           </summary>
           <SchemaTabs className="openapi-tabs__schema">
+            {exampleTabs.auto}
             {exampleTabs.named}
             {exampleTabs.single}
-            {exampleTabs.auto}
           </SchemaTabs>
         </details>
       )}

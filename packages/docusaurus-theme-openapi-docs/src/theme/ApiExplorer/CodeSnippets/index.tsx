@@ -164,7 +164,6 @@ function CodeSnippets({
   const [persistedOuterTab, persistedOuterTabSlot] = useStorageSlot(
     "docusaurus.tab.code-samples"
   );
-  const [cardOption, setCardOption] = useState<string | undefined>();
 
   const initialOuterLanguage = useMemo(
     () => resolveOuterLanguageFromPersistedTab(persistedOuterTab, mergedLangs),
@@ -199,7 +198,6 @@ function CodeSnippets({
   // id that belongs to a different language's samples.
   useEffect(() => {
     setSelectedSample(language?.samples?.[0]);
-    setCardOption(undefined);
     if (layout === "modern") setSelectedVariant(undefined);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [language?.language]);
@@ -337,9 +335,13 @@ function CodeSnippets({
       !options.some((opt) => opt.value === configuredVariant)
         ? options[0]?.value
         : configuredVariant;
-    const option = options.some((opt) => opt.value === cardOption)
-      ? cardOption
-      : defaultOption;
+    const chosen = [
+      selectedSample && language.samples?.includes(selectedSample)
+        ? `sample:${selectedSample}`
+        : undefined,
+      selectedVariant ? `variant:${selectedVariant.toLowerCase()}` : undefined,
+    ].find((value) => options.some((opt) => opt.value === value));
+    const option = chosen ?? defaultOption;
 
     return (
       <CodeCard
@@ -348,20 +350,23 @@ function CodeSnippets({
         onLanguageChange={(value) => {
           const next = mergedLangs.find((lang) => lang.language === value);
           if (!next) return;
+          setSelectedSample(next.samples?.[0]);
+          setSelectedVariant(undefined);
           setLanguage(next);
           persistedOuterTabSlot.set(value);
         }}
         options={options}
         option={option}
         onOptionChange={(value) => {
-          setCardOption(value);
           const [kind, ...rest] = value.split(":");
           const name = rest.join(":");
           if (kind === "sample") {
             const index = language.samples?.indexOf(name) ?? -1;
             setSelectedSample(name);
+            setSelectedVariant(undefined);
             setCodeSampleCodeText(language.samplesSources?.[index] ?? "");
           } else {
+            setSelectedSample(undefined);
             setSelectedVariant(name);
             setLanguage((prev) => ({ ...prev, variant: name }));
           }

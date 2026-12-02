@@ -152,7 +152,7 @@ function LanguageMenu({
         className="openapi-code-card__menu-button"
         aria-haspopup="listbox"
         aria-expanded={open}
-        aria-controls={`${id}-list`}
+        aria-controls={open ? `${id}-list` : undefined}
         aria-label={`${label}: ${languageLabel(language)}`}
         onClick={() => setOpen((value) => !value)}
         onKeyDown={(event) => {
