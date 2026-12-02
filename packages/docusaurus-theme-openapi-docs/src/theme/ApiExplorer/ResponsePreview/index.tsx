@@ -9,7 +9,7 @@ import React, { useId, useMemo, useState } from "react";
 
 import { translate } from "@docusaurus/Translate";
 import CompactSelect from "@theme/ApiExplorer/CompactSelect";
-import useMimeSelection from "@theme/ApiExplorer/CompactSelect/useMimeSelection";
+import useMimeSelection from "@theme/ApiExplorer/useMimeSelection";
 import CodeBlock from "@theme/CodeBlock";
 import { json2xml } from "@theme/ResponseExamples";
 import clsx from "clsx";
@@ -102,25 +102,25 @@ function exampleText(
 
 function buildMedia(mimeType: string, media: any): PreviewMedia {
   const examples: PreviewExample[] = [];
-  if (media?.examples && typeof media.examples === "object") {
-    for (const [key, example] of Object.entries<any>(media.examples)) {
-      if (example?.value == null) continue;
-      examples.push({
-        key,
-        label: example.summary ?? key,
-        value: example.value,
-      });
-    }
-  }
-  if (examples.length === 0 && media?.example != null) {
+  if (media?.example != null) {
     examples.push({
-      key: "example",
+      key: "#example",
       label: translate({
         id: "theme.openapi.responseExamples.example",
         message: "Example",
       }),
       value: media.example,
     });
+  }
+  if (media?.examples && typeof media.examples === "object") {
+    for (const [key, example] of Object.entries<any>(media.examples)) {
+      if (example?.value === undefined) continue;
+      examples.push({
+        key,
+        label: example.summary ?? key,
+        value: example.value,
+      });
+    }
   }
   if (examples.length === 0 && media?.schema) {
     examples.push({

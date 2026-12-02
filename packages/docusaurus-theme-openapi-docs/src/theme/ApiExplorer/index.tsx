@@ -19,6 +19,8 @@ import useCanSendRequest from "@theme/ApiExplorer/useCanSendRequest";
 import type { ApiItem } from "docusaurus-plugin-openapi-docs/src/types";
 import * as sdk from "postman-collection";
 
+const NO_CODE_SAMPLES: any[] = [];
+
 function ApiExplorer({
   item,
   infoPath,
@@ -43,7 +45,7 @@ function ApiExplorer({
     <CodeSnippets
       pathTemplate={item.path}
       postman={postman}
-      codeSamples={(item as any)["x-codeSamples"] ?? []}
+      codeSamples={(item as any)["x-codeSamples"] ?? NO_CODE_SAMPLES}
       maskCredentials={mask_credentials}
       requestBody={item.requestBody}
     />

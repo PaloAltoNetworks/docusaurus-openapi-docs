@@ -9,7 +9,7 @@ import React, { useContext, useMemo, useState } from "react";
 
 import { translate } from "@docusaurus/Translate";
 import CompactSelect from "@theme/ApiExplorer/CompactSelect";
-import useMimeSelection from "@theme/ApiExplorer/CompactSelect/useMimeSelection";
+import useMimeSelection from "@theme/ApiExplorer/useMimeSelection";
 import Markdown from "@theme/Markdown";
 import {
   ExampleFromSchema,
@@ -74,7 +74,9 @@ export default function BodySchema({
     media !== undefined &&
     ((media.examples !== undefined && Object.keys(media.examples).length > 0) ||
       media.example != null ||
-      (schema !== undefined && Object.keys(schema).length > 0));
+      (schema !== undefined &&
+        Object.keys(schema).length > 0 &&
+        !["integer", "number", "boolean"].includes((schema as any).type)));
 
   const exampleTabs = useMemo(() => {
     if (!examplesOpen || !selected || !media) return undefined;
@@ -92,10 +94,17 @@ export default function BodySchema({
             mimeType: selected,
           }) as React.ReactNode)
         : null;
-    const auto =
-      schema !== undefined && (!isRequest || (!named && !single))
-        ? (ExampleFromSchema({ schema, mimeType: selected }) as React.ReactNode)
-        : null;
+    let auto: React.ReactNode = null;
+    if (schema !== undefined && (!isRequest || (!named && !single))) {
+      try {
+        auto = ExampleFromSchema({
+          schema,
+          mimeType: selected,
+        }) as React.ReactNode;
+      } catch {
+        auto = null;
+      }
+    }
     return named || single || auto ? { named, single, auto } : undefined;
   }, [examplesOpen, isRequest, media, schema, selected]);
 
