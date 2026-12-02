@@ -12,7 +12,6 @@ import ApiCodeBlock from "@theme/ApiExplorer/ApiCodeBlock";
 import CompactSelect, {
   type CompactSelectOption,
 } from "@theme/ApiExplorer/CompactSelect";
-
 import codegen from "postman-code-generators";
 
 import { Language } from "./code-snippets-types";
