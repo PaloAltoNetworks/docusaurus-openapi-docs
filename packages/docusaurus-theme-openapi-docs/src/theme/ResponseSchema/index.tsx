@@ -10,10 +10,10 @@ import React from "react";
 import BrowserOnly from "@docusaurus/BrowserOnly";
 import { translate } from "@docusaurus/Translate";
 import useApiLayout from "@theme/ApiExplorer/useApiLayout";
+import BodySchema from "@theme/BodySchema";
 import Details from "@theme/Details";
 import Markdown from "@theme/Markdown";
 import MimeTabs from "@theme/MimeTabs"; // Assume these components exist
-import ModernRequestSchema from "@theme/RequestSchema/Modern";
 import {
   ExampleFromSchema,
   ResponseExample,
@@ -150,7 +150,7 @@ const ResponseSchema: React.FC<Props> = (props) => {
     <BrowserOnly fallback={<SkeletonLoader size="md" />}>
       {() => {
         if (layout === "modern") {
-          return <ModernRequestSchema {...props} schemaType="response" />;
+          return <BodySchema {...props} schemaType="response" />;
         }
         return <ResponseSchemaComponent {...props} />;
       }}

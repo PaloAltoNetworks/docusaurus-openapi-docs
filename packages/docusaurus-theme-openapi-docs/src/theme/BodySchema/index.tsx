@@ -5,7 +5,7 @@
  * LICENSE file in the root directory of this source tree.
  * ========================================================================== */
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 
 import { translate } from "@docusaurus/Translate";
 import { setAccept } from "@theme/ApiExplorer/Accept/slice";
@@ -47,7 +47,7 @@ function hasSchema(media: MediaTypeObject | undefined): boolean {
  * media type beside it, followed by the fields. Changing the media type
  * updates the Try it form, like the classic MIME tabs.
  */
-export default function ModernRequestSchema({
+export default function BodySchema({
   title,
   body,
   style,
@@ -55,11 +55,7 @@ export default function ModernRequestSchema({
 }: Props): React.JSX.Element | null {
   const isRequest = schemaType === "request";
   const content = body?.content ?? {};
-  const allTypes = Object.keys(content);
-  const mimeTypes =
-    isRequest && allTypes.length > 1
-      ? allTypes.filter((type) => hasSchema(content[type]))
-      : allTypes;
+  const mimeTypes = Object.keys(content);
 
   const dispatch = useTypedDispatch();
   const contentType = useTypedSelector((state: any) =>
@@ -74,38 +70,42 @@ export default function ModernRequestSchema({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [contentType]);
 
+  const media = selected ? content[selected] : undefined;
+  const schema =
+    isRequest && mimeTypes.length === 1
+      ? (media?.schema ?? media)
+      : hasSchema(media)
+        ? media?.schema
+        : undefined;
+
+  const exampleTabs = useMemo(() => {
+    if (!selected || !media) return undefined;
+    const named =
+      media.examples && Object.keys(media.examples).length > 0
+        ? (ResponseExamples({
+            responseExamples: media.examples,
+            mimeType: selected,
+          }) as React.ReactNode)
+        : null;
+    const single =
+      media.example != null
+        ? (ResponseExample({
+            responseExample: media.example,
+            mimeType: selected,
+          }) as React.ReactNode)
+        : null;
+    const auto =
+      !named && !single && schema !== undefined
+        ? (ExampleFromSchema({ schema, mimeType: selected }) as React.ReactNode)
+        : null;
+    return named || single || auto ? { named, single, auto } : undefined;
+  }, [media, schema, selected]);
+
   if (!selected) return null;
 
-  const media = content[selected];
-  const schema = isRequest
-    ? (media?.schema ?? (allTypes.length === 1 ? media : undefined))
-    : hasSchema(media)
-      ? media.schema
-      : undefined;
-  if (schema === undefined && isRequest) return null;
-
-  const exampleTabs: React.ReactNode[] = [];
-  if (media?.examples && Object.keys(media.examples).length > 0) {
-    const tabs: any = ResponseExamples({
-      responseExamples: media.examples,
-      mimeType: selected,
-    });
-    exampleTabs.push(...(Array.isArray(tabs) ? tabs : [tabs]));
-  }
-  if (media?.example != null) {
-    exampleTabs.push(
-      ResponseExample({
-        responseExample: media.example,
-        mimeType: selected,
-      }) as React.ReactNode
-    );
-  }
-  if (exampleTabs.filter(Boolean).length === 0 && schema !== undefined) {
-    exampleTabs.push(
-      ExampleFromSchema({ schema, mimeType: selected }) as React.ReactNode
-    );
-  }
-  const visibleExampleTabs = exampleTabs.filter(Boolean);
+  const required = isRequest
+    ? Boolean(body?.required)
+    : body?.required === true;
 
   return (
     <section className="openapi-body" style={style}>
@@ -120,7 +120,7 @@ export default function ModernRequestSchema({
           {(schema as any)?.type === "array" && (
             <span className="openapi-schema__name">array</span>
           )}
-          {body?.required === true && (
+          {required && (
             <span className="openapi-schema__required">
               {translate({
                 id: "theme.openapi.schemaItem.required",
@@ -178,7 +178,7 @@ export default function ModernRequestSchema({
           />
         </ul>
       )}
-      {visibleExampleTabs.length > 0 && (
+      {exampleTabs && (
         <details className="openapi-body__examples">
           <summary>
             {translate({
@@ -187,7 +187,9 @@ export default function ModernRequestSchema({
             })}
           </summary>
           <SchemaTabs className="openapi-tabs__schema">
-            {visibleExampleTabs}
+            {exampleTabs.named}
+            {exampleTabs.single}
+            {exampleTabs.auto}
           </SchemaTabs>
         </details>
       )}

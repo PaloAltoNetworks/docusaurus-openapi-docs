@@ -358,8 +358,9 @@ function CodeSnippets({
           const [kind, ...rest] = value.split(":");
           const name = rest.join(":");
           if (kind === "sample") {
+            const index = language.samples?.indexOf(name) ?? -1;
             setSelectedSample(name);
-            setLanguage((prev) => ({ ...prev, sample: name }));
+            setCodeSampleCodeText(language.samplesSources?.[index] ?? "");
           } else {
             setSelectedVariant(name);
             setLanguage((prev) => ({ ...prev, variant: name }));
