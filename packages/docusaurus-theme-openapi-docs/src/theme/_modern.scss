@@ -745,7 +745,12 @@
     }
   }
 
-  :is(.openapi-body__fields, .openapi-params__list-item) [role="tabpanel"] {
+  :is(
+      .openapi-body__fields,
+      .openapi-params__list-item,
+      .openapi-left-panel__container.schema
+    )
+    [role="tabpanel"] {
     padding: 0 1rem;
     border: 1px solid var(--openapi-modern-border);
     border-radius: var(--openapi-modern-radius);
@@ -755,7 +760,11 @@
     }
   }
 
-  :is(.openapi-body__fields, .openapi-params__list-item)
+  :is(
+      .openapi-body__fields,
+      .openapi-params__list-item,
+      .openapi-left-panel__container.schema
+    )
     *
     + div:has(> .badge:first-child) {
     margin-top: 1rem;
