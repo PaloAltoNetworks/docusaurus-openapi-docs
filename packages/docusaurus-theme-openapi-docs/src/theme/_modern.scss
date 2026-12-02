@@ -811,3 +811,96 @@
     }
   }
 }
+
+/* Code card language tabs with the language logos */
+.openapi-code-card__tabs {
+  display: flex;
+  flex: 1 1 auto;
+  align-self: stretch;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+  mask-image: linear-gradient(to right, #000 calc(100% - 1.5rem), transparent);
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+.openapi-code-card__tab {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0 0.625rem;
+  border: none;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--openapi-modern-subtle);
+  font-family: var(--ifm-font-family-base);
+  font-size: 0.8125rem;
+  white-space: nowrap;
+  cursor: pointer;
+
+  &:hover {
+    color: var(--ifm-font-color-base);
+  }
+
+  &[aria-selected="true"] {
+    border-bottom-color: var(--ifm-font-color-base);
+    color: var(--ifm-font-color-base);
+    font-weight: var(--ifm-font-weight-semibold);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--ifm-color-primary);
+    outline-offset: -2px;
+  }
+}
+
+.openapi-code-card__logo {
+  display: inline-flex;
+  margin: 0;
+  padding: 0;
+  border: none;
+  box-shadow: none;
+
+  &::after {
+    display: block;
+    width: 1rem !important;
+    height: 1rem !important;
+    margin: 0 !important;
+  }
+}
+
+.openapi-code-card__header {
+  align-items: stretch;
+  padding-left: 0.25rem;
+
+  .openapi-code-card__variant {
+    display: flex;
+    align-items: center;
+    flex-shrink: 0;
+  }
+}
+
+.openapi-code-card__tab:not([aria-selected="true"]) {
+  padding: 0 0.4375rem;
+
+  .openapi-code-card__tab-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  .openapi-code-card__logo {
+    opacity: 0.75;
+  }
+
+  &:hover .openapi-code-card__logo {
+    opacity: 1;
+  }
+}

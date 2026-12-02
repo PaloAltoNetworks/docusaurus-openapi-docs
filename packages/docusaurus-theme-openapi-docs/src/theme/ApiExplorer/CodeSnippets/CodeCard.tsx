@@ -5,7 +5,7 @@
  * LICENSE file in the root directory of this source tree.
  * ========================================================================== */
 
-import React, { useId } from "react";
+import React, { useEffect, useId, useRef } from "react";
 
 import { translate } from "@docusaurus/Translate";
 import ApiCodeBlock from "@theme/ApiExplorer/ApiCodeBlock";
@@ -92,6 +92,81 @@ function Select({
   );
 }
 
+function LanguageTabs({
+  languages,
+  language,
+  onLanguageChange,
+}: Pick<CodeCardProps, "languages" | "language" | "onLanguageChange">) {
+  const listRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const list = listRef.current;
+    const active = list?.querySelector<HTMLElement>('[aria-selected="true"]');
+    if (!list || !active) return;
+    const start = active.offsetLeft - list.offsetLeft;
+    const end = start + active.offsetWidth;
+    if (start < list.scrollLeft || end > list.scrollLeft + list.clientWidth) {
+      list.scrollLeft = start - 8;
+    }
+  }, [language.language]);
+
+  const select = (index: number) => {
+    const next = languages[(index + languages.length) % languages.length];
+    onLanguageChange(next.language);
+    requestAnimationFrame(() =>
+      listRef.current
+        ?.querySelector<HTMLElement>(`[data-language="${next.language}"]`)
+        ?.focus()
+    );
+  };
+
+  return (
+    <div
+      ref={listRef}
+      className="openapi-code-card__tabs"
+      role="tablist"
+      aria-label={translate({
+        id: "theme.openapi.codeCard.language",
+        message: "Language",
+      })}
+    >
+      {languages.map((lang, index) => {
+        const selected = lang.language === language.language;
+        return (
+          <button
+            key={lang.language}
+            type="button"
+            role="tab"
+            data-language={lang.language}
+            aria-selected={selected}
+            tabIndex={selected ? 0 : -1}
+            className="openapi-code-card__tab"
+            title={languageLabel(lang)}
+            onClick={() => onLanguageChange(lang.language)}
+            onKeyDown={(event) => {
+              if (event.key === "ArrowRight") {
+                event.preventDefault();
+                select(index + 1);
+              } else if (event.key === "ArrowLeft") {
+                event.preventDefault();
+                select(index - 1);
+              }
+            }}
+          >
+            <span
+              aria-hidden="true"
+              className={`openapi-code-card__logo openapi-tabs__code-item--${lang.logoClass}`}
+            />
+            <span className="openapi-code-card__tab-label">
+              {languageLabel(lang)}
+            </span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
 export default function CodeCard({
   languages,
   language,
@@ -104,18 +179,10 @@ export default function CodeCard({
   return (
     <div className="openapi-code-card">
       <div className="openapi-code-card__header">
-        <Select
-          className="openapi-code-card__language"
-          label={translate({
-            id: "theme.openapi.codeCard.language",
-            message: "Language",
-          })}
-          value={language.language}
-          options={languages.map((lang) => ({
-            value: lang.language,
-            label: languageLabel(lang),
-          }))}
-          onChange={onLanguageChange}
+        <LanguageTabs
+          languages={languages}
+          language={language}
+          onLanguageChange={onLanguageChange}
         />
         {options.length > 1 && option !== undefined && (
           <Select
