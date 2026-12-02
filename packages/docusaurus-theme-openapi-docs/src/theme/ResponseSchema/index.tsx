@@ -149,11 +149,7 @@ const ResponseSchema: React.FC<Props> = (props) => {
   return (
     <BrowserOnly fallback={<SkeletonLoader size="md" />}>
       {() => {
-        if (
-          layout === "modern" &&
-          props.body?.content &&
-          Object.keys(props.body.content).length > 0
-        ) {
+        if (layout === "modern") {
           return <ModernRequestSchema {...props} schemaType="response" />;
         }
         return <ResponseSchemaComponent {...props} />;

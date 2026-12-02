@@ -5,11 +5,11 @@
  * LICENSE file in the root directory of this source tree.
  * ========================================================================== */
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useState } from "react";
 
 import { translate } from "@docusaurus/Translate";
 import { setAccept } from "@theme/ApiExplorer/Accept/slice";
-import { Select } from "@theme/ApiExplorer/CodeSnippets/CodeCard";
+import CompactSelect from "@theme/ApiExplorer/CompactSelect";
 import { setContentType } from "@theme/ApiExplorer/ContentType/slice";
 import { useTypedDispatch, useTypedSelector } from "@theme/ApiItem/hooks";
 import Markdown from "@theme/Markdown";
@@ -25,7 +25,7 @@ import type { MediaTypeObject } from "docusaurus-plugin-openapi-docs/src/openapi
 
 export interface Props {
   title: string;
-  body: {
+  body?: {
     content?: {
       [key: string]: MediaTypeObject;
     };
@@ -54,7 +54,7 @@ export default function ModernRequestSchema({
   schemaType = "request",
 }: Props): React.JSX.Element | null {
   const isRequest = schemaType === "request";
-  const content = body.content ?? {};
+  const content = body?.content ?? {};
   const allTypes = Object.keys(content);
   const mimeTypes =
     isRequest && allTypes.length > 1
@@ -68,15 +68,9 @@ export default function ModernRequestSchema({
   const [selected, setSelected] = useState<string | undefined>(() =>
     mimeTypes.includes(contentType) ? contentType : mimeTypes[0]
   );
-  const synced = useRef(false);
 
   useEffect(() => {
-    if (mimeTypes.includes(contentType)) {
-      setSelected(contentType);
-    } else if (isRequest && selected && !synced.current) {
-      dispatch(setContentType(selected));
-    }
-    synced.current = true;
+    if (mimeTypes.includes(contentType)) setSelected(contentType);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [contentType]);
 
@@ -98,7 +92,7 @@ export default function ModernRequestSchema({
     });
     exampleTabs.push(...(Array.isArray(tabs) ? tabs : [tabs]));
   }
-  if (media?.example !== undefined) {
+  if (media?.example != null) {
     exampleTabs.push(
       ResponseExample({
         responseExample: media.example,
@@ -126,7 +120,7 @@ export default function ModernRequestSchema({
           {(schema as any)?.type === "array" && (
             <span className="openapi-schema__name">array</span>
           )}
-          {body.required === true && (
+          {body?.required === true && (
             <span className="openapi-schema__required">
               {translate({
                 id: "theme.openapi.schemaItem.required",
@@ -137,7 +131,7 @@ export default function ModernRequestSchema({
         </h3>
         <div className="openapi-body__meta">
           {mimeTypes.length > 1 ? (
-            <Select
+            <CompactSelect
               selectClassName="openapi-body__mime-select"
               label={
                 isRequest
@@ -163,7 +157,7 @@ export default function ModernRequestSchema({
           {schema !== undefined && <SchemaExpansionControl />}
         </div>
       </div>
-      {body.description && (
+      {body?.description && (
         <div className="openapi-body__description">
           <Markdown>{body.description}</Markdown>
         </div>

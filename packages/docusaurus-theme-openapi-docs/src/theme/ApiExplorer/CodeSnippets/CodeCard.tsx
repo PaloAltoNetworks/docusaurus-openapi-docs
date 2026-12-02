@@ -9,44 +9,21 @@ import React, { useEffect, useId, useRef, useState } from "react";
 
 import { translate } from "@docusaurus/Translate";
 import ApiCodeBlock from "@theme/ApiExplorer/ApiCodeBlock";
-import clsx from "clsx";
+import CompactSelect, {
+  type CompactSelectOption,
+} from "@theme/ApiExplorer/CompactSelect";
 
 import { Language } from "./code-snippets-types";
 
-const LANGUAGE_LABELS: Record<string, string> = {
-  c: "C",
-  csharp: "C#",
-  curl: "cURL",
-  dart: "Dart",
-  go: "Go",
-  java: "Java",
-  javascript: "JavaScript",
-  kotlin: "Kotlin",
-  nodejs: "Node.js",
-  "objective-c": "Objective-C",
-  ocaml: "OCaml",
-  php: "PHP",
-  powershell: "PowerShell",
-  python: "Python",
-  r: "R",
-  ruby: "Ruby",
-  rust: "Rust",
-  shell: "Shell",
-  swift: "Swift",
-};
-
 export function languageLabel(lang: Language): string {
+  if (lang.language === "nodejs") return "Node.js";
   return (
-    LANGUAGE_LABELS[lang.language] ??
     lang.codeSampleLanguage ??
     lang.language.charAt(0).toUpperCase() + lang.language.slice(1)
   );
 }
 
-export interface CodeCardOption {
-  value: string;
-  label: string;
-}
+export type CodeCardOption = CompactSelectOption;
 
 export interface CodeCardProps {
   languages: Language[];
@@ -56,43 +33,6 @@ export interface CodeCardProps {
   option?: string;
   onOptionChange: (value: string) => void;
   code: string;
-}
-
-export function Select({
-  label,
-  value,
-  options,
-  onChange,
-  className,
-  selectClassName,
-}: {
-  label: string;
-  value: string;
-  options: CodeCardOption[];
-  onChange: (value: string) => void;
-  className?: string;
-  selectClassName?: string;
-}) {
-  const id = useId();
-  return (
-    <span className={className}>
-      <label htmlFor={id} className="openapi-code-card__sr-only">
-        {label}
-      </label>
-      <select
-        id={id}
-        className={clsx("openapi-code-card__select", selectClassName)}
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-      >
-        {options.map((opt) => (
-          <option key={opt.value} value={opt.value}>
-            {opt.label}
-          </option>
-        ))}
-      </select>
-    </span>
-  );
 }
 
 function LanguageLogo({ language }: { language: Language }) {
@@ -184,7 +124,7 @@ function LanguageMenu({
         close();
         break;
       case "Tab":
-        setOpen(false);
+        close();
         break;
       default:
         if (event.key.length === 1) {
@@ -278,7 +218,7 @@ export default function CodeCard({
           onLanguageChange={onLanguageChange}
         />
         {options.length > 1 && option !== undefined && (
-          <Select
+          <CompactSelect
             className="openapi-code-card__variant"
             label={translate({
               id: "theme.openapi.codeCard.variant",
