@@ -755,10 +755,71 @@
     }
   }
 
-  .openapi-discriminator__item [role="tabpanel"] {
-    margin-left: 1rem;
+  :is(.openapi-body__fields, .openapi-params__list-item)
+    *
+    + div:has(> .badge:first-child) {
+    margin-top: 1rem;
+  }
 
-    > div[style] {
+  :is(.openapi-schema__list-item, .openapi-params__list-item) table {
+    display: table;
+    margin: 0.5rem 0;
+    border-collapse: separate;
+    border-spacing: 0;
+    border: 1px solid var(--openapi-modern-border);
+    border-radius: var(--openapi-modern-radius-sm);
+    overflow: hidden;
+    font-size: 0.875rem;
+
+    tr {
+      border: none;
+      background-color: transparent;
+    }
+
+    th,
+    td {
+      padding: 0.375rem 0.75rem;
+      border: none;
+      border-bottom: 1px solid var(--openapi-modern-border);
+      text-align: left;
+    }
+
+    th {
+      background-color: var(--ifm-color-emphasis-100);
+      color: var(--openapi-modern-muted);
+      font-weight: var(--ifm-font-weight-semibold);
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+  }
+
+  .openapi-schema__list-item:has(
+    + li:not(.openapi-schema__list-item):last-child
+  ) {
+    border-bottom: none;
+  }
+
+  .openapi-discriminator__item {
+    .openapi-discriminator__name {
+      padding-left: 0;
+    }
+
+    > div > div[style] {
+      margin-left: 0 !important;
+    }
+
+    .openapi-tabs__discriminator-top-section {
+      margin-left: 0;
+    }
+
+    .openapi-tabs__discriminator-container,
+    .openapi-tabs__discriminator-list-container {
+      padding-left: 0;
+    }
+
+    [role="tabpanel"] > div[style] {
       padding-top: 1rem;
     }
   }
@@ -790,6 +851,10 @@
     color: var(--openapi-modern-muted);
     font-size: 0.75rem;
   }
+  .openapi-schema__type:empty,
+  .openapi-schema__name:empty {
+    display: none;
+  }
 
   .openapi-schema__divider {
     display: none;
@@ -812,6 +877,7 @@
 :is(.openapi-layout--modern, .openapi-try-it) {
   .openapi-tabs__schema-item,
   .openapi-tabs__discriminator-item,
+  .openapi-tabs__operation-item,
   .openapi-tabs__response-code-item {
     margin-right: 0.25rem;
     padding: 0.25rem 0.625rem;
