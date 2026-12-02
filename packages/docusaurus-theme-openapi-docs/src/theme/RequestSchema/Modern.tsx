@@ -5,14 +5,19 @@
  * LICENSE file in the root directory of this source tree.
  * ========================================================================== */
 
-import React, { useEffect, useId, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 
 import { translate } from "@docusaurus/Translate";
 import { setAccept } from "@theme/ApiExplorer/Accept/slice";
+import { Select } from "@theme/ApiExplorer/CodeSnippets/CodeCard";
 import { setContentType } from "@theme/ApiExplorer/ContentType/slice";
 import { useTypedDispatch, useTypedSelector } from "@theme/ApiItem/hooks";
 import Markdown from "@theme/Markdown";
-import { ResponseExample, ResponseExamples } from "@theme/ResponseExamples";
+import {
+  ExampleFromSchema,
+  ResponseExample,
+  ResponseExamples,
+} from "@theme/ResponseExamples";
 import SchemaNode from "@theme/Schema";
 import SchemaExpansionControl from "@theme/SchemaExpansion";
 import SchemaTabs from "@theme/SchemaTabs";
@@ -63,10 +68,15 @@ export default function ModernRequestSchema({
   const [selected, setSelected] = useState<string | undefined>(() =>
     mimeTypes.includes(contentType) ? contentType : mimeTypes[0]
   );
-  const selectId = useId();
+  const synced = useRef(false);
 
   useEffect(() => {
-    if (mimeTypes.includes(contentType)) setSelected(contentType);
+    if (mimeTypes.includes(contentType)) {
+      setSelected(contentType);
+    } else if (isRequest && selected && !synced.current) {
+      dispatch(setContentType(selected));
+    }
+    synced.current = true;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [contentType]);
 
@@ -80,8 +90,28 @@ export default function ModernRequestSchema({
       : undefined;
   if (schema === undefined && isRequest) return null;
 
-  const examples = isRequest ? media?.examples : undefined;
-  const example = isRequest ? media?.example : undefined;
+  const exampleTabs: React.ReactNode[] = [];
+  if (media?.examples && Object.keys(media.examples).length > 0) {
+    const tabs: any = ResponseExamples({
+      responseExamples: media.examples,
+      mimeType: selected,
+    });
+    exampleTabs.push(...(Array.isArray(tabs) ? tabs : [tabs]));
+  }
+  if (media?.example !== undefined) {
+    exampleTabs.push(
+      ResponseExample({
+        responseExample: media.example,
+        mimeType: selected,
+      }) as React.ReactNode
+    );
+  }
+  if (exampleTabs.filter(Boolean).length === 0 && schema !== undefined) {
+    exampleTabs.push(
+      ExampleFromSchema({ schema, mimeType: selected }) as React.ReactNode
+    );
+  }
+  const visibleExampleTabs = exampleTabs.filter(Boolean);
 
   return (
     <section className="openapi-body" style={style}>
@@ -107,9 +137,10 @@ export default function ModernRequestSchema({
         </h3>
         <div className="openapi-body__meta">
           {mimeTypes.length > 1 ? (
-            <>
-              <label htmlFor={selectId} className="openapi-code-card__sr-only">
-                {isRequest
+            <Select
+              selectClassName="openapi-body__mime-select"
+              label={
+                isRequest
                   ? translate({
                       id: "theme.openapi.request.body.contentType",
                       message: "Content type",
@@ -117,28 +148,15 @@ export default function ModernRequestSchema({
                   : translate({
                       id: "theme.openapi.response.body.contentType",
                       message: "Response content type",
-                    })}
-              </label>
-              <select
-                id={selectId}
-                className="openapi-code-card__select openapi-body__mime-select"
-                value={selected}
-                onChange={(event) => {
-                  setSelected(event.target.value);
-                  dispatch(
-                    isRequest
-                      ? setContentType(event.target.value)
-                      : setAccept(event.target.value)
-                  );
-                }}
-              >
-                {mimeTypes.map((type) => (
-                  <option key={type} value={type}>
-                    {type}
-                  </option>
-                ))}
-              </select>
-            </>
+                    })
+              }
+              value={selected}
+              options={mimeTypes.map((type) => ({ value: type, label: type }))}
+              onChange={(value) => {
+                setSelected(value);
+                dispatch(isRequest ? setContentType(value) : setAccept(value));
+              }}
+            />
           ) : (
             <span className="openapi-body__mime">{selected}</span>
           )}
@@ -166,7 +184,7 @@ export default function ModernRequestSchema({
           />
         </ul>
       )}
-      {(examples || example !== undefined) && (
+      {visibleExampleTabs.length > 0 && (
         <details className="openapi-body__examples">
           <summary>
             {translate({
@@ -175,16 +193,7 @@ export default function ModernRequestSchema({
             })}
           </summary>
           <SchemaTabs className="openapi-tabs__schema">
-            {examples &&
-              (ResponseExamples({
-                responseExamples: examples,
-                mimeType: selected,
-              }) as React.ReactNode)}
-            {example !== undefined &&
-              (ResponseExample({
-                responseExample: example,
-                mimeType: selected,
-              }) as React.ReactNode)}
+            {visibleExampleTabs}
           </SchemaTabs>
         </details>
       )}

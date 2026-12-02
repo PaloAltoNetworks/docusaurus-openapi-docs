@@ -10,6 +10,7 @@ import React from "react";
 import BrowserOnly from "@docusaurus/BrowserOnly";
 import ExecutionEnvironment from "@docusaurus/ExecutionEnvironment";
 import { translate } from "@docusaurus/Translate";
+import useIsBrowser from "@docusaurus/useIsBrowser";
 import { openTryIt } from "@theme/ApiExplorer/TryItDrawer/events";
 import useCanSendRequest from "@theme/ApiExplorer/useCanSendRequest";
 import { renderPath } from "@theme/ApiExplorer/utils/endpoint";
@@ -60,6 +61,7 @@ function EndpointBar({
   actions,
   serverUrl,
 }: Props & { actions?: React.ReactNode; serverUrl?: string }) {
+  const isBrowser = useIsBrowser();
   return (
     <div className="openapi__method-endpoint-row openapi-endpoint-bar">
       <pre className="openapi__method-endpoint">
@@ -74,7 +76,7 @@ function EndpointBar({
         {method !== "event" && (
           <h2
             className="openapi__method-endpoint-path"
-            title={serverUrl ? `${serverUrl}${path}` : undefined}
+            title={isBrowser && serverUrl ? `${serverUrl}${path}` : undefined}
           >
             {renderPath(path)}
           </h2>

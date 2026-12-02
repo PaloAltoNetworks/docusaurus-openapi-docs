@@ -482,6 +482,12 @@
     padding: 0 0.25rem 0.25rem;
   }
 
+  .openapi-response-preview__description {
+    margin: 0 0.5rem 0.5rem;
+    color: var(--openapi-modern-muted);
+    font-size: 0.8125rem;
+  }
+
   .openapi-response-preview__code {
     margin-bottom: 0;
     border-radius: calc(var(--openapi-modern-radius) - 0.25rem);
@@ -517,12 +523,12 @@
       display: flex;
       align-items: center;
       gap: 0.5rem;
-      padding: 0 0 0.75rem;
+      padding: 0 0 0.75rem 1.25rem;
       border-bottom: 1px solid var(--openapi-modern-border);
       font-size: 1.125rem;
 
       &::before {
-        display: none;
+        top: 0.5rem;
       }
 
       h3,

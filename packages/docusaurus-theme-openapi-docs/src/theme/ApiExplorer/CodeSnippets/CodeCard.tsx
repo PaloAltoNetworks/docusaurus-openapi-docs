@@ -9,6 +9,7 @@ import React, { useEffect, useId, useRef, useState } from "react";
 
 import { translate } from "@docusaurus/Translate";
 import ApiCodeBlock from "@theme/ApiExplorer/ApiCodeBlock";
+import clsx from "clsx";
 
 import { Language } from "./code-snippets-types";
 
@@ -57,18 +58,20 @@ export interface CodeCardProps {
   code: string;
 }
 
-function Select({
+export function Select({
   label,
   value,
   options,
   onChange,
   className,
+  selectClassName,
 }: {
   label: string;
   value: string;
   options: CodeCardOption[];
   onChange: (value: string) => void;
   className?: string;
+  selectClassName?: string;
 }) {
   const id = useId();
   return (
@@ -78,7 +81,7 @@ function Select({
       </label>
       <select
         id={id}
-        className="openapi-code-card__select"
+        className={clsx("openapi-code-card__select", selectClassName)}
         value={value}
         onChange={(event) => onChange(event.target.value)}
       >

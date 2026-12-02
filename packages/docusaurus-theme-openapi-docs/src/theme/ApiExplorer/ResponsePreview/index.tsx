@@ -8,6 +8,7 @@
 import React, { useId, useMemo, useState } from "react";
 
 import { translate } from "@docusaurus/Translate";
+import { Select } from "@theme/ApiExplorer/CodeSnippets/CodeCard";
 import { statusTone } from "@theme/ApiExplorer/utils/endpoint";
 import CodeBlock from "@theme/CodeBlock";
 import { json2xml } from "@theme/ResponseExamples";
@@ -115,41 +116,6 @@ export interface Props {
   responses?: Record<string, any>;
 }
 
-function PreviewSelect({
-  label,
-  value,
-  options,
-  onChange,
-  className,
-}: {
-  label: string;
-  value: string;
-  options: { value: string; label: string }[];
-  onChange: (value: string) => void;
-  className?: string;
-}) {
-  const id = useId();
-  return (
-    <>
-      <label htmlFor={id} className="openapi-code-card__sr-only">
-        {label}
-      </label>
-      <select
-        id={id}
-        className={clsx("openapi-code-card__select", className)}
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-      >
-        {options.map((option) => (
-          <option key={option.value} value={option.value}>
-            {option.label}
-          </option>
-        ))}
-      </select>
-    </>
-  );
-}
-
 function ResponsePreview({ responses }: Props) {
   const entries = useMemo(
     () =>
@@ -228,8 +194,8 @@ function ResponsePreview({ responses }: Props) {
         {media && (
           <div className="openapi-response-preview__meta">
             {current.media.length > 1 ? (
-              <PreviewSelect
-                className="openapi-response-preview__mime"
+              <Select
+                selectClassName="openapi-response-preview__mime"
                 label={translate({
                   id: "theme.openapi.responsePreview.contentType",
                   message: "Content type",
@@ -250,8 +216,8 @@ function ResponsePreview({ responses }: Props) {
               </span>
             )}
             {media.examples.length > 1 && example && (
-              <PreviewSelect
-                className="openapi-response-preview__example"
+              <Select
+                selectClassName="openapi-response-preview__example"
                 label={translate({
                   id: "theme.openapi.responsePreview.example",
                   message: "Example",
@@ -273,6 +239,11 @@ function ResponsePreview({ responses }: Props) {
         aria-labelledby={`${baseId}-tab-${selected}`}
         className="openapi-response-preview__body"
       >
+        {current.description && (
+          <p className="openapi-response-preview__description">
+            {current.description}
+          </p>
+        )}
         {example?.value ? (
           <CodeBlock
             language={language}
