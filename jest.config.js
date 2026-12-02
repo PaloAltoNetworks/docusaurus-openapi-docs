@@ -29,6 +29,7 @@ const config = {
   ],
   moduleNameMapper: {
     "^@theme/CodeBlock$": "<rootDir>/__mocks__/@theme/CodeBlock.js",
+    "^@theme/Details$": "<rootDir>/__mocks__/@theme/Details.js",
     "^@theme/(.*)$":
       "<rootDir>/packages/docusaurus-theme-openapi-docs/src/theme/$1",
     "^chalk$": "<rootDir>/__mocks__/chalk.js",

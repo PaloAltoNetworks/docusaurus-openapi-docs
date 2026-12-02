@@ -10,6 +10,7 @@ import React, { useContext, useMemo, useState } from "react";
 import { translate } from "@docusaurus/Translate";
 import CompactSelect from "@theme/ApiExplorer/CompactSelect";
 import useMimeSelection from "@theme/ApiExplorer/useMimeSelection";
+import Details from "@theme/Details";
 import Markdown from "@theme/Markdown";
 import {
   ExampleFromSchema,
@@ -184,18 +185,22 @@ export default function BodySchema({
         </ul>
       )}
       {hasExamples && (
-        <details
+        <Details
           className="openapi-body__examples"
-          onToggle={(event) => {
+          onPointerDown={() => setExamplesOpen(true)}
+          onKeyDown={() => setExamplesOpen(true)}
+          onToggle={(event: React.SyntheticEvent<HTMLDetailsElement>) => {
             if (event.currentTarget.open) setExamplesOpen(true);
           }}
+          summary={
+            <summary>
+              {translate({
+                id: "theme.openapi.request.body.examples",
+                message: "Examples",
+              })}
+            </summary>
+          }
         >
-          <summary>
-            {translate({
-              id: "theme.openapi.request.body.examples",
-              message: "Examples",
-            })}
-          </summary>
           {exampleTabs ? (
             <SchemaTabs key={selected} className="openapi-tabs__schema">
               {exampleTabs.auto}
@@ -212,7 +217,7 @@ export default function BodySchema({
               </p>
             )
           )}
-        </details>
+        </Details>
       )}
     </section>
   );
