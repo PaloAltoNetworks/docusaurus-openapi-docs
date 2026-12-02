@@ -12,8 +12,10 @@ import { setAccept } from "@theme/ApiExplorer/Accept/slice";
 import { setContentType } from "@theme/ApiExplorer/ContentType/slice";
 import { useTypedDispatch, useTypedSelector } from "@theme/ApiItem/hooks";
 import Markdown from "@theme/Markdown";
+import { ResponseExample, ResponseExamples } from "@theme/ResponseExamples";
 import SchemaNode from "@theme/Schema";
 import SchemaExpansionControl from "@theme/SchemaExpansion";
+import SchemaTabs from "@theme/SchemaTabs";
 import type { MediaTypeObject } from "docusaurus-plugin-openapi-docs/src/openapi/types";
 
 export interface Props {
@@ -78,14 +80,19 @@ export default function ModernRequestSchema({
       : undefined;
   if (schema === undefined && isRequest) return null;
 
+  const examples = isRequest ? media?.examples : undefined;
+  const example = isRequest ? media?.example : undefined;
+
   return (
     <section className="openapi-body" style={style}>
       <div className="openapi-body__header">
         <h3 className="openapi-body__title">
-          {translate({
-            id: "theme.openapi.request.body.title",
-            message: title,
-          })}
+          {isRequest
+            ? translate({
+                id: "theme.openapi.request.body.title",
+                message: title,
+              })
+            : title}
           {(schema as any)?.type === "array" && (
             <span className="openapi-schema__name">array</span>
           )}
@@ -158,6 +165,28 @@ export default function ModernRequestSchema({
             {...(isRequest ? { schemaPath: "requestBody" } : {})}
           />
         </ul>
+      )}
+      {(examples || example !== undefined) && (
+        <details className="openapi-body__examples">
+          <summary>
+            {translate({
+              id: "theme.openapi.request.body.examples",
+              message: "Examples",
+            })}
+          </summary>
+          <SchemaTabs className="openapi-tabs__schema">
+            {examples &&
+              (ResponseExamples({
+                responseExamples: examples,
+                mimeType: selected,
+              }) as React.ReactNode)}
+            {example !== undefined &&
+              (ResponseExample({
+                responseExample: example,
+                mimeType: selected,
+              }) as React.ReactNode)}
+          </SchemaTabs>
+        </details>
       )}
     </section>
   );

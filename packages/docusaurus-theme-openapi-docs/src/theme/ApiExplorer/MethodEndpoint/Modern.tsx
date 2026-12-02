@@ -13,7 +13,22 @@ import { translate } from "@docusaurus/Translate";
 import { openTryIt } from "@theme/ApiExplorer/TryItDrawer/events";
 import useCanSendRequest from "@theme/ApiExplorer/useCanSendRequest";
 import { renderPath } from "@theme/ApiExplorer/utils/endpoint";
+import { useTypedSelector } from "@theme/ApiItem/hooks";
 import clsx from "clsx";
+
+function resolveServerUrl(serverValue: any): string {
+  if (!serverValue?.url) return "";
+  let url: string = serverValue.url.replace(/\/$/, "");
+  if (serverValue.variables) {
+    Object.keys(serverValue.variables).forEach((variable) => {
+      url = url.replace(
+        `{${variable}}`,
+        serverValue.variables?.[variable].default ?? ""
+      );
+    });
+  }
+  return url;
+}
 
 function EndpointActions({ canTry }: { canTry: boolean }) {
   if (!canTry) return null;
@@ -43,7 +58,8 @@ function EndpointBar({
   method,
   path,
   actions,
-}: Props & { actions?: React.ReactNode }) {
+  serverUrl,
+}: Props & { actions?: React.ReactNode; serverUrl?: string }) {
   return (
     <div className="openapi__method-endpoint-row openapi-endpoint-bar">
       <pre className="openapi__method-endpoint">
@@ -56,7 +72,12 @@ function EndpointBar({
           {method === "event" ? "Webhook" : method.toUpperCase()}
         </span>{" "}
         {method !== "event" && (
-          <h2 className="openapi__method-endpoint-path">{renderPath(path)}</h2>
+          <h2
+            className="openapi__method-endpoint-path"
+            title={serverUrl ? `${serverUrl}${path}` : undefined}
+          >
+            {renderPath(path)}
+          </h2>
         )}
       </pre>
       {actions}
@@ -65,6 +86,7 @@ function EndpointBar({
 }
 
 function ClientMethodEndpoint({ method, path, context }: Props) {
+  const serverValue = useTypedSelector((state: any) => state.server.value);
   const isCallback = context === "callback";
   const canTry = useCanSendRequest(method);
 
@@ -72,6 +94,7 @@ function ClientMethodEndpoint({ method, path, context }: Props) {
     <EndpointBar
       method={method}
       path={path}
+      serverUrl={isCallback ? undefined : resolveServerUrl(serverValue)}
       actions={
         !isCallback && method !== "event" ? (
           <BrowserOnly>{() => <EndpointActions canTry={canTry} />}</BrowserOnly>

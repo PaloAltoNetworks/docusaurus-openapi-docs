@@ -15,20 +15,32 @@ import clsx from "clsx";
 import { sampleResponseFromSchema } from "docusaurus-plugin-openapi-docs/lib/openapi/createResponseExample";
 import format from "xml-formatter";
 
+interface PreviewExample {
+  key: string;
+  label: string;
+  value?: string;
+}
+
+interface PreviewMedia {
+  mimeType: string;
+  examples: PreviewExample[];
+}
+
 interface PreviewEntry {
   code: string;
   description?: string;
-  mimeType?: string;
-  example?: string;
+  media: PreviewMedia[];
 }
 
-function pickMimeType(content: Record<string, any>): string | undefined {
+function orderMimeTypes(content: Record<string, any>): string[] {
   const types = Object.keys(content);
-  return (
+  const preferred =
     types.find((t) => t.includes("json")) ??
     types.find((t) => t.includes("xml")) ??
-    types[0]
-  );
+    types[0];
+  return preferred
+    ? [preferred, ...types.filter((t) => t !== preferred)]
+    : types;
 }
 
 function toXml(value: any): string {
@@ -51,36 +63,91 @@ function serialize(value: any, mimeType: string): string {
   return JSON.stringify(value, null, 2);
 }
 
-function buildEntry(code: string, response: any): PreviewEntry {
-  const content = response?.content ?? {};
-  const mimeType = pickMimeType(content);
-  const entry: PreviewEntry = {
-    code,
-    description: response?.description?.split("\n")[0],
-    mimeType,
-  };
-  if (!mimeType) return entry;
-
-  const media = content[mimeType] ?? {};
-  let value = media.example;
-  if (value === undefined && media.examples) {
-    value = (Object.values(media.examples)[0] as any)?.value;
+function buildMedia(mimeType: string, media: any): PreviewMedia {
+  const examples: PreviewExample[] = [];
+  if (media?.examples && typeof media.examples === "object") {
+    for (const [key, example] of Object.entries<any>(media.examples)) {
+      if (example?.value === undefined) continue;
+      examples.push({
+        key,
+        label: example.summary ?? key,
+        value: serialize(example.value, mimeType),
+      });
+    }
   }
-  if (value === undefined && media.schema) {
+  if (examples.length === 0 && media?.example !== undefined) {
+    examples.push({
+      key: "example",
+      label: "Example",
+      value: serialize(media.example, mimeType),
+    });
+  }
+  if (examples.length === 0 && media?.schema) {
+    let value: any;
     try {
       value = sampleResponseFromSchema(media.schema);
     } catch {
       value = undefined;
     }
+    if (value !== undefined) {
+      examples.push({
+        key: "schema",
+        label: "Example (auto)",
+        value: serialize(value, mimeType),
+      });
+    }
   }
-  if (value !== undefined) {
-    entry.example = serialize(value, mimeType);
-  }
-  return entry;
+  return { mimeType, examples };
+}
+
+function buildEntry(code: string, response: any): PreviewEntry {
+  const content = response?.content ?? {};
+  return {
+    code,
+    description: response?.description?.split("\n")[0],
+    media: orderMimeTypes(content).map((type) =>
+      buildMedia(type, content[type])
+    ),
+  };
 }
 
 export interface Props {
   responses?: Record<string, any>;
+}
+
+function PreviewSelect({
+  label,
+  value,
+  options,
+  onChange,
+  className,
+}: {
+  label: string;
+  value: string;
+  options: { value: string; label: string }[];
+  onChange: (value: string) => void;
+  className?: string;
+}) {
+  const id = useId();
+  return (
+    <>
+      <label htmlFor={id} className="openapi-code-card__sr-only">
+        {label}
+      </label>
+      <select
+        id={id}
+        className={clsx("openapi-code-card__select", className)}
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+      >
+        {options.map((option) => (
+          <option key={option.value} value={option.value}>
+            {option.label}
+          </option>
+        ))}
+      </select>
+    </>
+  );
 }
 
 function ResponsePreview({ responses }: Props) {
@@ -92,12 +159,24 @@ function ResponsePreview({ responses }: Props) {
     [responses]
   );
   const [selected, setSelected] = useState(0);
+  const [mimeType, setMimeType] = useState<string | undefined>();
+  const [exampleKey, setExampleKey] = useState<string | undefined>();
   const baseId = useId();
 
   if (entries.length === 0) return null;
 
   const current = entries[Math.min(selected, entries.length - 1)];
-  const language = current.mimeType?.includes("xml") ? "xml" : "json";
+  const media =
+    current.media.find((m) => m.mimeType === mimeType) ?? current.media[0];
+  const example =
+    media?.examples.find((e) => e.key === exampleKey) ?? media?.examples[0];
+  const language = media?.mimeType.includes("xml") ? "xml" : "json";
+
+  const selectStatus = (index: number) => {
+    setSelected(index);
+    setMimeType(undefined);
+    setExampleKey(undefined);
+  };
 
   return (
     <div className="openapi-response-preview">
@@ -122,6 +201,7 @@ function ResponsePreview({ responses }: Props) {
               type="button"
               role="tab"
               id={`${baseId}-tab-${i}`}
+              title={entry.description}
               aria-selected={i === selected}
               aria-controls={`${baseId}-panel`}
               tabIndex={i === selected ? 0 : -1}
@@ -130,14 +210,14 @@ function ResponsePreview({ responses }: Props) {
                 `openapi-response-preview__tab--${statusTone(entry.code)}`,
                 { "openapi-response-preview__tab--active": i === selected }
               )}
-              onClick={() => setSelected(i)}
+              onClick={() => selectStatus(i)}
               onKeyDown={(e) => {
                 if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
                 e.preventDefault();
                 const next =
                   (i + (e.key === "ArrowRight" ? 1 : -1) + entries.length) %
                   entries.length;
-                setSelected(next);
+                selectStatus(next);
                 document.getElementById(`${baseId}-tab-${next}`)?.focus();
               }}
             >
@@ -145,6 +225,47 @@ function ResponsePreview({ responses }: Props) {
             </button>
           ))}
         </div>
+        {media && (
+          <div className="openapi-response-preview__meta">
+            {current.media.length > 1 ? (
+              <PreviewSelect
+                className="openapi-response-preview__mime"
+                label={translate({
+                  id: "theme.openapi.responsePreview.contentType",
+                  message: "Content type",
+                })}
+                value={media.mimeType}
+                options={current.media.map((m) => ({
+                  value: m.mimeType,
+                  label: m.mimeType,
+                }))}
+                onChange={(value) => {
+                  setMimeType(value);
+                  setExampleKey(undefined);
+                }}
+              />
+            ) : (
+              <span className="openapi-response-preview__mime">
+                {media.mimeType}
+              </span>
+            )}
+            {media.examples.length > 1 && example && (
+              <PreviewSelect
+                className="openapi-response-preview__example"
+                label={translate({
+                  id: "theme.openapi.responsePreview.example",
+                  message: "Example",
+                })}
+                value={example.key}
+                options={media.examples.map((e) => ({
+                  value: e.key,
+                  label: e.label,
+                }))}
+                onChange={setExampleKey}
+              />
+            )}
+          </div>
+        )}
       </div>
       <div
         id={`${baseId}-panel`}
@@ -152,17 +273,12 @@ function ResponsePreview({ responses }: Props) {
         aria-labelledby={`${baseId}-tab-${selected}`}
         className="openapi-response-preview__body"
       >
-        {current.description && (
-          <p className="openapi-response-preview__description">
-            {current.description}
-          </p>
-        )}
-        {current.example ? (
+        {example?.value ? (
           <CodeBlock
             language={language}
             className="openapi-response-preview__code"
           >
-            {current.example}
+            {example.value}
           </CodeBlock>
         ) : (
           <p className="openapi-response-preview__empty">

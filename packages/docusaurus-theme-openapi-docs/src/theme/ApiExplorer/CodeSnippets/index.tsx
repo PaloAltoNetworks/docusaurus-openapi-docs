@@ -200,6 +200,7 @@ function CodeSnippets({
   useEffect(() => {
     setSelectedSample(language?.samples?.[0]);
     setCardOption(undefined);
+    if (layout === "modern") setSelectedVariant(undefined);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [language?.language]);
 
@@ -330,9 +331,15 @@ function CodeSnippets({
             label: variant,
           }))),
     ];
+    const configuredVariant = `variant:${language.variant?.toLowerCase()}`;
+    const defaultOption =
+      language.samples?.length ||
+      !options.some((opt) => opt.value === configuredVariant)
+        ? options[0]?.value
+        : configuredVariant;
     const option = options.some((opt) => opt.value === cardOption)
       ? cardOption
-      : options[0]?.value;
+      : defaultOption;
 
     return (
       <CodeCard
@@ -341,7 +348,6 @@ function CodeSnippets({
         onLanguageChange={(value) => {
           const next = mergedLangs.find((lang) => lang.language === value);
           if (!next) return;
-          setSelectedVariant(next.variants[0]?.toLowerCase());
           setLanguage(next);
           persistedOuterTabSlot.set(value);
         }}

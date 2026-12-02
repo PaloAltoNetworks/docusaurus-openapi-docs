@@ -7,27 +7,6 @@
 
 import React from "react";
 
-export function colorForMethod(method: string) {
-  switch (method.toLowerCase()) {
-    case "get":
-      return "primary";
-    case "post":
-      return "success";
-    case "delete":
-      return "danger";
-    case "put":
-      return "info";
-    case "patch":
-      return "warning";
-    case "head":
-      return "secondary";
-    case "event":
-      return "secondary";
-    default:
-      return undefined;
-  }
-}
-
 export function renderPath(path: string) {
   return path.split(/({[a-z0-9-_]+})/gi).map((segment, i) => {
     const match = segment.match(/^{([a-z0-9-_]+)}$/i);
