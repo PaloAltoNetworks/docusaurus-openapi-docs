@@ -730,6 +730,24 @@
     }
   }
 
+  :is(.openapi-body__fields, .openapi-params__list-item) [role="tabpanel"] {
+    padding: 0 1rem;
+    border: 1px solid var(--openapi-modern-border);
+    border-radius: var(--openapi-modern-radius);
+
+    > div[style] {
+      margin-left: 0 !important;
+    }
+  }
+
+  .openapi-discriminator__item [role="tabpanel"] {
+    margin-left: 1rem;
+
+    > div[style] {
+      padding-top: 1rem;
+    }
+  }
+
   .openapi-schema__container {
     flex-wrap: wrap;
     gap: 0.375rem;
