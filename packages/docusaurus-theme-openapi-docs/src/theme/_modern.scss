@@ -560,7 +560,7 @@
   .openapi-left-panel__container > .openapi-markdown__details,
   .openapi-markdown__details.mime,
   .openapi-markdown__details.response {
-    margin-top: 1.5rem !important;
+    margin-top: 1rem !important;
   }
 
   .openapi-left-panel__container > .openapi-markdown__details > summary,
@@ -584,8 +584,8 @@
   }
 
   .openapi-tabs__heading {
-    margin-top: 2.5rem;
-    margin-bottom: 0.5rem;
+    margin-top: 2rem;
+    margin-bottom: 0.25rem;
   }
 
   .openapi-tabs__mime-container {
@@ -600,7 +600,7 @@
   }
 
   .openapi-tabs__response-header-section {
-    margin-top: 2.5rem;
+    margin-top: 2rem;
     padding-top: 0;
     border-top: none;
 
@@ -741,4 +741,65 @@
   margin: 0;
   padding: 0;
   list-style: none;
+}
+
+/* Description first, then the endpoint bar (Mintlify subtitle position).
+ * Content after the first structural block keeps its source order. */
+@media (min-width: 577px) {
+  .openapi-layout--modern .openapi-left-panel__container {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+
+    > .openapi__heading ~ * {
+      order: 1;
+    }
+
+    > .openapi-endpoint-bar {
+      order: 2;
+    }
+
+    > .openapi-endpoint-bar
+      ~ :is(
+        h2,
+        .openapi-markdown__details,
+        .openapi-body,
+        .tabs-container,
+        .openapi-tabs__container
+      ),
+    > .openapi-endpoint-bar
+      ~ :is(
+        h2,
+        .openapi-markdown__details,
+        .openapi-body,
+        .tabs-container,
+        .openapi-tabs__container
+      )
+      ~ * {
+      order: 3;
+    }
+
+    > .openapi-page-actions {
+      align-self: flex-end;
+    }
+
+    > br {
+      display: none;
+    }
+
+    > .openapi-page-actions:first-child:has(+ .openapi__heading) {
+      position: absolute;
+      top: 0;
+      right: 0;
+      margin: 0;
+    }
+
+    > .openapi-page-actions:first-child + .openapi__heading {
+      padding-right: 11rem;
+    }
+
+    > .openapi__heading + .openapi-endpoint-bar ~ p:first-of-type {
+      margin-top: -0.25rem;
+    }
+  }
 }
