@@ -783,3 +783,31 @@
     }
   }
 }
+
+/* Nested object fields: a bordered group, like Mintlify child attributes */
+.openapi-layout--modern {
+  .openapi-schema__list-item details > div > div[class^="collapsibleContent"] {
+    margin-top: 0.75rem;
+  }
+
+  .openapi-schema__list-item details > div > div > div[style] {
+    margin-left: 0 !important;
+    padding: 0 1rem;
+    border: 1px solid var(--openapi-modern-border);
+    border-radius: var(--openapi-modern-radius);
+  }
+
+  .openapi-schema__list-item details > div > div > div[style] > div[style] {
+    margin: 0.75rem 0 0 !important;
+  }
+
+  .openapi-schema__list-item .openapi-schema__list-item {
+    padding: 0.75rem 0 !important;
+    border-left: none !important;
+    border-bottom: 1px solid var(--openapi-modern-border);
+
+    &:last-child {
+      border-bottom: none;
+    }
+  }
+}
