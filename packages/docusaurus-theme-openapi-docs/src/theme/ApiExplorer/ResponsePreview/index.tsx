@@ -46,7 +46,11 @@ function toXml(value: any): string {
   try {
     return format(json2xml(clean, ""), options);
   } catch {
-    return format(json2xml({ root: clean }, ""), options);
+    try {
+      return format(json2xml({ root: clean }, ""), options);
+    } catch {
+      return json2xml(clean, "");
+    }
   }
 }
 
@@ -156,13 +160,19 @@ function ResponsePreview({ responses }: Props) {
   );
   const [selected, setSelected] = useState(0);
   const [exampleKey, setExampleKey] = useState<string | undefined>();
+  const [localMime, setLocalMime] = useState<string | undefined>();
   const accept = useTypedSelector((state: any) => state.accept?.value);
+  const acceptOptions: string[] = useTypedSelector(
+    (state: any) => state.accept?.options ?? []
+  );
   const dispatch = useTypedDispatch();
   const baseId = useId();
 
   const current = entries[Math.min(selected, entries.length - 1)];
   const media =
-    current?.media.find((m) => m.mimeType === accept) ?? current?.media[0];
+    current?.media.find((m) => m.mimeType === localMime) ??
+    current?.media.find((m) => m.mimeType === accept) ??
+    current?.media[0];
   const example =
     media?.examples.find((e) => e.key === exampleKey) ?? media?.examples[0];
   const preview = useMemo(
@@ -175,6 +185,7 @@ function ResponsePreview({ responses }: Props) {
   const selectStatus = (index: number) => {
     setSelected(index);
     setExampleKey(undefined);
+    setLocalMime(undefined);
   };
 
   return (
@@ -239,7 +250,12 @@ function ResponsePreview({ responses }: Props) {
                   label: m.mimeType,
                 }))}
                 onChange={(value) => {
-                  dispatch(setAccept(value));
+                  if (acceptOptions.includes(value)) {
+                    dispatch(setAccept(value));
+                    setLocalMime(undefined);
+                  } else {
+                    setLocalMime(value);
+                  }
                   setExampleKey(undefined);
                 }}
               />

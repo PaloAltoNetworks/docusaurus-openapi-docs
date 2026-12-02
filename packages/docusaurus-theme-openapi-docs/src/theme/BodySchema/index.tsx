@@ -63,12 +63,16 @@ export default function BodySchema({
   const storeValue = useTypedSelector((state: any) =>
     isRequest ? state.contentType?.value : state.accept?.value
   );
+  const storeOptions: string[] =
+    useTypedSelector((state: any) =>
+      isRequest ? state.contentType?.options : state.accept?.options
+    ) ?? [];
   const [localValue, setLocalValue] = useState<string | undefined>();
   const selected =
-    !inCallback && mimeTypes.includes(storeValue)
-      ? storeValue
-      : localValue && mimeTypes.includes(localValue)
-        ? localValue
+    localValue && mimeTypes.includes(localValue)
+      ? localValue
+      : !inCallback && mimeTypes.includes(storeValue)
+        ? storeValue
         : mimeTypes[0];
   const [examplesOpen, setExamplesOpen] = useState(false);
 
@@ -156,11 +160,13 @@ export default function BodySchema({
               value={selected}
               options={mimeTypes.map((type) => ({ value: type, label: type }))}
               onChange={(value) => {
-                setLocalValue(value);
-                if (!inCallback) {
+                if (!inCallback && storeOptions.includes(value)) {
+                  setLocalValue(undefined);
                   dispatch(
                     isRequest ? setContentType(value) : setAccept(value)
                   );
+                } else {
+                  setLocalValue(value);
                 }
               }}
             />
@@ -205,7 +211,7 @@ export default function BodySchema({
             })}
           </summary>
           {exampleTabs ? (
-            <SchemaTabs className="openapi-tabs__schema">
+            <SchemaTabs key={selected} className="openapi-tabs__schema">
               {exampleTabs.auto}
               {exampleTabs.named}
               {exampleTabs.single}

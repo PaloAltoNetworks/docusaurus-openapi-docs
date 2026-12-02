@@ -51,12 +51,7 @@
   white-space: nowrap;
 }
 
-.openapi-compact-select__control {
-  field-sizing: content;
-  min-width: 0;
-  max-width: 100%;
-  overflow: hidden;
-  appearance: none;
+%openapi-compact-control {
   padding: 0.25rem 1.5rem 0.25rem 0.5rem;
   border: none;
   border-radius: var(--openapi-modern-radius-sm);
@@ -81,6 +76,15 @@
     outline: 2px solid var(--ifm-color-primary);
     outline-offset: 1px;
   }
+}
+
+.openapi-compact-select__control {
+  @extend %openapi-compact-control;
+  field-sizing: content;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  appearance: none;
 }
 
 /* Method badge (endpoint bar and Try it modal) */
@@ -339,33 +343,13 @@
 }
 
 .openapi-code-card__menu-button {
+  @extend %openapi-compact-control;
   display: inline-flex;
   align-items: center;
   gap: 0.4375rem;
-  padding: 0.25rem 1.5rem 0.25rem 0.5rem;
-  border: none;
-  border-radius: var(--openapi-modern-radius-sm);
-  background-color: transparent;
-  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='m6 9 6 6 6-6'/></svg>");
-  background-position: right 0.25rem center;
-  background-repeat: no-repeat;
-  background-size: 0.875rem;
-  color: var(--ifm-font-color-base);
-  font-family: var(--ifm-font-family-base);
-  font-size: 0.8125rem;
-  font-weight: var(--ifm-font-weight-semibold);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  cursor: pointer;
 
-  &:hover,
   &[aria-expanded="true"] {
     background-color: var(--ifm-color-emphasis-100);
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--ifm-color-primary);
-    outline-offset: 1px;
   }
 }
 
@@ -430,118 +414,23 @@
   }
 }
 
-/* Response example card: base styles, then the modern overrides */
-.openapi-response-preview {
-  margin-bottom: 1rem;
-  border: 1px solid var(--openapi-explorer-border-color);
-  border-radius: var(--openapi-card-border-radius);
-  background-color: var(--ifm-pre-background);
-  overflow: hidden;
-}
-
-.openapi-response-preview__header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-  padding: 0.625rem var(--ifm-pre-padding);
-  border-bottom: 1px solid var(--openapi-explorer-border-color);
-}
-
-.openapi-response-preview__title {
-  font-size: 0.875rem;
-  font-weight: var(--ifm-font-weight-semibold);
-}
-
-.openapi-response-preview__tabs {
-  display: flex;
-  gap: 0.25rem;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-
-.openapi-response-preview__tab {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.375rem;
-  padding: 0.125rem 0.5rem;
-  border: 1px solid transparent;
-  border-radius: 999px;
-  background: transparent;
-  color: var(--ifm-color-emphasis-700);
-  font-family: var(--ifm-font-family-monospace);
-  font-size: 0.75rem;
-  font-weight: var(--ifm-font-weight-semibold);
-  cursor: pointer;
-
-  &::before {
-    content: "";
-    width: 0.4375rem;
-    height: 0.4375rem;
-    border-radius: 50%;
-    background-color: var(--ifm-color-info);
-  }
-
-  &--success::before {
-    background-color: var(--ifm-color-success);
-  }
-
-  &--danger::before {
-    background-color: var(--ifm-color-danger);
-  }
-
-  &:hover {
-    border-color: var(--openapi-explorer-border-color);
-  }
-
-  &--active {
-    border-color: var(--openapi-explorer-border-color);
-    background-color: var(--ifm-color-emphasis-200);
-    color: var(--ifm-font-color-base);
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--ifm-color-primary);
-    outline-offset: 1px;
-  }
-}
-
-.openapi-response-preview__body {
-  padding: 0.75rem var(--ifm-pre-padding) 0;
-}
-
-.openapi-response-preview__description {
-  margin-bottom: 0.75rem;
-  color: var(--ifm-color-emphasis-800);
-  font-size: 0.8125rem;
-}
-
-.openapi-response-preview__code {
-  margin-bottom: 0.75rem;
-
-  pre {
-    max-height: 360px;
-  }
-}
-
-.openapi-response-preview__empty {
-  margin-bottom: 0.75rem;
-  color: var(--ifm-color-emphasis-700);
-  font-size: 0.8125rem;
-  font-style: italic;
-}
-
+/* Response example card */
 :is(.openapi-layout--modern, .openapi-try-it) {
   .openapi-response-preview {
-    border-color: var(--openapi-modern-border);
+    margin-bottom: 1rem;
+    border: 1px solid var(--openapi-modern-border);
     border-radius: var(--openapi-modern-radius);
     background-color: var(--openapi-modern-surface);
+    overflow: hidden;
   }
 
   .openapi-response-preview__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
     min-height: 2.75rem;
     padding: 0 0.5rem 0 0.75rem;
-    border-bottom: none;
   }
 
   .openapi-response-preview__title {
@@ -553,8 +442,8 @@
   }
 
   .openapi-response-preview__tabs {
+    display: flex;
     flex: 0 1 auto;
-    gap: 0;
     align-self: stretch;
     min-width: 0;
     overflow-x: auto;
@@ -562,27 +451,33 @@
   }
 
   .openapi-response-preview__tab {
+    display: inline-flex;
+    align-items: center;
     padding: 0 0.625rem;
     border: none;
-    border-radius: 0;
     border-bottom: 2px solid transparent;
+    border-radius: 0;
+    background: transparent;
+    color: var(--ifm-color-emphasis-700);
     font-family: var(--ifm-font-family-base);
     font-size: 0.8125rem;
     font-weight: var(--ifm-font-weight-normal);
-
-    &::before {
-      display: none;
-    }
+    cursor: pointer;
 
     &:hover {
+      border-bottom-color: var(--openapi-explorer-border-color);
       color: var(--ifm-font-color-base);
     }
 
     &--active {
       border-bottom-color: var(--ifm-font-color-base);
-      background-color: transparent;
       color: var(--ifm-font-color-base);
       font-weight: var(--ifm-font-weight-semibold);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--ifm-color-primary);
+      outline-offset: 1px;
     }
   }
 
@@ -628,6 +523,7 @@
     box-shadow: none;
 
     pre {
+      max-height: 360px;
       background-color: transparent !important;
       font-size: 0.8125rem;
       scrollbar-width: thin;
@@ -635,7 +531,11 @@
   }
 
   .openapi-response-preview__empty {
+    margin-bottom: 0.75rem;
     padding: 0 0.5rem 0.5rem;
+    color: var(--ifm-color-emphasis-700);
+    font-size: 0.8125rem;
+    font-style: italic;
   }
 }
 
