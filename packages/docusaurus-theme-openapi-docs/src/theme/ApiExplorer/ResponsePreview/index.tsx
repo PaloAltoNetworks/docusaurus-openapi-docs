@@ -5,7 +5,7 @@
  * LICENSE file in the root directory of this source tree.
  * ========================================================================== */
 
-import React, { useId, useMemo, useState } from "react";
+import React, { useEffect, useId, useMemo, useRef, useState } from "react";
 
 import { translate } from "@docusaurus/Translate";
 import CompactSelect from "@theme/ApiExplorer/CompactSelect";
@@ -15,6 +15,8 @@ import { json2xml } from "@theme/ResponseExamples";
 import clsx from "clsx";
 import { sampleResponseFromSchema } from "docusaurus-plugin-openapi-docs/lib/openapi/createResponseExample";
 import format from "xml-formatter";
+
+import { revealTab } from "./revealTab";
 
 interface PreviewExample {
   key: string;
@@ -172,6 +174,35 @@ function ResponsePreview({ responses }: Props) {
     () => (media ? exampleText(example, media.mimeType) : undefined),
     [example, media]
   );
+  const tabsRef = useRef<HTMLDivElement>(null);
+  const [hidden, setHidden] = useState({ start: false, end: false });
+
+  useEffect(() => {
+    const tabs = tabsRef.current;
+    const first = tabs?.firstElementChild;
+    const last = tabs?.lastElementChild;
+    if (!tabs || !first || !last || typeof IntersectionObserver === "undefined")
+      return;
+    const observer = new IntersectionObserver(
+      (records) => {
+        setHidden((prev) => {
+          const next = { ...prev };
+          for (const record of records) {
+            const isHidden = record.intersectionRatio < 0.99;
+            if (record.target === first) next.start = isHidden;
+            if (record.target === last) next.end = isHidden;
+          }
+          return next.start === prev.start && next.end === prev.end
+            ? prev
+            : next;
+        });
+      },
+      { root: tabs, rootMargin: "0px 2px", threshold: [0.99] }
+    );
+    observer.observe(first);
+    observer.observe(last);
+    return () => observer.disconnect();
+  }, [entries]);
 
   if (!current) return null;
 
@@ -190,7 +221,11 @@ function ResponsePreview({ responses }: Props) {
           })}
         </span>
         <div
-          className="openapi-response-preview__tabs"
+          ref={tabsRef}
+          className={clsx("openapi-response-preview__tabs", {
+            "openapi-response-preview__tabs--fade-start": hidden.start,
+            "openapi-response-preview__tabs--fade-end": hidden.end,
+          })}
           role="tablist"
           aria-label={translate({
             id: "theme.openapi.responsePreview.statusCodes",
@@ -210,7 +245,11 @@ function ResponsePreview({ responses }: Props) {
               className={clsx("openapi-response-preview__tab", {
                 "openapi-response-preview__tab--active": i === selected,
               })}
-              onClick={() => selectStatus(i)}
+              onClick={(e) => {
+                selectStatus(i);
+                if (tabsRef.current)
+                  revealTab(tabsRef.current, e.currentTarget);
+              }}
               onKeyDown={(e) => {
                 if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
                 e.preventDefault();
@@ -218,7 +257,9 @@ function ResponsePreview({ responses }: Props) {
                   (i + (e.key === "ArrowRight" ? 1 : -1) + entries.length) %
                   entries.length;
                 selectStatus(next);
-                document.getElementById(`${baseId}-tab-${next}`)?.focus();
+                const tab = document.getElementById(`${baseId}-tab-${next}`);
+                tab?.focus({ preventScroll: true });
+                if (tab && tabsRef.current) revealTab(tabsRef.current, tab);
               }}
             >
               {entry.code}

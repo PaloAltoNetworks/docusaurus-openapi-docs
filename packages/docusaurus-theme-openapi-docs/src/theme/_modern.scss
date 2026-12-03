@@ -432,7 +432,6 @@
   .openapi-response-preview__header {
     display: flex;
     align-items: center;
-    justify-content: space-between;
     gap: 0.75rem;
     min-height: 2.75rem;
     padding: 0 0.5rem 0 0.75rem;
@@ -444,10 +443,11 @@
 
   .openapi-response-preview__tabs {
     display: flex;
-    flex: 0 1 auto;
+    flex: 1 1 0;
     align-self: stretch;
     min-width: 0;
     overflow-x: auto;
+    scroll-padding-inline: 1.5rem;
     scrollbar-width: none;
   }
 
@@ -482,13 +482,51 @@
     }
   }
 
+  .openapi-response-preview__tabs--fade-start {
+    mask-image: linear-gradient(to right, transparent, #000 1.5rem);
+  }
+
+  .openapi-response-preview__tabs--fade-end {
+    mask-image: linear-gradient(to left, transparent, #000 1.5rem);
+  }
+
+  .openapi-response-preview__tabs--fade-start.openapi-response-preview__tabs--fade-end {
+    mask-image: linear-gradient(
+      to right,
+      transparent,
+      #000 1.5rem,
+      #000 calc(100% - 1.5rem),
+      transparent
+    );
+  }
+
+  [dir="rtl"] & .openapi-response-preview__tabs--fade-start {
+    mask-image: linear-gradient(to left, transparent, #000 1.5rem);
+  }
+
+  [dir="rtl"] & .openapi-response-preview__tabs--fade-end {
+    mask-image: linear-gradient(to right, transparent, #000 1.5rem);
+  }
+
+  [dir="rtl"]
+    &
+    .openapi-response-preview__tabs--fade-start.openapi-response-preview__tabs--fade-end {
+    mask-image: linear-gradient(
+      to right,
+      transparent,
+      #000 1.5rem,
+      #000 calc(100% - 1.5rem),
+      transparent
+    );
+  }
+
   .openapi-response-preview__meta {
     display: flex;
-    flex: 1 1 0;
+    flex: 0 1 auto;
     align-items: center;
-    justify-content: flex-end;
     gap: 0.25rem;
-    min-width: 5rem;
+    min-width: 0;
+    max-width: 60%;
   }
 
   .openapi-response-preview__mime,
@@ -499,8 +537,11 @@
   }
 
   span.openapi-response-preview__mime {
+    overflow: hidden;
     padding: 0 0.25rem;
     font-family: var(--ifm-font-family-monospace);
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   select.openapi-response-preview__mime {
