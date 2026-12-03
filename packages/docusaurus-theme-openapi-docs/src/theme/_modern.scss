@@ -845,6 +845,10 @@
     border-bottom: none;
   }
 
+  .openapi-schema__array-bracket {
+    margin-left: 0 !important;
+  }
+
   .openapi-discriminator__item {
     .openapi-discriminator__name {
       padding-left: 0;
