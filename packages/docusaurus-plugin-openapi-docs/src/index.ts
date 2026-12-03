@@ -28,7 +28,10 @@ import {
   runWithExternalization,
 } from "./markdown/utils";
 import { writeMarkdownExports } from "./markdownExport";
-import { withMarkdownExportFrontMatter } from "./markdownExport/utils";
+import {
+  isMarkdownExportEnabled,
+  withMarkdownExportFrontMatter,
+} from "./markdownExport/utils";
 import { processOpenapiFiles, readOpenapiFiles } from "./openapi";
 import { OptionsSchema } from "./options";
 import generateSidebarSlice from "./sidebars";
@@ -126,6 +129,8 @@ export default function pluginOpenAPIDocs(
     docsPluginId,
   } = options;
   const { siteDir, siteConfig } = context;
+  const siteLayout: string | undefined = (siteConfig.themeConfig as any)?.api
+    ?.layout;
 
   // Get routeBasePath and path from plugin-content-docs or preset
   const presets: any = siteConfig.presets;
@@ -368,7 +373,7 @@ custom_edit_url: null
           item.downloadUrl = downloadUrl;
         }
 
-        if (options.markdownExport) {
+        if (isMarkdownExportEnabled(options, siteLayout)) {
           item.frontMatter = {
             ...item.frontMatter,
             markdown_export: true,
@@ -821,6 +826,7 @@ custom_edit_url: null
         docsInstanceId: docsConfig
           ? (docsConfig.id ?? "default")
           : docsPluginId,
+        siteLayout,
       });
     },
 

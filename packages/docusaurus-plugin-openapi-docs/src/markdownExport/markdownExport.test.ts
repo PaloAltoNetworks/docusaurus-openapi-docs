@@ -17,7 +17,10 @@ import {
   resolveSpecUrl,
   toMarkdownUrl,
 } from ".";
-import { withMarkdownExportFrontMatter } from "./utils";
+import {
+  isMarkdownExportEnabled,
+  withMarkdownExportFrontMatter,
+} from "./utils";
 import { SchemaObject } from "../openapi/types";
 import type {
   ApiPageMetadata,
@@ -601,6 +604,64 @@ describe("routing helpers", () => {
       "docs/shop/1.0",
     ]);
     expect(configs[1].markdownExport).toBe(true);
+  });
+});
+
+describe("isMarkdownExportEnabled", () => {
+  it("is on by default for the modern layout only", () => {
+    expect(isMarkdownExportEnabled({})).toBe(false);
+    expect(isMarkdownExportEnabled({}, "classic")).toBe(false);
+    expect(isMarkdownExportEnabled({}, "modern")).toBe(true);
+    expect(isMarkdownExportEnabled({ apiLayout: "modern" })).toBe(true);
+    expect(isMarkdownExportEnabled({ apiLayout: "classic" }, "modern")).toBe(
+      false
+    );
+  });
+
+  it("follows markdownExport when it is set", () => {
+    expect(isMarkdownExportEnabled({ markdownExport: true }, "classic")).toBe(
+      true
+    );
+    expect(isMarkdownExportEnabled({ markdownExport: false }, "modern")).toBe(
+      false
+    );
+    expect(
+      isMarkdownExportEnabled({ markdownExport: false, apiLayout: "modern" })
+    ).toBe(false);
+  });
+});
+
+describe("getMarkdownExportConfigs with the modern layout", () => {
+  const config = {
+    shop: {
+      specPath: "shop.yaml",
+      outputDir: "docs/shop",
+      versions: {
+        "1.0": {
+          specPath: "shop-1.yaml",
+          outputDir: "docs/shop/1.0",
+          label: "v1",
+          baseUrl: "/docs/shop/1.0",
+          markdownExport: false,
+        },
+      },
+    },
+    legacy: {
+      specPath: "legacy.yaml",
+      outputDir: "docs/legacy",
+      apiLayout: "classic" as const,
+    },
+    other: { specPath: "other.yaml", outputDir: "docs/other" },
+  };
+
+  it("includes specs that use the modern site layout", () => {
+    expect(
+      getMarkdownExportConfigs(config, "modern").map((c) => c.outputDir)
+    ).toEqual(["docs/shop", "docs/other"]);
+  });
+
+  it("includes nothing for the classic site layout", () => {
+    expect(getMarkdownExportConfigs(config)).toEqual([]);
   });
 });
 

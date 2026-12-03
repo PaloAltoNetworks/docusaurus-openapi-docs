@@ -18,7 +18,7 @@ import {
   createTagMarkdown,
   OperationLink,
 } from "./pages";
-import { toMarkdownUrl } from "./utils";
+import { isMarkdownExportEnabled, toMarkdownUrl } from "./utils";
 import { createItems, readOpenapiFiles } from "../openapi/openapi";
 import type { APIOptions, ApiMetadata, PluginOptions } from "../types";
 
@@ -47,20 +47,24 @@ function isURL(str: string): boolean {
 }
 
 /**
- * Lists every spec configuration that has markdownExport enabled, including
- * versions, which inherit the setting from their parent configuration.
+ * Lists every spec configuration that has markdown export enabled, including
+ * versions, which inherit the settings of their parent configuration.
  */
 export function getMarkdownExportConfigs(
-  config: PluginOptions["config"]
+  config: PluginOptions["config"],
+  siteLayout?: string
 ): APIOptions[] {
   const result: APIOptions[] = [];
   for (const apiOptions of Object.values(config ?? {})) {
-    if (!apiOptions?.markdownExport) continue;
+    if (!apiOptions) continue;
     const { versions, version, label, baseUrl, downloadUrl, ...parent } =
       apiOptions;
-    result.push(apiOptions);
+    if (isMarkdownExportEnabled(apiOptions, siteLayout)) {
+      result.push(apiOptions);
+    }
     for (const versionOptions of Object.values(versions ?? {})) {
-      result.push({ ...parent, ...versionOptions } as APIOptions);
+      const merged = { ...parent, ...versionOptions } as APIOptions;
+      if (isMarkdownExportEnabled(merged, siteLayout)) result.push(merged);
     }
   }
   return result;
@@ -153,6 +157,7 @@ export async function writeMarkdownExports({
   plugins,
   options,
   docsInstanceId,
+  siteLayout,
 }: {
   siteDir: string;
   outDir: string;
@@ -160,8 +165,9 @@ export async function writeMarkdownExports({
   plugins: LoadedPluginLike[];
   options: PluginOptions;
   docsInstanceId: string;
+  siteLayout?: string;
 }): Promise<number> {
-  const configs = getMarkdownExportConfigs(options.config);
+  const configs = getMarkdownExportConfigs(options.config, siteLayout);
   if (configs.length === 0) return 0;
 
   const docs = getDocsByPath(plugins, docsInstanceId);
