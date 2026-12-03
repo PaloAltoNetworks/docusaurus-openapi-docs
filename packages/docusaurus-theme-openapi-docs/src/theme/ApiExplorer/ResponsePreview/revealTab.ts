@@ -27,7 +27,11 @@ export function revealDelta(
   return 0;
 }
 
-/** Scrolls only `row` (not the page or a modal) so that `tab` is visible. */
+/**
+ * Scrolls only `row` (not the page or a modal) so that `tab` is visible. The
+ * first and last tabs scroll the row all the way to its end, so no fraction
+ * of a pixel stays hidden under the fade.
+ */
 export function revealTab(row: HTMLElement, tab: HTMLElement): void {
   const padding = parseFloat(getComputedStyle(row).scrollPaddingInlineStart);
   const delta = revealDelta(
@@ -35,5 +39,11 @@ export function revealTab(row: HTMLElement, tab: HTMLElement): void {
     row.getBoundingClientRect(),
     Number.isNaN(padding) ? 0 : padding
   );
-  if (delta !== 0) row.scrollBy({ left: delta, behavior: "smooth" });
+  if (delta === 0) return;
+  const isEdgeTab =
+    tab === row.firstElementChild || tab === row.lastElementChild;
+  row.scrollBy({
+    left: isEdgeTab ? Math.sign(delta) * row.scrollWidth : delta,
+    behavior: "smooth",
+  });
 }
