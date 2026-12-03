@@ -444,7 +444,7 @@
 
   .openapi-response-preview__tabs {
     display: flex;
-    flex: 0 1 auto;
+    flex: 1 1 auto;
     align-self: stretch;
     min-width: 0;
     overflow-x: auto;
@@ -482,13 +482,29 @@
     }
   }
 
+  .openapi-response-preview__tabs--fade-start {
+    mask-image: linear-gradient(to right, transparent, #000 1.5rem);
+  }
+
+  .openapi-response-preview__tabs--fade-end {
+    mask-image: linear-gradient(to left, transparent, #000 1.5rem);
+  }
+
+  .openapi-response-preview__tabs--fade-start.openapi-response-preview__tabs--fade-end {
+    mask-image: linear-gradient(
+      to right,
+      transparent,
+      #000 1.5rem,
+      #000 calc(100% - 1.5rem),
+      transparent
+    );
+  }
+
   .openapi-response-preview__meta {
     display: flex;
-    flex: 1 1 0;
+    flex: 0 0 auto;
     align-items: center;
-    justify-content: flex-end;
     gap: 0.25rem;
-    min-width: 5rem;
   }
 
   .openapi-response-preview__mime,

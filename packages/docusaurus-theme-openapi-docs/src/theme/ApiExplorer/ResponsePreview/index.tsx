@@ -5,7 +5,7 @@
  * LICENSE file in the root directory of this source tree.
  * ========================================================================== */
 
-import React, { useId, useMemo, useState } from "react";
+import React, { useEffect, useId, useMemo, useRef, useState } from "react";
 
 import { translate } from "@docusaurus/Translate";
 import CompactSelect from "@theme/ApiExplorer/CompactSelect";
@@ -172,6 +172,31 @@ function ResponsePreview({ responses }: Props) {
     () => (media ? exampleText(example, media.mimeType) : undefined),
     [example, media]
   );
+  const tabsRef = useRef<HTMLDivElement>(null);
+  const [hidden, setHidden] = useState({ start: false, end: false });
+
+  useEffect(() => {
+    const tabs = tabsRef.current;
+    if (!tabs) return;
+    const update = () => {
+      const start = tabs.scrollLeft > 1;
+      const end = tabs.scrollLeft < tabs.scrollWidth - tabs.clientWidth - 1;
+      setHidden((prev) =>
+        prev.start === start && prev.end === end ? prev : { start, end }
+      );
+    };
+    update();
+    tabs.addEventListener("scroll", update, { passive: true });
+    const observer =
+      typeof ResizeObserver === "undefined"
+        ? undefined
+        : new ResizeObserver(update);
+    observer?.observe(tabs);
+    return () => {
+      tabs.removeEventListener("scroll", update);
+      observer?.disconnect();
+    };
+  }, [entries]);
 
   if (!current) return null;
 
@@ -190,7 +215,11 @@ function ResponsePreview({ responses }: Props) {
           })}
         </span>
         <div
-          className="openapi-response-preview__tabs"
+          ref={tabsRef}
+          className={clsx("openapi-response-preview__tabs", {
+            "openapi-response-preview__tabs--fade-start": hidden.start,
+            "openapi-response-preview__tabs--fade-end": hidden.end,
+          })}
           role="tablist"
           aria-label={translate({
             id: "theme.openapi.responsePreview.statusCodes",
@@ -210,7 +239,13 @@ function ResponsePreview({ responses }: Props) {
               className={clsx("openapi-response-preview__tab", {
                 "openapi-response-preview__tab--active": i === selected,
               })}
-              onClick={() => selectStatus(i)}
+              onClick={(e) => {
+                selectStatus(i);
+                e.currentTarget.scrollIntoView?.({
+                  block: "nearest",
+                  inline: "nearest",
+                });
+              }}
               onKeyDown={(e) => {
                 if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
                 e.preventDefault();
