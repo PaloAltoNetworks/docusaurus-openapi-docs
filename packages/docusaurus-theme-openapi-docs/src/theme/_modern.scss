@@ -845,8 +845,38 @@
     border-bottom: none;
   }
 
+  li:has(> .openapi-schema__array-bracket) {
+    margin: 0;
+    padding: 0;
+  }
+
   .openapi-schema__array-bracket {
     margin-left: 0 !important;
+    line-height: 1.25;
+  }
+
+  .openapi-schema__array-bracket--open {
+    padding: 1rem 0 0 !important;
+  }
+
+  :not(.openapi-schema__list-item) + li > .openapi-schema__array-bracket--open {
+    padding-top: 0.5rem !important;
+  }
+
+  li:has(> .openapi-schema__array-bracket--open):not(
+      :has(+ .openapi-schema__list-item)
+    ) {
+    padding-bottom: 0.75rem;
+  }
+
+  .openapi-schema__array-bracket--close {
+    padding: 0 0 1rem;
+  }
+
+  :not(.openapi-schema__list-item)
+    + li
+    > .openapi-schema__array-bracket--close {
+    padding-top: 0.75rem;
   }
 
   .openapi-discriminator__item {
