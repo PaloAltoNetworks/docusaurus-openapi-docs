@@ -538,8 +538,7 @@ custom_edit_url: null
               if (item.id.length === 0) {
                 throw Error("Schema must have title defined");
               }
-              // eslint-disable-next-line testing-library/render-result-naming-convention
-              const schemaView = render(schemaMdTemplate, item);
+              const schemaView = generatePage(schemaMdTemplate);
 
               // Write externalized JSON files in schemas directory
               for (const jsonFile of externalFiles) {
