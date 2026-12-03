@@ -708,6 +708,14 @@
     margin-top: 0;
     padding: 0.75rem 1rem 1rem;
     border-top: 1px solid var(--openapi-modern-border);
+
+    [class*="codeBlockContainer"] {
+      margin-bottom: 0;
+    }
+
+    .openapi-code__code-samples-container {
+      margin-top: 0;
+    }
   }
 }
 
@@ -739,6 +747,11 @@
     strong:not(.openapi-schema__property) {
       color: var(--openapi-modern-subtle);
       font-weight: var(--ifm-font-weight-normal);
+    }
+
+    p:has(> strong:first-child) > code {
+      display: inline-block;
+      max-width: 100%;
     }
 
     .openapi-schema__container + p {
@@ -792,6 +805,7 @@
 
   :is(.openapi-schema__list-item, .openapi-params__list-item) table {
     display: table;
+    width: 100%;
     margin: 0.5rem 0;
     border-collapse: separate;
     border-spacing: 0;
@@ -811,6 +825,7 @@
       border: none;
       border-bottom: 1px solid var(--openapi-modern-border);
       text-align: left;
+      vertical-align: top;
     }
 
     th {
