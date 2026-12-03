@@ -91,4 +91,6 @@ export interface DocFrontMatter extends DocusaurusDocFrontMatter {
   markdown_export?: boolean;
   /** OpenAPI spec URL shown in the page actions menu when markdown_export is set */
   download_url?: string;
+  /** Page-level API layout; overrides the plugin `apiLayout` and `themeConfig.api.layout` */
+  api_layout?: "classic" | "modern";
 }

@@ -9,7 +9,10 @@ import { createContext, useContext } from "react";
 
 import { useDoc } from "@docusaurus/plugin-content-docs/client";
 import useDocusaurusContext from "@docusaurus/useDocusaurusContext";
-import type { ThemeConfig } from "docusaurus-theme-openapi-docs/src/types";
+import type {
+  DocFrontMatter,
+  ThemeConfig,
+} from "docusaurus-theme-openapi-docs/src/types";
 
 export type ApiLayout = "classic" | "modern";
 
@@ -29,7 +32,7 @@ function isLayout(value: unknown): value is ApiLayout {
  */
 function usePageLayout(): unknown {
   try {
-    return (useDoc().frontMatter as { api_layout?: unknown }).api_layout;
+    return (useDoc().frontMatter as DocFrontMatter).api_layout;
   } catch {
     // Outside a doc page (for example a component used in a standalone page).
     return undefined;

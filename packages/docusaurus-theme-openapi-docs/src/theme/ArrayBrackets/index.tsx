@@ -10,6 +10,7 @@ import React from "react";
 export const OpeningArrayBracket = () => (
   <li>
     <div
+      className="openapi-schema__array-bracket openapi-schema__array-bracket--open"
       style={{
         fontSize: "var(--ifm-code-font-size)",
         opacity: 0.6,
@@ -25,6 +26,7 @@ export const OpeningArrayBracket = () => (
 export const ClosingArrayBracket = () => (
   <li>
     <div
+      className="openapi-schema__array-bracket openapi-schema__array-bracket--close"
       style={{
         fontSize: "var(--ifm-code-font-size)",
         opacity: 0.6,

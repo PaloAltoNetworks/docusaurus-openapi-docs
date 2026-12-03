@@ -10,6 +10,7 @@ import React from "react";
 export function colorForMethod(method: string) {
   switch (method.toLowerCase()) {
     case "get":
+    case "query":
       return "primary";
     case "post":
       return "success";

@@ -8,75 +8,140 @@
 import React, { useId, useMemo, useState } from "react";
 
 import { translate } from "@docusaurus/Translate";
-import { statusTone } from "@theme/ApiExplorer/utils/endpoint";
+import CompactSelect from "@theme/ApiExplorer/CompactSelect";
+import useMimeSelection from "@theme/ApiExplorer/useMimeSelection";
 import CodeBlock from "@theme/CodeBlock";
 import { json2xml } from "@theme/ResponseExamples";
 import clsx from "clsx";
 import { sampleResponseFromSchema } from "docusaurus-plugin-openapi-docs/lib/openapi/createResponseExample";
 import format from "xml-formatter";
 
+interface PreviewExample {
+  key: string;
+  label: string;
+  value?: any;
+  schema?: any;
+}
+
+interface PreviewMedia {
+  mimeType: string;
+  examples: PreviewExample[];
+}
+
 interface PreviewEntry {
   code: string;
   description?: string;
-  mimeType?: string;
-  example?: string;
-}
-
-function pickMimeType(content: Record<string, any>): string | undefined {
-  const types = Object.keys(content);
-  return (
-    types.find((t) => t.includes("json")) ??
-    types.find((t) => t.includes("xml")) ??
-    types[0]
-  );
+  media: PreviewMedia[];
 }
 
 function toXml(value: any): string {
-  try {
-    return format(json2xml(value, ""), {
-      indentation: "  ",
-      lineSeparator: "\n",
-      collapseContent: true,
-    });
-  } catch {
-    return json2xml({ root: value }, "");
-  }
-}
-
-function serialize(value: any, mimeType: string): string {
-  if (typeof value === "string") return value;
-  if (mimeType.includes("xml") && typeof value === "object") {
-    return toXml(value);
-  }
-  return JSON.stringify(value, null, 2);
-}
-
-function buildEntry(code: string, response: any): PreviewEntry {
-  const content = response?.content ?? {};
-  const mimeType = pickMimeType(content);
-  const entry: PreviewEntry = {
-    code,
-    description: response?.description?.split("\n")[0],
-    mimeType,
+  const options = {
+    indentation: "  ",
+    lineSeparator: "\n",
+    collapseContent: true,
   };
-  if (!mimeType) return entry;
-
-  const media = content[mimeType] ?? {};
-  let value = media.example;
-  if (value === undefined && media.examples) {
-    value = (Object.values(media.examples)[0] as any)?.value;
-  }
-  if (value === undefined && media.schema) {
+  const clean = JSON.parse(JSON.stringify(value));
+  try {
+    return format(json2xml(clean, ""), options);
+  } catch {
     try {
-      value = sampleResponseFromSchema(media.schema);
+      return format(json2xml({ root: clean }, ""), options);
+    } catch {
+      return json2xml(clean, "");
+    }
+  }
+}
+
+interface PreviewText {
+  text: string;
+  language: string;
+}
+
+function serialize(value: any, mimeType: string): PreviewText {
+  if (typeof value === "string") {
+    const language = mimeType.includes("xml")
+      ? "xml"
+      : mimeType.includes("json")
+        ? "json"
+        : mimeType.includes("yaml")
+          ? "yaml"
+          : mimeType.includes("html")
+            ? "html"
+            : "text";
+    return { text: value, language };
+  }
+  try {
+    if (mimeType.includes("xml") && typeof value === "object") {
+      return { text: toXml(value), language: "xml" };
+    }
+  } catch {
+    // Fall back to JSON below.
+  }
+  try {
+    return { text: JSON.stringify(value, null, 2), language: "json" };
+  } catch {
+    return { text: String(value), language: "text" };
+  }
+}
+
+function exampleText(
+  example: PreviewExample | undefined,
+  mimeType: string
+): PreviewText | undefined {
+  if (!example) return undefined;
+  let value = example.value;
+  if (example.schema) {
+    try {
+      value = sampleResponseFromSchema(example.schema);
     } catch {
       value = undefined;
     }
   }
-  if (value !== undefined) {
-    entry.example = serialize(value, mimeType);
+  return value === undefined ? undefined : serialize(value, mimeType);
+}
+
+function buildMedia(mimeType: string, media: any): PreviewMedia {
+  const examples: PreviewExample[] = [];
+  if (media?.example != null) {
+    examples.push({
+      key: "#example",
+      label: translate({
+        id: "theme.openapi.responseExamples.example",
+        message: "Example",
+      }),
+      value: media.example,
+    });
   }
-  return entry;
+  if (media?.examples && typeof media.examples === "object") {
+    for (const [key, example] of Object.entries<any>(media.examples)) {
+      if (example?.value === undefined) continue;
+      examples.push({
+        key,
+        label: example.summary ?? key,
+        value: example.value,
+      });
+    }
+  }
+  if (examples.length === 0 && media?.schema) {
+    examples.push({
+      key: "schema",
+      label: translate({
+        id: "theme.openapi.responseExamples.autoExample",
+        message: "Example (auto)",
+      }),
+      schema: media.schema,
+    });
+  }
+  return { mimeType, examples };
+}
+
+function buildEntry(code: string, response: any): PreviewEntry {
+  const content = response?.content ?? {};
+  return {
+    code,
+    description: response?.description?.split("\n")[0],
+    media: Object.keys(content).map((type) => buildMedia(type, content[type])),
+  };
 }
 
 export interface Props {
@@ -92,12 +157,28 @@ function ResponsePreview({ responses }: Props) {
     [responses]
   );
   const [selected, setSelected] = useState(0);
+  const [exampleKey, setExampleKey] = useState<string | undefined>();
   const baseId = useId();
 
-  if (entries.length === 0) return null;
-
   const current = entries[Math.min(selected, entries.length - 1)];
-  const language = current.mimeType?.includes("xml") ? "xml" : "json";
+  const [mimeType, selectMime] = useMimeSelection(
+    current?.media.map((m) => m.mimeType) ?? [],
+    "response"
+  );
+  const media = current?.media.find((m) => m.mimeType === mimeType);
+  const example =
+    media?.examples.find((e) => e.key === exampleKey) ?? media?.examples[0];
+  const preview = useMemo(
+    () => (media ? exampleText(example, media.mimeType) : undefined),
+    [example, media]
+  );
+
+  if (!current) return null;
+
+  const selectStatus = (index: number) => {
+    setSelected(index);
+    setExampleKey(undefined);
+  };
 
   return (
     <div className="openapi-response-preview">
@@ -122,22 +203,21 @@ function ResponsePreview({ responses }: Props) {
               type="button"
               role="tab"
               id={`${baseId}-tab-${i}`}
+              title={entry.description}
               aria-selected={i === selected}
               aria-controls={`${baseId}-panel`}
               tabIndex={i === selected ? 0 : -1}
-              className={clsx(
-                "openapi-response-preview__tab",
-                `openapi-response-preview__tab--${statusTone(entry.code)}`,
-                { "openapi-response-preview__tab--active": i === selected }
-              )}
-              onClick={() => setSelected(i)}
+              className={clsx("openapi-response-preview__tab", {
+                "openapi-response-preview__tab--active": i === selected,
+              })}
+              onClick={() => selectStatus(i)}
               onKeyDown={(e) => {
                 if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
                 e.preventDefault();
                 const next =
                   (i + (e.key === "ArrowRight" ? 1 : -1) + entries.length) %
                   entries.length;
-                setSelected(next);
+                selectStatus(next);
                 document.getElementById(`${baseId}-tab-${next}`)?.focus();
               }}
             >
@@ -145,6 +225,47 @@ function ResponsePreview({ responses }: Props) {
             </button>
           ))}
         </div>
+        {media && (
+          <div className="openapi-response-preview__meta">
+            {current.media.length > 1 ? (
+              <CompactSelect
+                selectClassName="openapi-response-preview__mime"
+                label={translate({
+                  id: "theme.openapi.responsePreview.contentType",
+                  message: "Content type",
+                })}
+                value={media.mimeType}
+                options={current.media.map((m) => ({
+                  value: m.mimeType,
+                  label: m.mimeType,
+                }))}
+                onChange={(value) => {
+                  selectMime(value);
+                  setExampleKey(undefined);
+                }}
+              />
+            ) : (
+              <span className="openapi-response-preview__mime">
+                {media.mimeType}
+              </span>
+            )}
+            {media.examples.length > 1 && example && (
+              <CompactSelect
+                selectClassName="openapi-response-preview__example"
+                label={translate({
+                  id: "theme.openapi.responsePreview.example",
+                  message: "Example",
+                })}
+                value={example.key}
+                options={media.examples.map((e) => ({
+                  value: e.key,
+                  label: e.label,
+                }))}
+                onChange={setExampleKey}
+              />
+            )}
+          </div>
+        )}
       </div>
       <div
         id={`${baseId}-panel`}
@@ -157,13 +278,12 @@ function ResponsePreview({ responses }: Props) {
             {current.description}
           </p>
         )}
-        {current.example ? (
+        {preview?.text ? (
           <CodeBlock
-            language={language}
-            title={current.mimeType}
+            language={preview.language}
             className="openapi-response-preview__code"
           >
-            {current.example}
+            {preview.text}
           </CodeBlock>
         ) : (
           <p className="openapi-response-preview__empty">

@@ -48,6 +48,8 @@
 @use "./Example/Example";
 /* Markdown Export */
 @use "./MarkdownExport/MarkdownExport";
+/* Modern layout */
+@use "./modern";
 
 :root {
   --openapi-required: var(--ifm-color-danger);
