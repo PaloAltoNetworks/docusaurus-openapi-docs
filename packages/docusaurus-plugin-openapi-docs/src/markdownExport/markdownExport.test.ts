@@ -17,7 +17,10 @@ import {
   resolveSpecUrl,
   toMarkdownUrl,
 } from ".";
-import { withMarkdownExportFrontMatter } from "./utils";
+import {
+  isMarkdownExportEnabled,
+  withMarkdownExportFrontMatter,
+} from "./utils";
 import { SchemaObject } from "../openapi/types";
 import type {
   ApiPageMetadata,
@@ -576,31 +579,116 @@ describe("routing helpers", () => {
     );
   });
 
-  it("includes versions only when markdownExport is enabled", () => {
-    const configs = getMarkdownExportConfigs({
-      shop: {
-        specPath: "shop.yaml",
-        outputDir: "docs/shop",
-        markdownExport: true,
-        version: "2.0",
-        label: "v2",
-        baseUrl: "/docs/shop",
-        versions: {
-          "1.0": {
-            specPath: "shop-1.yaml",
-            outputDir: "docs/shop/1.0",
-            label: "v1",
-            baseUrl: "/docs/shop/1.0",
+  it("reads the markdown_export front matter of each doc", () => {
+    const docs = getDocsByPath(
+      [
+        {
+          options: { id: "default" },
+          content: {
+            loadedVersions: [
+              {
+                docs: [
+                  {
+                    source: "@site/docs/shop/create-order.api.mdx",
+                    permalink: "/docs/shop/create-order",
+                    frontMatter: { markdown_export: true },
+                  },
+                  {
+                    source: "@site/docs/shop/list-orders.api.mdx",
+                    permalink: "/docs/shop/list-orders",
+                    frontMatter: {},
+                  },
+                ],
+              },
+            ],
           },
         },
+      ],
+      "default"
+    );
+    expect(
+      docs.get("@site/docs/shop/create-order.api.mdx")?.markdownExport
+    ).toBe(true);
+    expect(
+      docs.get("@site/docs/shop/list-orders.api.mdx")?.markdownExport
+    ).toBe(false);
+  });
+});
+
+describe("getMarkdownExportConfigs", () => {
+  const config = {
+    shop: {
+      specPath: "shop.yaml",
+      outputDir: "docs/shop",
+      version: "2.0",
+      label: "v2",
+      baseUrl: "/docs/shop",
+      versions: {
+        "1.0": {
+          specPath: "shop-1.yaml",
+          outputDir: "docs/shop/1.0",
+          label: "v1",
+          baseUrl: "/docs/shop/1.0",
+        },
       },
-      other: { specPath: "other.yaml", outputDir: "docs/other" },
-    });
-    expect(configs.map((c) => c.outputDir)).toEqual([
-      "docs/shop",
-      "docs/shop/1.0",
+    },
+    other: { specPath: "other.yaml", outputDir: "docs/other" },
+  };
+  const docsWith = (exported: string[], plain: string[] = []) =>
+    new Map(
+      [
+        ...exported.map((s) => [s, true] as const),
+        ...plain.map((s) => [s, false] as const),
+      ].map(([source, markdownExport]) => [
+        source,
+        { source, permalink: "/x", markdownExport },
+      ])
+    );
+
+  it("includes nothing when no doc has markdown_export", () => {
+    const docs = docsWith([], ["@site/docs/shop/create-order.api.mdx"]);
+    expect(getMarkdownExportConfigs(config, docs, "/site")).toEqual([]);
+  });
+
+  it("includes each spec or version that has exported docs", () => {
+    const docs = docsWith([
+      "@site/docs/shop/schemas/order.schema.mdx",
+      "@site/docs/other/ping.api.mdx",
     ]);
-    expect(configs[1].markdownExport).toBe(true);
+    expect(
+      getMarkdownExportConfigs(config, docs, "/site").map((c) => c.outputDir)
+    ).toEqual(["docs/shop", "docs/other"]);
+  });
+
+  it("does not count a version's docs for its parent", () => {
+    const docs = docsWith(["@site/docs/shop/1.0/create-order.api.mdx"]);
+    const configs = getMarkdownExportConfigs(config, docs, "/site");
+    expect(configs.map((c) => c.outputDir)).toEqual(["docs/shop/1.0"]);
+    expect(configs[0].specPath).toBe("shop-1.yaml");
+  });
+});
+
+describe("isMarkdownExportEnabled", () => {
+  it("is on by default for the modern layout only", () => {
+    expect(isMarkdownExportEnabled({})).toBe(false);
+    expect(isMarkdownExportEnabled({}, "classic")).toBe(false);
+    expect(isMarkdownExportEnabled({}, "modern")).toBe(true);
+    expect(isMarkdownExportEnabled({ apiLayout: "modern" })).toBe(true);
+    expect(isMarkdownExportEnabled({ apiLayout: "classic" }, "modern")).toBe(
+      false
+    );
+  });
+
+  it("follows markdownExport when it is set", () => {
+    expect(isMarkdownExportEnabled({ markdownExport: true }, "classic")).toBe(
+      true
+    );
+    expect(isMarkdownExportEnabled({ markdownExport: false }, "modern")).toBe(
+      false
+    );
+    expect(
+      isMarkdownExportEnabled({ markdownExport: false, apiLayout: "modern" })
+    ).toBe(false);
   });
 });
 
