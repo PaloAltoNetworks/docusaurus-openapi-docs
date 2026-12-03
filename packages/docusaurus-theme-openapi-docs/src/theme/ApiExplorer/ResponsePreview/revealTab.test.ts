@@ -1,7 +1,3 @@
-/**
- * @jest-environment jsdom
- */
-
 /* ============================================================================
  * Copyright (c) Palo Alto Networks
  *
@@ -34,20 +30,35 @@ describe("revealDelta", () => {
 });
 
 describe("revealTab", () => {
-  function setup() {
-    const row = document.createElement("div");
-    const tabs = [0, 1, 2].map((i) => {
-      const tab = document.createElement("button");
-      tab.getBoundingClientRect = () =>
-        ({ left: 80 + i * 120, right: 180 + i * 120 }) as DOMRect;
-      row.appendChild(tab);
-      return tab;
+  beforeAll(() => {
+    (globalThis as any).getComputedStyle = () => ({
+      scrollPaddingInlineStart: "0px",
     });
-    row.getBoundingClientRect = () => ({ left: 100, right: 280 }) as DOMRect;
-    Object.defineProperty(row, "scrollWidth", { value: 360 });
+  });
+  afterAll(() => {
+    delete (globalThis as any).getComputedStyle;
+  });
+
+  function setup() {
+    const tabs = [0, 1, 2].map((i) => ({
+      getBoundingClientRect: () => ({
+        left: 80 + i * 120,
+        right: 180 + i * 120,
+      }),
+    }));
     const scrollBy = jest.fn();
-    row.scrollBy = scrollBy as unknown as typeof row.scrollBy;
-    return { row, tabs, scrollBy };
+    const row = {
+      firstElementChild: tabs[0],
+      lastElementChild: tabs[2],
+      scrollWidth: 360,
+      getBoundingClientRect: () => ({ left: 100, right: 280 }),
+      scrollBy,
+    };
+    return {
+      row: row as unknown as HTMLElement,
+      tabs: tabs as unknown as HTMLElement[],
+      scrollBy,
+    };
   }
 
   it("scrolls by the distance for a partly hidden middle tab", () => {
