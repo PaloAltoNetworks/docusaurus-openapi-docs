@@ -826,7 +826,6 @@ custom_edit_url: null
         docsInstanceId: docsConfig
           ? (docsConfig.id ?? "default")
           : docsPluginId,
-        siteLayout,
       });
     },
 

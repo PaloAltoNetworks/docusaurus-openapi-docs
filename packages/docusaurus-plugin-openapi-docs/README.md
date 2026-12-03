@@ -187,7 +187,9 @@ Set `markdownExport: true` on a spec to give AI agents, headless browsers and ot
 
 Info and tag pages list their operations with links to the operation markdown pages. If `downloadUrl` is set, API and info pages also link to the OpenAPI specification. Versions configured under `versions` inherit the setting.
 
-Specs that use the modern layout (`apiLayout: "modern"`, or `themeConfig.api.layout: "modern"` when `apiLayout` is not set) have markdown export on by default. Set `markdownExport: false` to turn it off. When markdown export is on, the info page does not show its own download button; the "Download API spec" action in the "Copy page" menu replaces it.
+Markdown export is on by default for specs that use the modern layout through `apiLayout: "modern"`, or through `themeConfig.api.layout: "modern"` when the spec has no `apiLayout`. A layout that is set only in page front matter (`api_layout`) or at runtime with `ApiLayoutContext` does not turn it on. Set `markdownExport: false` to turn it off, for example to skip the extra build step: the build reads each exported spec again to write the markdown files. When markdown export is on, the info page does not show its own download button; the "Download API spec" action in the "Copy page" menu replaces it.
+
+`gen-api-docs` decides which pages are exported and writes the `markdown_export` front matter; the build writes markdown files only for pages that have it. After you change `markdownExport`, `apiLayout` or `themeConfig.api.layout`, regenerate the MDX files.
 
 Each page also gets a `<link rel="alternate" type="text/markdown">` tag and a "Copy page" menu with "Copy page" and "View as Markdown" actions. If `downloadUrl` is set, the menu also has a "Download API spec" action on every page. These need the `markdown_export` and `download_url` front matter that `gen-api-docs` adds when the option is enabled, so regenerate the MDX files after you enable it. The keys are added to custom `template`, `infoTemplate`, `tagTemplate` and `schemaTemplate` output too.
 

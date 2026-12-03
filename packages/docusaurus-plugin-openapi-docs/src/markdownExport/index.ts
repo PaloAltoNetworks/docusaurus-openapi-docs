@@ -18,7 +18,7 @@ import {
   createTagMarkdown,
   OperationLink,
 } from "./pages";
-import { isMarkdownExportEnabled, toMarkdownUrl } from "./utils";
+import { toMarkdownUrl } from "./utils";
 import { createItems, readOpenapiFiles } from "../openapi/openapi";
 import type { APIOptions, ApiMetadata, PluginOptions } from "../types";
 
@@ -34,6 +34,7 @@ export { toMarkdownUrl } from "./utils";
 interface DocMetadata {
   source: string;
   permalink: string;
+  markdownExport: boolean;
 }
 
 interface LoadedPluginLike {
@@ -47,25 +48,41 @@ function isURL(str: string): boolean {
 }
 
 /**
- * Lists every spec configuration that has markdown export enabled, including
- * versions, which inherit the settings of their parent configuration.
+ * Lists the spec configurations, including versions (which inherit the
+ * settings of their parent), that generated at least one page with
+ * `markdown_export` front matter. The front matter, written by
+ * `gen-api-docs`, decides what is exported, so the markdown files always
+ * match the pages that link to them.
  */
 export function getMarkdownExportConfigs(
   config: PluginOptions["config"],
-  siteLayout?: string
+  docs: Map<string, DocMetadata>,
+  siteDir: string
 ): APIOptions[] {
+  const exported = [...docs.values()]
+    .filter((doc) => doc.markdownExport)
+    .map((doc) => doc.source);
+  if (exported.length === 0) return [];
+  const hasExportedDocs = (outputDir: string) => {
+    const dir = `${getDocSourceDir(siteDir, outputDir)}/`;
+    return exported.some(
+      (source) =>
+        source.startsWith(dir) &&
+        /^(schemas\/)?[^/]+\.mdx$/.test(source.slice(dir.length))
+    );
+  };
   const result: APIOptions[] = [];
   for (const apiOptions of Object.values(config ?? {})) {
     if (!apiOptions) continue;
     const { versions, version, label, baseUrl, downloadUrl, ...parent } =
       apiOptions;
-    if (isMarkdownExportEnabled(apiOptions, siteLayout)) {
-      result.push(apiOptions);
-    }
-    for (const versionOptions of Object.values(versions ?? {})) {
-      const merged = { ...parent, ...versionOptions } as APIOptions;
-      if (isMarkdownExportEnabled(merged, siteLayout)) result.push(merged);
-    }
+    const entries = [
+      apiOptions,
+      ...Object.values(versions ?? {}).map(
+        (versionOptions) => ({ ...parent, ...versionOptions }) as APIOptions
+      ),
+    ];
+    result.push(...entries.filter((entry) => hasExportedDocs(entry.outputDir)));
   }
   return result;
 }
@@ -83,11 +100,22 @@ export function getDocsByPath(
   for (const version of (docsPlugin?.content as any)?.loadedVersions ?? []) {
     for (const doc of version.docs ?? []) {
       if (doc?.source && doc?.permalink) {
-        docs.set(doc.source, { source: doc.source, permalink: doc.permalink });
+        docs.set(doc.source, {
+          source: doc.source,
+          permalink: doc.permalink,
+          markdownExport: doc.frontMatter?.markdown_export === true,
+        });
       }
     }
   }
   return docs;
+}
+
+function getDocSourceDir(siteDir: string, outputDir: string): string {
+  const relativeDir = posixPath(
+    path.relative(siteDir, path.resolve(siteDir, outputDir.replace(/\/$/, "")))
+  );
+  return `@site/${relativeDir}`;
 }
 
 export function getDocSource(
@@ -95,14 +123,11 @@ export function getDocSource(
   outputDir: string,
   item: ApiMetadata
 ): string {
-  const relativeDir = posixPath(
-    path.relative(siteDir, path.resolve(siteDir, outputDir.replace(/\/$/, "")))
-  );
   const file =
     item.type === "schema"
       ? `schemas/${item.id}.schema.mdx`
       : `${item.id}.${item.type}.mdx`;
-  return `@site/${relativeDir}/${file}`;
+  return `${getDocSourceDir(siteDir, outputDir)}/${file}`;
 }
 
 export function resolveSpecUrl(
@@ -157,7 +182,6 @@ export async function writeMarkdownExports({
   plugins,
   options,
   docsInstanceId,
-  siteLayout,
 }: {
   siteDir: string;
   outDir: string;
@@ -165,12 +189,11 @@ export async function writeMarkdownExports({
   plugins: LoadedPluginLike[];
   options: PluginOptions;
   docsInstanceId: string;
-  siteLayout?: string;
 }): Promise<number> {
-  const configs = getMarkdownExportConfigs(options.config, siteLayout);
+  const docs = getDocsByPath(plugins, docsInstanceId);
+  const configs = getMarkdownExportConfigs(options.config, docs, siteDir);
   if (configs.length === 0) return 0;
 
-  const docs = getDocsByPath(plugins, docsInstanceId);
   let written = 0;
 
   for (const apiOptions of configs) {
@@ -188,7 +211,9 @@ export async function writeMarkdownExports({
     const specUrl = resolveSpecUrl(apiOptions.downloadUrl, baseUrl);
     const urlFor = (item: ApiMetadata): string | undefined => {
       const doc = docs.get(getDocSource(siteDir, apiOptions.outputDir, item));
-      return doc ? toMarkdownUrl(doc.permalink, baseUrl) : undefined;
+      return doc?.markdownExport
+        ? toMarkdownUrl(doc.permalink, baseUrl)
+        : undefined;
     };
 
     for (const items of groups) {
