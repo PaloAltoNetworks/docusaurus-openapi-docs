@@ -16,6 +16,8 @@ import clsx from "clsx";
 import { sampleResponseFromSchema } from "docusaurus-plugin-openapi-docs/lib/openapi/createResponseExample";
 import format from "xml-formatter";
 
+import { revealTab } from "./revealTab";
+
 interface PreviewExample {
   key: string;
   label: string;
@@ -177,25 +179,29 @@ function ResponsePreview({ responses }: Props) {
 
   useEffect(() => {
     const tabs = tabsRef.current;
-    if (!tabs) return;
-    const update = () => {
-      const start = tabs.scrollLeft > 1;
-      const end = tabs.scrollLeft < tabs.scrollWidth - tabs.clientWidth - 1;
-      setHidden((prev) =>
-        prev.start === start && prev.end === end ? prev : { start, end }
-      );
-    };
-    update();
-    tabs.addEventListener("scroll", update, { passive: true });
-    const observer =
-      typeof ResizeObserver === "undefined"
-        ? undefined
-        : new ResizeObserver(update);
-    observer?.observe(tabs);
-    return () => {
-      tabs.removeEventListener("scroll", update);
-      observer?.disconnect();
-    };
+    const first = tabs?.firstElementChild;
+    const last = tabs?.lastElementChild;
+    if (!tabs || !first || !last || typeof IntersectionObserver === "undefined")
+      return;
+    const observer = new IntersectionObserver(
+      (records) => {
+        setHidden((prev) => {
+          const next = { ...prev };
+          for (const record of records) {
+            const isHidden = record.intersectionRatio < 0.99;
+            if (record.target === first) next.start = isHidden;
+            if (record.target === last) next.end = isHidden;
+          }
+          return next.start === prev.start && next.end === prev.end
+            ? prev
+            : next;
+        });
+      },
+      { root: tabs, threshold: [0.99] }
+    );
+    observer.observe(first);
+    observer.observe(last);
+    return () => observer.disconnect();
   }, [entries]);
 
   if (!current) return null;
@@ -241,10 +247,8 @@ function ResponsePreview({ responses }: Props) {
               })}
               onClick={(e) => {
                 selectStatus(i);
-                e.currentTarget.scrollIntoView?.({
-                  block: "nearest",
-                  inline: "nearest",
-                });
+                if (tabsRef.current)
+                  revealTab(tabsRef.current, e.currentTarget);
               }}
               onKeyDown={(e) => {
                 if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
@@ -253,7 +257,9 @@ function ResponsePreview({ responses }: Props) {
                   (i + (e.key === "ArrowRight" ? 1 : -1) + entries.length) %
                   entries.length;
                 selectStatus(next);
-                document.getElementById(`${baseId}-tab-${next}`)?.focus();
+                const tab = document.getElementById(`${baseId}-tab-${next}`);
+                tab?.focus({ preventScroll: true });
+                if (tab && tabsRef.current) revealTab(tabsRef.current, tab);
               }}
             >
               {entry.code}
