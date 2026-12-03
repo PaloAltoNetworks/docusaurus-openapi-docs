@@ -197,7 +197,7 @@ function ResponsePreview({ responses }: Props) {
             : next;
         });
       },
-      { root: tabs, threshold: [0.99] }
+      { root: tabs, rootMargin: "0px 2px", threshold: [0.99] }
     );
     observer.observe(first);
     observer.observe(last);
