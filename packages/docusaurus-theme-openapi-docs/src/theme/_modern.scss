@@ -193,13 +193,14 @@
   .openapi-layout--modern {
     .theme-api-markdown {
       flex-wrap: wrap;
-      gap: 0;
+      gap: 2rem 0;
     }
 
     .openapi-right-panel__container {
       position: static;
       flex-basis: 100%;
       max-width: 100%;
+      padding-left: var(--ifm-spacing-horizontal);
       max-height: none;
       overflow-y: visible;
     }
