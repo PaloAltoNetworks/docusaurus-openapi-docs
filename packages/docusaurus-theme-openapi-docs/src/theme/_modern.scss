@@ -710,8 +710,7 @@
   list-style: none;
 }
 
-.openapi-body__examples {
-  --docusaurus-details-decoration-color: var(--openapi-modern-subtle);
+.openapi-layout--modern .openapi-body__examples {
   margin: 1rem 0 0;
   padding: 0;
   border: 1px solid var(--openapi-modern-border);
@@ -737,6 +736,7 @@
         50% / 1.2rem 1.2rem;
       filter: var(--ifm-menu-link-sublist-icon-filter);
       transform: rotate(90deg);
+      transform-origin: center;
       transition: transform var(--ifm-transition-fast) linear;
     }
 
@@ -745,7 +745,7 @@
     }
   }
 
-  [class*="collapsibleContent"] {
+  > div > [class*="collapsibleContent"] {
     margin-top: 0;
     padding: 0.75rem 1rem 1rem;
     border-top: 1px solid var(--openapi-modern-border);

@@ -5,6 +5,22 @@
  * LICENSE file in the root directory of this source tree.
  * ========================================================================== */
 
+import type { APIOptions } from "../types";
+
+/**
+ * Markdown export is on when `markdownExport` is true, or when it is not set
+ * and the spec uses the modern layout (`apiLayout`, else the site's
+ * `themeConfig.api.layout`).
+ */
+export function isMarkdownExportEnabled(
+  options: Pick<APIOptions, "markdownExport" | "apiLayout">,
+  siteLayout?: string
+): boolean {
+  return (
+    options.markdownExport ?? (options.apiLayout ?? siteLayout) === "modern"
+  );
+}
+
 export function code(value: unknown): string {
   const text = String(value);
   if (!text.includes("`")) {
