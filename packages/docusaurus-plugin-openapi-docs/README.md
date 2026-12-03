@@ -155,31 +155,31 @@ The `docusaurus-plugin-openapi-docs` plugin can be configured with the following
 
 `config` can be configured with the following options:
 
-| Name                 | Type      | Default | Description                                                                                                                                                              |
-| -------------------- | --------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `specPath`           | `string`  | `null`  | Designated URL or path to the source of an OpenAPI specification file or directory of multiple OpenAPI specification files.                                              |
-| `outputDir`          | `string`  | `null`  | Desired output path for generated MDX and sidebar files.                                                                                                                 |
-| `proxy`              | `string`  | `null`  | _Optional:_ Proxy URL to prepend to base URL when performing API requests from browser. Overrides site-wide `themeConfig.api.proxy` if set.                              |
-| `template`           | `string`  | `null`  | _Optional:_ Customize MDX content with a desired template.                                                                                                               |
-| `infoTemplate`       | `string`  | `null`  | _Optional:_ Customize MDX content for **info** pages only.                                                                                                               |
-| `tagTemplate`        | `string`  | `null`  | _Optional:_ Customize MDX content for **tag** pages only.                                                                                                                |
-| `schemaTemplate`     | `string`  | `null`  | _Optional:_ Customize MDX content for **schema** pages only.                                                                                                             |
-| `downloadUrl`        | `string`  | `null`  | _Optional:_ Designated URL for downloading OpenAPI specification. (requires `info` section/doc)                                                                          |
-| `hideSendButton`     | `boolean` | `null`  | _Optional:_ If set to `true`, hides the “Send API Request” button in the API demo panel.                                                                                 |
-| `apiLayout`          | `string`  | `null`  | _Optional:_ API page layout for this spec: `"classic"` or `"modern"`. Overrides the theme's `layout` option. Individual pages can also set `api_layout` in front matter. |
-| `showExtensions`     | `boolean` | `null`  | _Optional:_ If set to `true`, renders operation‑level vendor‑extensions in descriptions.                                                                                 |
-| `maskCredentials`    | `boolean` | `true`  | _Optional:_ If set to `false`, disables credential masking in generated code snippets. By default, credentials are masked for security.                                  |
-| `sidebarOptions`     | `object`  | `null`  | _Optional:_ Set of options for sidebar configuration. See below for a list of supported options.                                                                         |
-| `version`            | `string`  | `null`  | _Optional:_ Version assigned to a single or micro‑spec API specified in `specPath`.                                                                                      |
-| `label`              | `string`  | `null`  | _Optional:_ Version label used when generating the version‑selector dropdown menu.                                                                                       |
-| `baseUrl`            | `string`  | `null`  | _Optional:_ Base URL for versioned docs in the version‑selector dropdown.                                                                                                |
-| `versions`           | `object`  | `null`  | _Optional:_ Options for versioning configuration. See below for a list of supported options.                                                                             |
-| `markdownGenerators` | `object`  | `null`  | _Optional:_ Customize MDX content via generator functions. See below for a list of supported options.                                                                    |
-| `showSchemas`        | `boolean` | `null`  | _Optional:_ If set to `true`, generates standalone schema pages and adds them to the sidebar.                                                                            |
-| `showInfoPage`       | `boolean` | `true`  | _Optional:_ If set to `false`, disables generation of the info page (overview page with API title and description).                                                      |
-| `schemasOnly`        | `boolean` | `false` | _Optional:_ If set to `true`, generates only schema pages (no API endpoint pages). Also available as `--schemas-only` CLI flag.                                          |
-| `externalJsonProps`  | `boolean` | `true`  | _Optional:_ If set to `false`, disables externalization of large JSON props. By default, large JSON is written to external files for better build performance.           |
-| `markdownExport`     | `boolean` | `false` | _Optional:_ If set to `true`, the build writes a markdown version of each generated page to `<page>.md`. See [Markdown export](#markdown-export).                        |
+| Name                 | Type      | Default | Description                                                                                                                                                    |
+| -------------------- | --------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `specPath`           | `string`  | `null`  | Designated URL or path to the source of an OpenAPI specification file or directory of multiple OpenAPI specification files.                                    |
+| `outputDir`          | `string`  | `null`  | Desired output path for generated MDX and sidebar files.                                                                                                       |
+| `proxy`              | `string`  | `null`  | _Optional:_ Proxy URL to prepend to base URL when performing API requests from browser. Overrides site-wide `themeConfig.api.proxy` if set.                    |
+| `template`           | `string`  | `null`  | _Optional:_ Customize MDX content with a desired template.                                                                                                     |
+| `infoTemplate`       | `string`  | `null`  | _Optional:_ Customize MDX content for **info** pages only.                                                                                                     |
+| `tagTemplate`        | `string`  | `null`  | _Optional:_ Customize MDX content for **tag** pages only.                                                                                                      |
+| `schemaTemplate`     | `string`  | `null`  | _Optional:_ Customize MDX content for **schema** pages only.                                                                                                   |
+| `downloadUrl`        | `string`  | `null`  | _Optional:_ Designated URL for downloading OpenAPI specification. (requires `info` section/doc)                                                                |
+| `hideSendButton`     | `boolean` | `null`  | _Optional:_ If set to `true`, hides the “Send API Request” button in the API demo panel.                                                                       |
+| `apiLayout`          | `string`  | `null`  | _Optional:_ API page layout for this spec: `"classic"` or `"modern"`. Overrides the theme's `layout` option. See [`layout`](#layout).                          |
+| `showExtensions`     | `boolean` | `null`  | _Optional:_ If set to `true`, renders operation‑level vendor‑extensions in descriptions.                                                                       |
+| `maskCredentials`    | `boolean` | `true`  | _Optional:_ If set to `false`, disables credential masking in generated code snippets. By default, credentials are masked for security.                        |
+| `sidebarOptions`     | `object`  | `null`  | _Optional:_ Set of options for sidebar configuration. See below for a list of supported options.                                                               |
+| `version`            | `string`  | `null`  | _Optional:_ Version assigned to a single or micro‑spec API specified in `specPath`.                                                                            |
+| `label`              | `string`  | `null`  | _Optional:_ Version label used when generating the version‑selector dropdown menu.                                                                             |
+| `baseUrl`            | `string`  | `null`  | _Optional:_ Base URL for versioned docs in the version‑selector dropdown.                                                                                      |
+| `versions`           | `object`  | `null`  | _Optional:_ Options for versioning configuration. See below for a list of supported options.                                                                   |
+| `markdownGenerators` | `object`  | `null`  | _Optional:_ Customize MDX content via generator functions. See below for a list of supported options.                                                          |
+| `showSchemas`        | `boolean` | `null`  | _Optional:_ If set to `true`, generates standalone schema pages and adds them to the sidebar.                                                                  |
+| `showInfoPage`       | `boolean` | `true`  | _Optional:_ If set to `false`, disables generation of the info page (overview page with API title and description).                                            |
+| `schemasOnly`        | `boolean` | `false` | _Optional:_ If set to `true`, generates only schema pages (no API endpoint pages). Also available as `--schemas-only` CLI flag.                                |
+| `externalJsonProps`  | `boolean` | `true`  | _Optional:_ If set to `false`, disables externalization of large JSON props. By default, large JSON is written to external files for better build performance. |
+| `markdownExport`     | `boolean` | `false` | _Optional:_ If set to `true`, the build writes a markdown version of each generated page to `<page>.md`. See [Markdown export](#markdown-export).              |
 
 ### Markdown export
 
@@ -282,16 +282,16 @@ petstore: {
 
 The `docusaurus-theme-openapi-docs` theme can be configured with the following options in `themeConfig.api`:
 
-| Name                  | Type      | Default            | Description                                                                                                                                                                                                                          |
-| --------------------- | --------- | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `proxy`               | `string`  | `null`             | _Optional:_ Site-wide proxy URL to prepend to base URL when performing API requests. Can be overridden per-spec via plugin config.                                                                                                   |
-| `authPersistence`     | `string`  | `"sessionStorage"` | _Optional:_ Determines how auth credentials are persisted. Options: `"localStorage"`, `"sessionStorage"`, or `false` to disable persistence entirely.                                                                                |
-| `requestTimeout`      | `number`  | `30000`            | _Optional:_ Request timeout in milliseconds for API requests made from the browser. Defaults to 30 seconds.                                                                                                                          |
-| `requestCredentials`  | `string`  | `"same-origin"`    | _Optional:_ Controls cookie behavior for API requests. Options: `"omit"`, `"same-origin"`, or `"include"`.                                                                                                                           |
-| `schemaExpansion`     | `object`  | `null`             | _Optional:_ Controls the default expansion depth of nested request/response schema trees and (optionally) renders an inline depth control. See [`schemaExpansion`](#schemaexpansion) below.                                          |
-| `sidebarMethodBadges` | `boolean` | `false`            | _Optional:_ Adds HTTP method badges (GET, POST, ...) to API items in the sidebar. The badge styles have zero specificity, so your own sidebar CSS always overrides them.                                                             |
-| `hideTableOfContents` | `boolean` | `false`            | _Optional:_ Hides the desktop table of contents on API and schema pages, so the request and response panels get more width.                                                                                                          |
-| `layout`              | `string`  | `"classic"`        | _Optional:_ API page layout. `"classic"` always shows the request form and response in the right panel. `"modern"` shows code samples and response examples in the right panel, and opens the request form in a "Try it" side panel. |
+| Name                  | Type      | Default            | Description                                                                                                                                                                                                                                                   |
+| --------------------- | --------- | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `proxy`               | `string`  | `null`             | _Optional:_ Site-wide proxy URL to prepend to base URL when performing API requests. Can be overridden per-spec via plugin config.                                                                                                                            |
+| `authPersistence`     | `string`  | `"sessionStorage"` | _Optional:_ Determines how auth credentials are persisted. Options: `"localStorage"`, `"sessionStorage"`, or `false` to disable persistence entirely.                                                                                                         |
+| `requestTimeout`      | `number`  | `30000`            | _Optional:_ Request timeout in milliseconds for API requests made from the browser. Defaults to 30 seconds.                                                                                                                                                   |
+| `requestCredentials`  | `string`  | `"same-origin"`    | _Optional:_ Controls cookie behavior for API requests. Options: `"omit"`, `"same-origin"`, or `"include"`.                                                                                                                                                    |
+| `schemaExpansion`     | `object`  | `null`             | _Optional:_ Controls the default expansion depth of nested request/response schema trees and (optionally) renders an inline depth control. See [`schemaExpansion`](#schemaexpansion) below.                                                                   |
+| `sidebarMethodBadges` | `boolean` | `false`            | _Optional:_ Adds HTTP method badges (GET, POST, ...) to API items in the sidebar. The badge styles have zero specificity, so your own sidebar CSS always overrides them.                                                                                      |
+| `hideTableOfContents` | `boolean` | `false`            | _Optional:_ Hides the desktop table of contents on API and schema pages, so the request and response panels get more width.                                                                                                                                   |
+| `layout`              | `string`  | `"classic"`        | _Optional:_ API page layout. `"classic"` always shows the request form and response in the right panel. `"modern"` shows code samples and response examples in the right panel, and opens the request form in a "Try it" side panel. See [`layout`](#layout). |
 
 Example:
 
@@ -329,6 +329,56 @@ Inspired by Redoc's `schemaExpansionLevel`, `schemaExpansion` configures how dee
 | `persist` | `boolean`         | `true`  | Persist the reader's selected depth in `localStorage`. Only meaningful when `enabled` is `true`; persistence is implicitly off when the control is hidden. |
 
 You can set just `{ default: 1 }` to auto-expand the first level on every page load without rendering the depth control. When `schemaExpansion` is unset entirely, behavior is unchanged from prior releases (all schemas collapsed by default).
+
+### layout
+
+`layout` selects how API pages are arranged. Both layouts render the same content and use the same components.
+
+- `"classic"` (default): the request form and the response always show in the right panel.
+- `"modern"`: the right panel shows code samples and response examples. The request form opens in a "Try it" side panel. On narrow screens the code panel moves below the content.
+
+The layout can be set at four levels. The first one that is set wins:
+
+| Level   | How to set it                                      | Applies to                                 |
+| ------- | -------------------------------------------------- | ------------------------------------------ |
+| Runtime | `ApiLayoutContext` provider (see below)            | Every page inside the provider             |
+| Page    | `api_layout: modern` in the page front matter      | One page                                   |
+| Spec    | `apiLayout: "modern"` in the plugin `config` entry | API, webhook and schema pages of that spec |
+| Site    | `themeConfig.api.layout: "modern"`                 | All API pages                              |
+
+When none is set, pages use `"classic"`.
+
+The plugin writes `api_layout` into the front matter of generated pages when `apiLayout` is set. If you use a custom `template` or `schemaTemplate`, add this block to the template front matter so the spec setting takes effect:
+
+```
+{{#frontMatter.api_layout}}
+api_layout: {{{frontMatter.api_layout}}}
+{{/frontMatter.api_layout}}
+```
+
+To let readers switch layouts, wrap the site with `ApiLayoutContext`, for example in a swizzled `Root`:
+
+```tsx
+// src/theme/Root.tsx
+import React, { useState } from "react";
+
+import {
+  ApiLayoutContext,
+  type ApiLayout,
+} from "@theme/ApiExplorer/useApiLayout";
+
+export default function Root({ children }: { children: React.ReactNode }) {
+  const [layout, setLayout] = useState<ApiLayout | undefined>();
+  // Call setLayout("classic" | "modern") from your own control.
+  return (
+    <ApiLayoutContext.Provider value={layout}>
+      {children}
+    </ApiLayoutContext.Provider>
+  );
+}
+```
+
+A value of `undefined` falls through to the page, spec and site settings.
 
 ## Supported Vendor Extensions
 
