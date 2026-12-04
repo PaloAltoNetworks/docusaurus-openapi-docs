@@ -279,10 +279,6 @@
   border-radius: var(--openapi-modern-radius);
   background-color: var(--openapi-modern-surface);
 
-  .openapi-explorer__code-block-container {
-    background: var(--prism-background-color);
-  }
-
   .openapi-explorer__code-block-content {
     position: static;
   }
@@ -333,7 +329,6 @@
   pre {
     max-height: 22rem;
     border-radius: inherit;
-    background-color: var(--prism-background-color) !important;
     font-size: 0.8125rem;
     scrollbar-width: thin;
   }
@@ -561,7 +556,6 @@
   .openapi-response-preview__code {
     margin-bottom: 0;
     border-radius: calc(var(--openapi-modern-radius) - 0.25rem);
-    background-color: var(--prism-background-color) !important;
     box-shadow: none;
 
     pre {
