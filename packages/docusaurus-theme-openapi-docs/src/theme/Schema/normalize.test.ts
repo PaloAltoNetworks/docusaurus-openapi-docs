@@ -238,21 +238,21 @@ describe("getDiscriminator", () => {
     expect(getDiscriminator(schema)).toEqual({ propertyName: "type" });
   });
 
-  it("finds discriminator in oneOf branches", () => {
+  it("ignores a discriminator that belongs to a oneOf member", () => {
     const schema = {
-      oneOf: [{ discriminator: { propertyName: "kind" } }, { type: "string" }],
+      oneOf: [{ type: "string" }, { discriminator: { propertyName: "kind" } }],
     };
-    expect(getDiscriminator(schema)).toEqual({ propertyName: "kind" });
+    expect(getDiscriminator(schema)).toBeUndefined();
   });
 
-  it("finds discriminator in anyOf branches", () => {
+  it("ignores a discriminator that belongs to an anyOf member", () => {
     const schema = {
       anyOf: [
         { type: "string" },
         { discriminator: { propertyName: "variant" } },
       ],
     };
-    expect(getDiscriminator(schema)).toEqual({ propertyName: "variant" });
+    expect(getDiscriminator(schema)).toBeUndefined();
   });
 
   it("finds discriminator in allOf branches", () => {
@@ -261,6 +261,13 @@ describe("getDiscriminator", () => {
         { properties: { id: { type: "string" } } },
         { discriminator: { propertyName: "type" } },
       ],
+    };
+    expect(getDiscriminator(schema)).toEqual({ propertyName: "type" });
+  });
+
+  it("finds discriminator in an allOf member nested in allOf", () => {
+    const schema = {
+      allOf: [{ allOf: [{ discriminator: { propertyName: "type" } }] }],
     };
     expect(getDiscriminator(schema)).toEqual({ propertyName: "type" });
   });
@@ -280,7 +287,7 @@ describe("getDiscriminator", () => {
 
   it("caches results for same object reference", () => {
     const inner = { discriminator: { propertyName: "type" } };
-    const schema = { oneOf: [inner] };
+    const schema = { allOf: [inner] };
     const first = getDiscriminator(schema);
     const second = getDiscriminator(schema);
     expect(first).toBe(second);
