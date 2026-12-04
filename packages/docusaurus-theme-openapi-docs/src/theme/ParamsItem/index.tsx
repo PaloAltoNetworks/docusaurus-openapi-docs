@@ -10,7 +10,7 @@ import React from "react";
 import { translate } from "@docusaurus/Translate";
 import { Example } from "@theme/Example";
 import Markdown from "@theme/Markdown";
-import { FieldAnchorLink, fieldAnchorId } from "@theme/utils/fieldAnchors";
+import { FieldAnchorLink, useFieldAnchor } from "@theme/utils/fieldAnchors";
 /* eslint-disable import/no-extraneous-dependencies*/
 import clsx from "clsx";
 
@@ -31,7 +31,6 @@ export interface Props {
     example: any;
     examples: Record<string, ExampleObject> | undefined;
     name: string;
-    in?: string;
     required: boolean;
     deprecated: boolean;
     schema: any;
@@ -64,9 +63,7 @@ ${enumDescriptions
 
 function ParamsItem({ param, ...rest }: Props) {
   const { description, name, required, deprecated, enumDescriptions } = param;
-  const anchorId = param.in
-    ? fieldAnchorId(`param-${param.in}`, name)
-    : undefined;
+  const anchorId = useFieldAnchor(name);
 
   let schema = param.schema;
   let defaultValue: string | undefined;

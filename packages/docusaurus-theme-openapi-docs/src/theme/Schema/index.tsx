@@ -408,7 +408,7 @@ const PropertyDiscriminator: React.FC<SchemaEdgeProps> = ({
               <MarkdownWrapper text={getQualifierMessage(discriminator)} />
             )}
           </div>
-          <DiscriminatorTabs className="openapi-tabs__discriminator" lazy>
+          <DiscriminatorTabs className="openapi-tabs__discriminator">
             {Object.keys(discriminator.mapping).map((key, index) => (
               // @ts-ignore
               <TabItem
@@ -423,10 +423,12 @@ const PropertyDiscriminator: React.FC<SchemaEdgeProps> = ({
                     />
                   </div>
                 )}
-                <SchemaNode
-                  schema={discriminator.mapping[key]}
-                  schemaType={schemaType}
-                />
+                <FieldAnchorScope disabled={index > 0}>
+                  <SchemaNode
+                    schema={discriminator.mapping[key]}
+                    schemaType={schemaType}
+                  />
+                </FieldAnchorScope>
               </TabItem>
             ))}
           </DiscriminatorTabs>
@@ -1260,15 +1262,17 @@ const SchemaNode: React.FC<SchemaProps> = ({
   ) {
     const schemaName = getSchemaName(schema);
     return (
-      <SchemaItem
-        collapsible={false}
-        name={schema.type}
-        required={Boolean(schema.required)}
-        schemaName={schemaName}
-        schema={schema}
-        discriminator={false}
-        children={null}
-      />
+      <FieldAnchorScope disabled>
+        <SchemaItem
+          collapsible={false}
+          name={schema.type}
+          required={Boolean(schema.required)}
+          schemaName={schemaName}
+          schema={schema}
+          discriminator={false}
+          children={null}
+        />
+      </FieldAnchorScope>
     );
   }
 

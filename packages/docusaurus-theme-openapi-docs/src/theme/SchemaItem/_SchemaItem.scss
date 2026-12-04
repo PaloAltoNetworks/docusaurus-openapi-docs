@@ -161,29 +161,6 @@
   }
 }
 
-.openapi-anchor {
-  margin-left: 0.25rem;
-  color: var(--ifm-color-emphasis-500);
-  font-weight: normal;
-  text-decoration: none;
-  opacity: 0;
-  transition: opacity var(--ifm-transition-fast);
-
-  &:hover {
-    color: var(--ifm-color-primary);
-    text-decoration: none;
-  }
-
-  &:focus-visible {
-    opacity: 1;
-  }
-}
-
-.openapi-schema__container:hover .openapi-anchor,
-summary:hover .openapi-anchor {
-  opacity: 1;
-}
-
 :is(.openapi-schema__list-item, .openapi-params__list-item)[id] {
   scroll-margin-top: calc(var(--ifm-navbar-height) + 0.5rem);
 }

@@ -26,6 +26,7 @@ const {
 } = require("react-dom/server");
 
 const mockApiConfig: { clientOnlySchemas?: boolean } = {};
+const mockCollectAnchor = jest.fn();
 
 jest.mock(
   "@docusaurus/Translate",
@@ -37,6 +38,11 @@ jest.mock(
   { virtual: true }
 );
 jest.mock("@docusaurus/useIsBrowser", () => () => false, { virtual: true });
+jest.mock(
+  "@docusaurus/useBrokenLinks",
+  () => () => ({ collectAnchor: mockCollectAnchor, collectLink: () => {} }),
+  { virtual: true }
+);
 jest.mock(
   "@docusaurus/useIsomorphicLayoutEffect",
   () => jest.requireActual("react").useEffect,
@@ -276,7 +282,7 @@ describe.each(["classic", "modern"] as const)(
       );
       expect(view).toContain('id="request-name"');
       expect(view).toContain('id="request-category"');
-      expect(view).toContain('id="request-category-label"');
+      expect(view).toContain('id="request-category.label"');
     });
 
     it("gives response fields a response-<code>-<path> id", () => {
@@ -294,7 +300,54 @@ describe.each(["classic", "modern"] as const)(
         layout
       );
       expect(view).toContain('id="response-200-name"');
-      expect(view).toContain('id="response-200-category-label"');
+      expect(view).toContain('id="response-200-category.label"');
+      expect(mockCollectAnchor).toHaveBeenCalledWith(
+        "response-200-category.label"
+      );
+    });
+
+    it("gives only the first discriminator mapping and no primitive body an id", () => {
+      const view = serverMarkup(
+        React.createElement(RequestSchema, {
+          title: "Body",
+          body: {
+            content: {
+              "application/json": {
+                schema: {
+                  type: "object",
+                  discriminator: {
+                    propertyName: "kind",
+                    mapping: {
+                      a: {
+                        type: "object",
+                        properties: { shared: { type: "string" } },
+                      },
+                      b: {
+                        type: "object",
+                        properties: { shared: { type: "string" } },
+                      },
+                    } as any,
+                  },
+                  properties: { kind: { type: "string" } },
+                },
+              },
+            },
+          },
+        }),
+        layout
+      );
+      expect(view.match(/id="request-shared"/g) ?? []).toHaveLength(1);
+      expect(
+        serverMarkup(
+          React.createElement(RequestSchema, {
+            title: "Body",
+            body: {
+              content: { "text/plain": { schema: { type: "string" } } },
+            },
+          }),
+          layout
+        )
+      ).not.toContain('id="request-string"');
     });
 
     it("gives callback fields no id", () => {

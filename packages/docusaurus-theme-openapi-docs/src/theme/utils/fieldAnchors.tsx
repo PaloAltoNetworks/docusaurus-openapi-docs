@@ -5,43 +5,58 @@
  * LICENSE file in the root directory of this source tree.
  * ========================================================================== */
 
-import React, { createContext, useContext } from "react";
+import React, { createContext, useContext, useEffect } from "react";
 
 import { translate } from "@docusaurus/Translate";
+import useBrokenLinks from "@docusaurus/useBrokenLinks";
 
 import { InCallbackContext } from "./tabsUtils";
 
-const FieldAnchorContext = createContext<string | undefined>(undefined);
-
-function segment(name: string): string {
-  return name.trim().replace(/\s+/g, "-");
+interface AnchorBase {
+  base: string;
+  nested: boolean;
 }
 
-export function fieldAnchorId(
-  base: string | undefined,
-  name: string | undefined
-): string | undefined {
-  if (!base || !name || name.includes("*") || !name.trim()) {
+const FieldAnchorContext = createContext<AnchorBase | undefined>(undefined);
+
+const FIELD_ANCHOR = /^(param|request|response)-/;
+
+function anchorId(parent: AnchorBase, name: string | undefined) {
+  if (!name || name.includes("*") || !name.trim()) {
     return undefined;
   }
-  return `${base}-${segment(name)}`;
+  const segment = name.trim().replace(/\s+/g, "_");
+  return `${parent.base}${parent.nested ? "." : "-"}${segment}`;
 }
 
 /**
- * Sets the anchor prefix for the fields below it: `prefix` starts a new
- * prefix, `name` adds one level to the current prefix.
+ * Sets the anchor base for the fields below it: `prefix` starts a new base
+ * (for example `request` or `response-200`), `name` adds one level, and
+ * `disabled` turns anchors off.
  */
 export function FieldAnchorScope({
   prefix,
   name,
+  disabled,
   children,
 }: {
   prefix?: string;
   name?: string;
+  disabled?: boolean;
   children: React.ReactNode;
 }): React.JSX.Element {
   const parent = useContext(FieldAnchorContext);
-  const value = prefix ?? fieldAnchorId(parent, name);
+  let value: AnchorBase | undefined;
+  if (disabled) {
+    value = undefined;
+  } else if (prefix) {
+    value = { base: prefix, nested: false };
+  } else if (name === undefined) {
+    value = parent;
+  } else if (parent) {
+    const base = anchorId(parent, name);
+    value = base ? { base, nested: true } : undefined;
+  }
   return (
     <FieldAnchorContext.Provider value={value}>
       {children}
@@ -50,9 +65,14 @@ export function FieldAnchorScope({
 }
 
 export function useFieldAnchor(name: string | undefined): string | undefined {
-  const base = useContext(FieldAnchorContext);
+  const parent = useContext(FieldAnchorContext);
   const inCallback = useContext(InCallbackContext);
-  return inCallback ? undefined : fieldAnchorId(base, name);
+  const brokenLinks = useBrokenLinks();
+  const id = parent && !inCallback ? anchorId(parent, name) : undefined;
+  if (id) {
+    brokenLinks.collectAnchor(id);
+  }
+  return id;
 }
 
 export function FieldAnchorLink({
@@ -65,19 +85,108 @@ export function FieldAnchorLink({
   if (!id) {
     return null;
   }
+  const label = translate(
+    {
+      id: "theme.common.headingLinkTitle",
+      message: "Direct link to {heading}",
+      description: "Title for link to heading",
+    },
+    { heading: name ?? "" }
+  );
   return (
     <a
-      className="openapi-anchor"
+      className="hash-link"
       href={`#${id}`}
-      aria-label={translate(
-        {
-          id: "theme.openapi.schemaItem.anchorLink",
-          message: "Direct link to {name}",
-        },
-        { name: name ?? "" }
-      )}
-    >
-      #
-    </a>
+      aria-label={label}
+      title={label}
+      onClick={(event) => event.stopPropagation()}
+    />
   );
+}
+
+function findTab(panel: HTMLElement): HTMLElement | undefined {
+  const container = panel.parentElement;
+  if (!container) {
+    return undefined;
+  }
+  const index = Array.from(container.children)
+    .filter((child) => child.getAttribute("role") === "tabpanel")
+    .indexOf(panel);
+  for (let root = container.parentElement; root; root = root.parentElement) {
+    const tablist = Array.from(
+      root.querySelectorAll<HTMLElement>("[role=tablist]")
+    ).find((list) => !container.contains(list));
+    if (tablist) {
+      return tablist.querySelectorAll<HTMLElement>("[role=tab]")[index];
+    }
+  }
+  return undefined;
+}
+
+function reveal(target: HTMLElement): void {
+  const hidden: HTMLElement[] = [];
+  for (
+    let node: HTMLElement | null = target.parentElement;
+    node;
+    node = node.parentElement
+  ) {
+    if (node.matches("[role=tabpanel][hidden]")) {
+      hidden.unshift(node);
+    } else if (
+      node.matches("details:not([open]), details[data-collapsed=true]")
+    ) {
+      hidden.unshift(node);
+    }
+  }
+  for (const node of hidden) {
+    if (node.matches("details")) {
+      node.querySelector<HTMLElement>(":scope > summary")?.click();
+    } else {
+      findTab(node)?.click();
+    }
+  }
+}
+
+/**
+ * When the URL hash points to a parameter or schema field, opens the closed
+ * sections and hidden tabs around it and scrolls to it.
+ */
+export function useRevealFieldAnchor(): void {
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const revealHash = () => {
+      const id = decodeURIComponent(window.location.hash.slice(1));
+      if (!FIELD_ANCHOR.test(id)) {
+        return;
+      }
+      let attempts = 0;
+      const attempt = () => {
+        attempts += 1;
+        const target = document.getElementById(id);
+        if (target && target.getClientRects().length > 0) {
+          target.scrollIntoView({ block: "start" });
+          if (attempts > 1) {
+            timer = setTimeout(
+              () => target.scrollIntoView({ block: "start" }),
+              400
+            );
+          }
+          return;
+        }
+        if (target) {
+          reveal(target);
+        }
+        if (attempts < 20) {
+          timer = setTimeout(attempt, target ? 200 : 50);
+        }
+      };
+      attempt();
+    };
+    revealHash();
+    window.addEventListener("hashchange", revealHash);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener("hashchange", revealHash);
+    };
+  }, []);
 }
