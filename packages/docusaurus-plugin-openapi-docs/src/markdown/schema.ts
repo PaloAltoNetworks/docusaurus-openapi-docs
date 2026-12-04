@@ -130,6 +130,11 @@ export function getSchemaName(
   circular?: boolean
 ): string {
   if (schema.items) {
+    // A circular reference arrives as the string "circular(Name)" or "circular()".
+    if (typeof schema.items === "string") {
+      const match = (schema.items as string).match(/^circular\((.*)\)$/);
+      return `${match?.[1] || "object"}[]`;
+    }
     const items = schema.items as SchemaObject;
     const inner = getSchemaName(items, circular);
     const needsParens =
