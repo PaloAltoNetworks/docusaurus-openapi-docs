@@ -22,6 +22,7 @@ import SchemaNode from "@theme/Schema";
 import SchemaExpansionControl from "@theme/SchemaExpansion";
 import SchemaTabs from "@theme/SchemaTabs";
 import TabItem from "@theme/TabItem";
+import { FieldAnchorScope } from "@theme/utils/fieldAnchors";
 import SchemaRendering from "@theme/utils/SchemaRendering";
 import type { MediaTypeObject } from "docusaurus-plugin-openapi-docs/src/openapi/types";
 
@@ -229,13 +230,15 @@ const RequestSchema: React.FC<Props> = (props) => {
   const layout = useApiLayout();
   return (
     <SchemaRendering size="sm">
-      {() =>
-        layout === "modern" ? (
-          <BodySchema {...props} />
-        ) : (
-          <RequestSchemaComponent {...props} />
-        )
-      }
+      {() => (
+        <FieldAnchorScope prefix="request">
+          {layout === "modern" ? (
+            <BodySchema {...props} />
+          ) : (
+            <RequestSchemaComponent {...props} />
+          )}
+        </FieldAnchorScope>
+      )}
     </SchemaRendering>
   );
 };

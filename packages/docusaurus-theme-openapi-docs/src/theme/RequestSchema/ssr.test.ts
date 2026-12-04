@@ -13,6 +13,8 @@ import { ApiLayoutContext } from "@theme/ApiExplorer/useApiLayout";
 import { createStoreWithoutState } from "@theme/ApiItem/store";
 import ParamsDetails from "@theme/ParamsDetails";
 import ResponseSchema from "@theme/ResponseSchema";
+import StatusCodes from "@theme/StatusCodes";
+import { InCallbackContext } from "@theme/utils/tabsUtils";
 import { Provider } from "react-redux";
 
 import RequestSchema from ".";
@@ -88,6 +90,10 @@ const pet = {
   required: ["name"],
   properties: {
     name: { type: "string" as const, description: "Pet name" },
+    category: {
+      type: "object" as const,
+      properties: { label: { type: "string" as const } },
+    },
     photoUrls: { type: "array" as const, items: { type: "string" as const } },
   },
 };
@@ -245,3 +251,66 @@ describe("clientOnlySchemas", () => {
     }
   );
 });
+
+describe.each(["classic", "modern"] as const)(
+  "field anchors (%s layout)",
+  (layout) => {
+    it("gives parameters a param-<in>-<name> id and link", () => {
+      const view = serverMarkup(
+        React.createElement(ParamsDetails, {
+          parameters: [{ name: "petId", in: "path", schema: {} }],
+        }),
+        layout
+      );
+      expect(view).toContain('id="param-path-petId"');
+      expect(view).toContain('href="#param-path-petId"');
+    });
+
+    it("gives request fields a request-<path> id", () => {
+      const view = serverMarkup(
+        React.createElement(RequestSchema, {
+          title: "Body",
+          body: { content: { "application/json": { schema: pet } } },
+        }),
+        layout
+      );
+      expect(view).toContain('id="request-name"');
+      expect(view).toContain('id="request-category"');
+      expect(view).toContain('id="request-category-label"');
+    });
+
+    it("gives response fields a response-<code>-<path> id", () => {
+      const view = serverMarkup(
+        React.createElement(StatusCodes, {
+          id: "responses",
+          label: "Responses",
+          responses: {
+            "200": {
+              description: "OK",
+              content: { "application/json": { schema: pet } },
+            },
+          },
+        }),
+        layout
+      );
+      expect(view).toContain('id="response-200-name"');
+      expect(view).toContain('id="response-200-category-label"');
+    });
+
+    it("gives callback fields no id", () => {
+      const view = serverMarkup(
+        React.createElement(
+          InCallbackContext.Provider,
+          { value: true },
+          React.createElement(RequestSchema, {
+            title: "Body",
+            body: { content: { "application/json": { schema: pet } } },
+          })
+        ),
+        layout
+      );
+      expect(view).toContain("photoUrls");
+      expect(view).not.toContain('id="request-');
+    });
+  }
+);

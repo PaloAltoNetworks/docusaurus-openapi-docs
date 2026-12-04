@@ -14,6 +14,7 @@ import Markdown from "@theme/Markdown";
 import ResponseHeaders from "@theme/ResponseHeaders";
 import ResponseSchema from "@theme/ResponseSchema";
 import TabItem from "@theme/TabItem";
+import { FieldAnchorScope } from "@theme/utils/fieldAnchors";
 import type { ApiItem } from "docusaurus-plugin-openapi-docs/src/types";
 
 interface Props {
@@ -64,13 +65,15 @@ const StatusCodes: React.FC<Props> = ({ label, id, responses }: any) => {
                 <ResponseHeaders responseHeaders={responseHeaders} />
               </Details>
             )}
-            <ResponseSchema
-              title={translate({
-                id: "theme.openapi.statusCodes.schemaTitle",
-                message: "Schema",
-              })}
-              body={{ content: response.content }}
-            />
+            <FieldAnchorScope prefix={`response-${code}`}>
+              <ResponseSchema
+                title={translate({
+                  id: "theme.openapi.statusCodes.schemaTitle",
+                  message: "Schema",
+                })}
+                body={{ content: response.content }}
+              />
+            </FieldAnchorScope>
           </TabItem>
         );
       })}

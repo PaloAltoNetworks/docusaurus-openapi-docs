@@ -30,6 +30,11 @@ import {
 import SchemaItem from "@theme/SchemaItem";
 import SchemaTabs from "@theme/SchemaTabs";
 import TabItem from "@theme/TabItem";
+import {
+  FieldAnchorLink,
+  FieldAnchorScope,
+  useFieldAnchor,
+} from "@theme/utils/fieldAnchors";
 import clsx from "clsx";
 
 import { getQualifierMessage, getSchemaName } from "../../markdown/schema";
@@ -69,6 +74,7 @@ const Summary: React.FC<SummaryProps> = ({
   const isRequired = Array.isArray(required)
     ? required.includes(name)
     : required === true;
+  const anchorId = useFieldAnchor(name);
 
   return (
     <summary>
@@ -80,6 +86,7 @@ const Summary: React.FC<SummaryProps> = ({
         >
           {name}
         </strong>
+        <FieldAnchorLink id={anchorId} name={name} />
         <span className="openapi-schema__name"> {schemaName}</span>
         {(isRequired || deprecated || nullable) && (
           <span className="openapi-schema__divider" />
@@ -401,7 +408,7 @@ const PropertyDiscriminator: React.FC<SchemaEdgeProps> = ({
               <MarkdownWrapper text={getQualifierMessage(discriminator)} />
             )}
           </div>
-          <DiscriminatorTabs className="openapi-tabs__discriminator">
+          <DiscriminatorTabs className="openapi-tabs__discriminator" lazy>
             {Object.keys(discriminator.mapping).map((key, index) => (
               // @ts-ignore
               <TabItem
@@ -639,7 +646,7 @@ const SchemaNodeDetails: React.FC<SchemaEdgeProps> = ({
   const { level } = useSchemaExpansion();
   const defaultOpen = depth < level;
   return (
-    <SchemaItem collapsible={true}>
+    <SchemaItem collapsible={true} name={name}>
       <Details
         key={`level-${level}`}
         className="openapi-markdown__details"
@@ -659,11 +666,13 @@ const SchemaNodeDetails: React.FC<SchemaEdgeProps> = ({
             <MarkdownWrapper text={getQualifierMessage(schema)} />
           )}
           <SchemaDepthProvider depth={depth + 1}>
-            <SchemaNode
-              schema={schema}
-              schemaType={schemaType}
-              schemaPath={schemaPath}
-            />
+            <FieldAnchorScope name={name}>
+              <SchemaNode
+                schema={schema}
+                schemaType={schemaType}
+                schemaPath={schemaPath}
+              />
+            </FieldAnchorScope>
           </SchemaDepthProvider>
         </div>
       </Details>

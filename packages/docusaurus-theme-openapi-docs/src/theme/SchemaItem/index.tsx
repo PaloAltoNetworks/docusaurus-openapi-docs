@@ -10,6 +10,7 @@ import React, { ReactNode } from "react";
 import { translate } from "@docusaurus/Translate";
 import { Example } from "@theme/Example";
 import Markdown from "@theme/Markdown";
+import { FieldAnchorLink, useFieldAnchor } from "@theme/utils/fieldAnchors";
 import clsx from "clsx";
 
 import { getQualifierMessage } from "../../markdown/schema";
@@ -70,6 +71,7 @@ export default function SchemaItem(props: Props) {
     schemaName,
     schema,
   } = props;
+  const anchorId = useFieldAnchor(name);
   let deprecated;
   let schemaDescription;
   let defaultValue: string | undefined;
@@ -227,6 +229,7 @@ export default function SchemaItem(props: Props) {
         >
           {name}
         </strong>
+        <FieldAnchorLink id={anchorId} name={name} />
         <span className="openapi-schema__name">
           {Array.isArray(schemaName) ? schemaName.join(" | ") : schemaName}
         </span>
@@ -249,7 +252,7 @@ export default function SchemaItem(props: Props) {
   );
 
   return (
-    <div className="openapi-schema__list-item">
+    <div className="openapi-schema__list-item" id={anchorId}>
       {collapsible ? collapsibleSchemaContent : schemaContent}
     </div>
   );

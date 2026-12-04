@@ -55,7 +55,7 @@ const ResponseSchemaComponent: React.FC<Props> = ({
   const mimeTypes = Object.keys(body.content);
   if (mimeTypes && mimeTypes.length) {
     return (
-      <MimeTabs className="openapi-tabs__mime" schemaType="response">
+      <MimeTabs className="openapi-tabs__mime" schemaType="response" lazy>
         {mimeTypes.map((mimeType: any) => {
           const mediaTypeObject = body.content?.[mimeType];
           const responseExamples = mediaTypeObject?.examples;
