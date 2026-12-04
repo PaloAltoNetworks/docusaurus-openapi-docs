@@ -472,6 +472,9 @@ const DiscriminatorNode: React.FC<DiscriminatorNodeProps> = ({
   schema,
   schemaType,
 }) => {
+  const mergedSchema = schema.allOf
+    ? (mergeAllOf(schema) as SchemaObject)
+    : undefined;
   let discriminatedSchemas: any = {};
   let inferredMapping: any = {};
 
@@ -481,13 +484,9 @@ const DiscriminatorNode: React.FC<DiscriminatorNodeProps> = ({
   const discriminatorProperty =
     findPropertyDeep(schema, discriminator.propertyName) ?? {};
 
-  if (schema.allOf) {
-    const mergedSchemas = mergeAllOf(schema) as SchemaObject;
-    if (mergedSchemas.oneOf || mergedSchemas.anyOf) {
-      discriminatedSchemas = mergedSchemas.oneOf || mergedSchemas.anyOf;
-    }
-  } else if (schema.oneOf || schema.anyOf) {
-    discriminatedSchemas = schema.oneOf || schema.anyOf;
+  const variantSchema = mergedSchema ?? schema;
+  if (variantSchema.oneOf || variantSchema.anyOf) {
+    discriminatedSchemas = variantSchema.oneOf || variantSchema.anyOf;
   }
 
   // Handle case where no mapping is defined
@@ -535,18 +534,37 @@ const DiscriminatorNode: React.FC<DiscriminatorNodeProps> = ({
 
   const name = discriminator.propertyName;
   const schemaName = getSchemaName(discriminatorProperty);
-  // Default case for discriminator without oneOf/anyOf/allOf
+  // Render the shared allOf fields once, outside the mapped variant tabs.
+  // Keep the discriminator property enriched by the variants above.
+  const displaySchema = mergedSchema
+    ? {
+        ...schema,
+        properties: {
+          ...(mergedSchema.properties ?? schema.properties),
+          ...(schema.properties?.[name] && { [name]: schema.properties[name] }),
+        },
+        required: Array.isArray(mergedSchema.required)
+          ? [
+              ...new Set([
+                ...(Array.isArray(schema.required) ? schema.required : []),
+                ...mergedSchema.required,
+              ]),
+            ]
+          : schema.required,
+      }
+    : schema;
+
   return (
     <PropertyDiscriminator
       name={name}
       schemaName={schemaName}
-      schema={schema}
+      schema={displaySchema}
       schemaType={schemaType}
       discriminator={discriminator}
       required={
-        Array.isArray(schema.required)
-          ? schema.required.includes(name)
-          : schema.required
+        Array.isArray(displaySchema.required)
+          ? displaySchema.required.includes(name)
+          : displaySchema.required
       }
     />
   );
