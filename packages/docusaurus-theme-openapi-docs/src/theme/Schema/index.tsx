@@ -11,7 +11,6 @@ import { translate } from "@docusaurus/Translate";
 import { setSchemaSelection } from "@theme/ApiExplorer/SchemaSelection/slice";
 import { useTypedDispatch } from "@theme/ApiItem/hooks";
 import { ClosingArrayBracket, OpeningArrayBracket } from "@theme/ArrayBrackets";
-import Details from "@theme/Details";
 import DiscriminatorTabs from "@theme/DiscriminatorTabs";
 import Markdown from "@theme/Markdown";
 import {
@@ -32,6 +31,7 @@ import SchemaTabs from "@theme/SchemaTabs";
 import TabItem from "@theme/TabItem";
 import clsx from "clsx";
 
+import PreviewDetails from "./PreviewDetails";
 import { getQualifierMessage, getSchemaName } from "../../markdown/schema";
 import type { SchemaObject } from "../../types.d";
 
@@ -48,7 +48,7 @@ const MarkdownWrapper: React.FC<MarkdownProps> = ({ text }) => {
   );
 };
 
-interface SummaryProps {
+interface SummaryProps extends React.HTMLAttributes<HTMLElement> {
   name: string;
   schemaName: string | undefined;
   schema: {
@@ -63,6 +63,7 @@ const Summary: React.FC<SummaryProps> = ({
   schemaName,
   schema,
   required,
+  ...props
 }) => {
   const { deprecated, nullable } = schema;
 
@@ -71,7 +72,7 @@ const Summary: React.FC<SummaryProps> = ({
     : required === true;
 
   return (
-    <summary>
+    <summary {...props}>
       <span className="openapi-schema__container">
         <strong
           className={clsx("openapi-schema__property", {
@@ -652,9 +653,10 @@ const SchemaNodeDetails: React.FC<SchemaEdgeProps> = ({
   const depth = useSchemaDepth();
   const { level } = useSchemaExpansion();
   const defaultOpen = depth < level;
+  const hasPreview = !!schema.description || !!getQualifierMessage(schema);
   return (
     <SchemaItem collapsible={true}>
-      <Details
+      <PreviewDetails
         key={`level-${level}`}
         className="openapi-markdown__details"
         open={defaultOpen}
@@ -666,12 +668,20 @@ const SchemaNodeDetails: React.FC<SchemaEdgeProps> = ({
             required={required}
           />
         }
+        preview={
+          hasPreview && (
+            <>
+              {schema.description && (
+                <MarkdownWrapper text={schema.description} />
+              )}
+              {getQualifierMessage(schema) && (
+                <MarkdownWrapper text={getQualifierMessage(schema)} />
+              )}
+            </>
+          )
+        }
       >
         <div style={{ marginLeft: "1rem" }}>
-          {schema.description && <MarkdownWrapper text={schema.description} />}
-          {getQualifierMessage(schema) && (
-            <MarkdownWrapper text={getQualifierMessage(schema)} />
-          )}
           <SchemaDepthProvider depth={depth + 1}>
             <SchemaNode
               schema={schema}
@@ -680,7 +690,7 @@ const SchemaNodeDetails: React.FC<SchemaEdgeProps> = ({
             />
           </SchemaDepthProvider>
         </div>
-      </Details>
+      </PreviewDetails>
     </SchemaItem>
   );
 };
