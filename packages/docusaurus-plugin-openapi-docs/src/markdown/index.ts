@@ -117,15 +117,17 @@ export function createInfoPageMD(
   }: InfoPageMetadata,
   parseMarkdown?: MarkdownParser
 ) {
+  const exportUrl = frontMatter?.markdown_export ? undefined : downloadUrl;
   return render([
     `import ApiLogo from "@theme/ApiLogo";\n`,
     `import Heading from "@theme/Heading";\n`,
     `import SchemaTabs from "@theme/SchemaTabs";\n`,
     `import TabItem from "@theme/TabItem";\n`,
-    `import Export from "@theme/ApiExplorer/Export";\n\n`,
+    exportUrl ? `import Export from "@theme/ApiExplorer/Export";\n` : "",
+    `\n`,
 
     createVersionBadge(version),
-    createDownload(frontMatter?.markdown_export ? undefined : downloadUrl),
+    createDownload(exportUrl),
     createHeading(title),
     createLogo(logo, darkLogo),
     createDescription(description, parseMarkdown),
