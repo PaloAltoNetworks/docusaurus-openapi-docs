@@ -22,6 +22,7 @@ import SchemaNode from "@theme/Schema";
 import SchemaExpansionControl from "@theme/SchemaExpansion";
 import SchemaTabs from "@theme/SchemaTabs";
 import TabItem from "@theme/TabItem";
+import SchemaRendering from "@theme/utils/SchemaRendering";
 import type { MediaTypeObject } from "docusaurus-plugin-openapi-docs/src/openapi/types";
 
 interface Props {
@@ -144,10 +145,17 @@ const ResponseSchemaComponent: React.FC<Props> = ({
 
 const ResponseSchema: React.FC<Props> = (props) => {
   const layout = useApiLayout();
-  if (layout === "modern") {
-    return <BodySchema {...props} schemaType="response" />;
-  }
-  return <ResponseSchemaComponent {...props} />;
+  return (
+    <SchemaRendering size="md">
+      {() =>
+        layout === "modern" ? (
+          <BodySchema {...props} schemaType="response" />
+        ) : (
+          <ResponseSchemaComponent {...props} />
+        )
+      }
+    </SchemaRendering>
+  );
 };
 
 export default ResponseSchema;

@@ -23,6 +23,8 @@ const {
   renderToString: (children: React.ReactNode) => string;
 } = require("react-dom/server");
 
+const mockApiConfig: { clientOnlySchemas?: boolean } = {};
+
 jest.mock(
   "@docusaurus/Translate",
   () => ({
@@ -54,7 +56,14 @@ jest.mock("@docusaurus/router", () => ({ useHistory: () => ({}) }), {
 });
 jest.mock(
   "@docusaurus/useDocusaurusContext",
-  () => () => ({ siteConfig: { themeConfig: {} } }),
+  () => () => ({ siteConfig: { themeConfig: { api: mockApiConfig } } }),
+  { virtual: true }
+);
+jest.mock(
+  "@docusaurus/BrowserOnly",
+  () =>
+    ({ fallback }: { fallback?: React.ReactNode }) =>
+      fallback ?? null,
   { virtual: true }
 );
 jest.mock("@theme/ApiExplorer/useApiLayout", () => {
@@ -198,3 +207,41 @@ describe.each(["classic", "modern"] as const)(
     });
   }
 );
+
+describe("clientOnlySchemas", () => {
+  afterEach(() => {
+    delete mockApiConfig.clientOnlySchemas;
+  });
+
+  it.each(["classic", "modern"] as const)(
+    "renders only the loading skeletons on the server (%s layout)",
+    (layout) => {
+      mockApiConfig.clientOnlySchemas = true;
+      const markup = [
+        serverMarkup(
+          React.createElement(ParamsDetails, {
+            parameters: [{ name: "petId", in: "path", schema: {} }],
+          }),
+          layout
+        ),
+        serverMarkup(
+          React.createElement(RequestSchema, {
+            title: "Body",
+            body: { content: { "application/json": { schema: pet } } },
+          }),
+          layout
+        ),
+        serverMarkup(
+          React.createElement(ResponseSchema, {
+            title: "Schema",
+            body: { content: { "application/json": { schema: pet } } },
+          }),
+          layout
+        ),
+      ].join("");
+      expect(markup).not.toContain("petId");
+      expect(markup).not.toContain("photoUrls");
+      expect(markup.match(/openapi-skeleton/g)).toHaveLength(3);
+    }
+  );
+});

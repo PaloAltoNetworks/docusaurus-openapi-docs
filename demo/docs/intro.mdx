@@ -323,6 +323,7 @@ The `docusaurus-theme-openapi-docs` theme can be configured with the following o
 | `schemaExpansion`    | `object` | `null`          | _Optional:_ Controls the default expansion depth of nested request/response schema trees and (optionally) renders an inline depth control. See [`schemaExpansion`](#schemaexpansion) below. |
 | `sidebarMethodBadges` | `boolean` | `false` | _Optional:_ Adds HTTP method badges (GET, POST, ...) to API items in the sidebar. The badge styles have zero specificity, so your own sidebar CSS always overrides them. |
 | `hideTableOfContents` | `boolean` | `false` | _Optional:_ Hides the desktop table of contents on API and schema pages, so the request and response panels get more width. |
+| `clientOnlySchemas` | `boolean` | `false` | _Optional:_ Renders parameters and request/response schemas only in the browser, as in earlier versions. By default they render into the static HTML, so pages work without JavaScript and search engines and AI agents see the fields. Use this option if a spec or a swizzled schema component fails during `docusaurus build`. |
 | `layout`             | `string` | `"classic"`     | _Optional:_ API page layout: `"classic"` or `"modern"`. See [`layout`](#layout) below. |
 
 Example:

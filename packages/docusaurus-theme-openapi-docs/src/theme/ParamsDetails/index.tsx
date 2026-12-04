@@ -10,12 +10,13 @@ import React from "react";
 import { translate } from "@docusaurus/Translate";
 import Details from "@theme/Details";
 import ParamsItem from "@theme/ParamsItem";
+import SchemaRendering from "@theme/utils/SchemaRendering";
 
 interface Props {
   parameters: any[];
 }
 
-const ParamsDetails: React.FC<Props> = ({ parameters }) => {
+const ParamsDetailsComponent: React.FC<Props> = ({ parameters }) => {
   const types = ["path", "query", "header", "cookie"];
 
   return (
@@ -72,5 +73,11 @@ const ParamsDetails: React.FC<Props> = ({ parameters }) => {
     </>
   );
 };
+
+const ParamsDetails: React.FC<Props> = (props) => (
+  <SchemaRendering size="sm">
+    {() => <ParamsDetailsComponent {...props} />}
+  </SchemaRendering>
+);
 
 export default ParamsDetails;
