@@ -7,11 +7,10 @@
 
 import React from "react";
 
-import BrowserOnly from "@docusaurus/BrowserOnly";
 import { translate } from "@docusaurus/Translate";
 import Details from "@theme/Details";
 import ParamsItem from "@theme/ParamsItem";
-import SkeletonLoader from "@theme/SkeletonLoader";
+import SchemaRendering from "@theme/utils/SchemaRendering";
 
 interface Props {
   parameters: any[];
@@ -75,14 +74,10 @@ const ParamsDetailsComponent: React.FC<Props> = ({ parameters }) => {
   );
 };
 
-const ParamsDetails: React.FC<Props> = (props) => {
-  return (
-    <BrowserOnly fallback={<SkeletonLoader size="sm" />}>
-      {() => {
-        return <ParamsDetailsComponent {...props} />;
-      }}
-    </BrowserOnly>
-  );
-};
+const ParamsDetails: React.FC<Props> = (props) => (
+  <SchemaRendering size="sm">
+    {() => <ParamsDetailsComponent {...props} />}
+  </SchemaRendering>
+);
 
 export default ParamsDetails;

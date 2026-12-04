@@ -7,7 +7,6 @@
 
 import React from "react";
 
-import BrowserOnly from "@docusaurus/BrowserOnly";
 import { translate } from "@docusaurus/Translate";
 import useApiLayout from "@theme/ApiExplorer/useApiLayout";
 import BodySchema from "@theme/BodySchema";
@@ -22,8 +21,8 @@ import {
 import SchemaNode from "@theme/Schema";
 import SchemaExpansionControl from "@theme/SchemaExpansion";
 import SchemaTabs from "@theme/SchemaTabs";
-import SkeletonLoader from "@theme/SkeletonLoader";
 import TabItem from "@theme/TabItem";
+import SchemaRendering from "@theme/utils/SchemaRendering";
 import type { MediaTypeObject } from "docusaurus-plugin-openapi-docs/src/openapi/types";
 
 interface Props {
@@ -69,7 +68,7 @@ const RequestSchemaComponent: React.FC<Props> = ({ title, body, style }) => {
           return (
             // @ts-ignore
             <TabItem key={mimeType} label={mimeType} value={mimeType}>
-              <SchemaTabs className="openapi-tabs__schema">
+              <SchemaTabs className="openapi-tabs__schema" lazy>
                 {/* @ts-ignore */}
                 <TabItem key={title} label={title} value={title}>
                   <div style={{ marginTop: "1rem" }}>
@@ -156,7 +155,7 @@ const RequestSchemaComponent: React.FC<Props> = ({ title, body, style }) => {
     <MimeTabs className="openapi-tabs__mime" schemaType="request">
       {/* @ts-ignore */}
       <TabItem label={randomFirstKey} value={`${randomFirstKey}-schema`}>
-        <SchemaTabs className="openapi-tabs__schema">
+        <SchemaTabs className="openapi-tabs__schema" lazy>
           {/* @ts-ignore */}
           <TabItem key={title} label={title} value={title}>
             <Details
@@ -229,14 +228,15 @@ const RequestSchemaComponent: React.FC<Props> = ({ title, body, style }) => {
 const RequestSchema: React.FC<Props> = (props) => {
   const layout = useApiLayout();
   return (
-    <BrowserOnly fallback={<SkeletonLoader size="sm" />}>
-      {() => {
-        if (layout === "modern") {
-          return <BodySchema {...props} />;
-        }
-        return <RequestSchemaComponent {...props} />;
-      }}
-    </BrowserOnly>
+    <SchemaRendering size="sm">
+      {() =>
+        layout === "modern" ? (
+          <BodySchema {...props} />
+        ) : (
+          <RequestSchemaComponent {...props} />
+        )
+      }
+    </SchemaRendering>
   );
 };
 

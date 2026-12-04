@@ -68,6 +68,10 @@ export function sanitizeTabsChildren(children: ReactNode): ReactNode {
   return React.Children.toArray(children).filter((child) => child !== "\n");
 }
 
+export function hasTabItems(children: ReactNode): boolean {
+  return (sanitizeTabsChildren(children) as ReactNode[]).length > 0;
+}
+
 function extractChildrenTabValues(children: ReactNode): TabValue[] {
   function isTabItemWithValueProp(
     comp: ReactElement
@@ -102,15 +106,21 @@ If you do not want to pass on a "value" prop to the direct children of <Tabs>, y
   );
 }
 
-function ensureNoDuplicateValue(values: readonly TabValue[]) {
+function withoutDuplicateValues(values: TabValue[]): TabValue[] {
   const dup = duplicates(values, (a, b) => a.value === b.value);
-  if (dup.length > 0) {
-    throw new Error(
-      `Docusaurus error: Duplicate values "${dup
-        .map((a) => `'${a.value}'`)
-        .join(", ")}" found in <Tabs>. Every value needs to be unique.`
-    );
+  if (dup.length === 0) {
+    return values;
   }
+  console.warn(
+    `Duplicate values "${dup
+      .map((a) => `'${a.value}'`)
+      .join(
+        ", "
+      )}" found in <Tabs>. Only the first tab with each value is used.`
+  );
+  return values.filter(
+    (value, index) => values.findIndex((v) => v.value === value.value) === index
+  );
 }
 
 function useTabValues(
@@ -118,9 +128,9 @@ function useTabValues(
 ): readonly TabValue[] {
   const { values: valuesProp, children } = props;
   return useMemo(() => {
-    const values = valuesProp ?? extractChildrenTabValues(children);
-    ensureNoDuplicateValue(values);
-    return values;
+    return withoutDuplicateValues([
+      ...(valuesProp ?? extractChildrenTabValues(children)),
+    ]);
   }, [valuesProp, children]);
 }
 

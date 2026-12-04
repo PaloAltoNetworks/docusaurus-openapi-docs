@@ -74,6 +74,13 @@ export interface ThemeConfig {
      */
     hideTableOfContents?: boolean;
     /**
+     * When `true`, parameters and request/response schemas render only in
+     * the browser, as in earlier versions, instead of into the static HTML. Use it if
+     * a spec or a swizzled schema component fails during the site build.
+     * Defaults to `false`.
+     */
+    clientOnlySchemas?: boolean;
+    /**
      * API page layout.
      * - `"classic"` (default): the request form and response always show in
      *   the right panel.

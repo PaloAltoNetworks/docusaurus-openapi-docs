@@ -13,7 +13,6 @@ import React, {
   ReactElement,
 } from "react";
 
-import useIsBrowser from "@docusaurus/useIsBrowser";
 import { setAccept } from "@theme/ApiExplorer/Accept/slice";
 import { setContentType } from "@theme/ApiExplorer/ContentType/slice";
 import { useTypedDispatch, useTypedSelector } from "@theme/ApiItem/hooks";
@@ -22,6 +21,7 @@ import clsx from "clsx";
 
 import { useScrollPositionBlocker } from "@theme/utils/scrollUtils";
 import {
+  hasTabItems,
   sanitizeTabsChildren,
   type TabItemProps,
   TabProps,
@@ -240,14 +240,11 @@ function TabsComponent(props: Props & TabProps): React.JSX.Element {
   );
 }
 export default function MimeTabs(props: Props & TabProps) {
-  const isBrowser = useIsBrowser();
+  if (!hasTabItems(props.children)) {
+    return null;
+  }
   return (
-    <TabsComponent
-      // Remount tabs after hydration
-      // Temporary fix for https://github.com/facebook/docusaurus/issues/5653
-      key={String(isBrowser)}
-      {...props}
-    >
+    <TabsComponent {...props}>
       {sanitizeTabsChildren(props.children)}
     </TabsComponent>
   );
