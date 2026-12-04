@@ -9,6 +9,8 @@ api: eJztWN1v4zYS/1cG3JdNIEtJdnsFjLvDpcm2MNpeFsku7go7aGlyZLGhSC1J2VED/++HISV/xN6
 sidebar_class_name: "get api-method"
 info_path: docs/petstore/swagger-petstore-yaml
 custom_edit_url: null
+markdown_export: true
+download_url: "https://raw.githubusercontent.com/PaloAltoNetworks/docusaurus-template-openapi-docs/main/examples/petstore.yaml"
 ---
 
 import MethodEndpoint from "@theme/ApiExplorer/MethodEndpoint";
@@ -32,7 +34,7 @@ import Translate from "@docusaurus/Translate";
   context={"endpoint"}
 ></MethodEndpoint>
 
-For valid response try integer IDs with value &lt; 5 or > 10. Other values will generated exceptions
+For valid response try integer IDs with value &lt;= 5 or &gt; 10. Other values will generated exceptions
 
 <Heading id={"request"} as={"h2"} className={"openapi-tabs__heading"}>
   <Translate id="theme.openapi.request.title">Request</Translate>
