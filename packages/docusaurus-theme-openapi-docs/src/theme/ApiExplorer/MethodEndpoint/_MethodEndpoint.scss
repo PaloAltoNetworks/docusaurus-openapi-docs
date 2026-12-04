@@ -28,12 +28,6 @@
     padding: 0.5rem 0.75rem;
     border-radius: var(--ifm-global-radius);
     background-color: var(--ifm-color-emphasis-100);
-
-    .badge {
-      flex-shrink: 0;
-      font-family: var(--ifm-font-family-monospace);
-      letter-spacing: 0.02em;
-    }
   }
 
   .openapi__method-endpoint-path {

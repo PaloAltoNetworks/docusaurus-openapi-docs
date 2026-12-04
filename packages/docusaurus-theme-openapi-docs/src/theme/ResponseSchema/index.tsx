@@ -9,6 +9,8 @@ import React from "react";
 
 import BrowserOnly from "@docusaurus/BrowserOnly";
 import { translate } from "@docusaurus/Translate";
+import useApiLayout from "@theme/ApiExplorer/useApiLayout";
+import BodySchema from "@theme/BodySchema";
 import Details from "@theme/Details";
 import Markdown from "@theme/Markdown";
 import MimeTabs from "@theme/MimeTabs"; // Assume these components exist
@@ -143,9 +145,13 @@ const ResponseSchemaComponent: React.FC<Props> = ({
 };
 
 const ResponseSchema: React.FC<Props> = (props) => {
+  const layout = useApiLayout();
   return (
     <BrowserOnly fallback={<SkeletonLoader size="md" />}>
       {() => {
+        if (layout === "modern") {
+          return <BodySchema {...props} schemaType="response" />;
+        }
         return <ResponseSchemaComponent {...props} />;
       }}
     </BrowserOnly>

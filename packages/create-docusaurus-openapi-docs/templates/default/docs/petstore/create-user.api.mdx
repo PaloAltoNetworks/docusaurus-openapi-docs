@@ -9,6 +9,8 @@ api: eJztWm1zI7cN/iscph/OzkqyfZc3zXQSx05SN5fYY9nTppKbQEtoxTOX3JBcyzqP/nsH4EpaWfL
 sidebar_class_name: "post api-method"
 info_path: docs/petstore/swagger-petstore-yaml
 custom_edit_url: null
+markdown_export: true
+download_url: "https://raw.githubusercontent.com/PaloAltoNetworks/docusaurus-template-openapi-docs/main/examples/petstore.yaml"
 ---
 
 import MethodEndpoint from "@theme/ApiExplorer/MethodEndpoint";
@@ -38,7 +40,7 @@ This can only be done by the logged in user.
   <Translate id="theme.openapi.request.title">Request</Translate>
 </Heading>
 
-<ParamsDetails parameters={undefined}></ParamsDetails>
+<ParamsDetails></ParamsDetails>
 
 <RequestSchema {...require("./create-user.RequestSchema.json")}></RequestSchema>
 

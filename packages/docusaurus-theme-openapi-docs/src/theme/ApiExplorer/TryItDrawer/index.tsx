@@ -13,7 +13,7 @@ import { translate } from "@docusaurus/Translate";
 import Request from "@theme/ApiExplorer/Request/Modern";
 import Response from "@theme/ApiExplorer/Response/Modern";
 import SecuritySchemes from "@theme/ApiExplorer/SecuritySchemes";
-import { colorForMethod, renderPath } from "@theme/ApiExplorer/utils/endpoint";
+import { renderPath } from "@theme/ApiExplorer/utils/endpoint";
 import type { ApiItem } from "docusaurus-plugin-openapi-docs/src/types";
 
 import { TRY_IT_EVENT } from "./events";
@@ -57,7 +57,9 @@ function TryItDrawer({ item, infoPath, snippets }: Props) {
     let attempts = 0;
     const focusFirstField = () => {
       const fields = Array.from(
-        panel?.querySelectorAll<HTMLElement>("input, select, textarea") ?? []
+        panel?.querySelectorAll<HTMLElement>(
+          ".openapi-try-it__form :is(input, select, textarea)"
+        ) ?? []
       );
       const target =
         fields.find(isVisible) ??
@@ -118,7 +120,7 @@ function TryItDrawer({ item, infoPath, snippets }: Props) {
         <div className="openapi-try-it__header">
           <div className="openapi-try-it__url">
             <span
-              className={`badge badge--${colorForMethod(item.method) ?? "secondary"}`}
+              className={`openapi-method-badge openapi-method-badge--${item.method.toLowerCase()}`}
             >
               {item.method.toUpperCase()}
             </span>

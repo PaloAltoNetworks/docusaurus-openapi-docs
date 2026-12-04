@@ -29,6 +29,8 @@ import useIsomorphicLayoutEffect from "@docusaurus/useIsomorphicLayoutEffect";
 
 import { ScrollControllerProvider } from "./scrollUtils";
 
+export const InCallbackContext = createContext(false);
+
 export interface TabValue {
   readonly value: string;
   readonly label?: string;

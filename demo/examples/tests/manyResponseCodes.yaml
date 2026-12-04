@@ -1,0 +1,226 @@
+openapi: 3.0.3
+info:
+  title: Many Response Codes Tests
+  version: 1.0.0
+  description: |
+    Validates the response card when an operation has more status codes than
+    fit on one row. The status code tabs must scroll without overlapping the
+    content type, an edge must fade only when codes are hidden on that side,
+    and a long content type or example name must shorten instead of hiding
+    the status codes.
+
+servers:
+  - url: https://api.example.com
+
+tags:
+  - name: many-response-codes
+    description: Response card with many status codes
+
+paths:
+  /orders/{orderId}:
+    get:
+      tags:
+        - many-response-codes
+      summary: Get an order (12 status codes)
+      description: |
+        Twelve status codes with a short content type (`application/json`).
+        The status codes scroll; the content type stays complete. The 429
+        response has a long, multi-line description.
+      operationId: getOrderManyCodes
+      parameters:
+        - name: orderId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: The order.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Order"
+        "304":
+          description: Not modified since the given ETag.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "405":
+          $ref: "#/components/responses/MethodNotAllowed"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+        "415":
+          $ref: "#/components/responses/UnsupportedMediaType"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        default:
+          $ref: "#/components/responses/UnexpectedError"
+  /orders:
+    post:
+      tags:
+        - many-response-codes
+      summary: Create an order (long content type and example names)
+      description: |
+        Many status codes, a long vendor content type and named examples.
+        The content type and example selects shorten with an ellipsis; the
+        status codes stay visible and scroll.
+      operationId: createOrderManyCodes
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Order"
+      responses:
+        "201":
+          description: The order was created.
+          content:
+            application/vnd.example.order.v2+json; charset=utf-8:
+              schema:
+                $ref: "#/components/schemas/Order"
+              examples:
+                pendingOrderWithAllOptionalFieldsPopulated:
+                  summary: A pending order with every optional field populated
+                  value:
+                    id: ord_123
+                    status: pending
+                    note: Leave at the front desk
+                minimal:
+                  summary: Minimal order
+                  value:
+                    id: ord_124
+                    status: pending
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Order"
+        "202":
+          description: The order was accepted for processing.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Order"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+        "415":
+          $ref: "#/components/responses/UnsupportedMediaType"
+        "422":
+          description: The order failed validation.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "503":
+          description: The service is temporarily unavailable.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+
+components:
+  schemas:
+    Order:
+      type: object
+      properties:
+        id:
+          type: string
+          example: ord_123
+        status:
+          type: string
+          enum: [pending, paid, shipped]
+        note:
+          type: string
+    Error:
+      type: object
+      properties:
+        error:
+          type: object
+          properties:
+            message:
+              type: string
+              example: The request could not be processed
+  responses:
+    BadRequest:
+      description: Bad Request - The request is not valid.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    Unauthorized:
+      description: Unauthorized - Authentication is required.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    Forbidden:
+      description: Forbidden - The caller cannot access this order.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    NotFound:
+      description: Not Found - The order does not exist.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    MethodNotAllowed:
+      description: Method Not Allowed.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    Conflict:
+      description: Conflict - The order changed since it was read.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    PayloadTooLarge:
+      description: Payload Too Large.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    UnsupportedMediaType:
+      description: Unsupported Media Type - The media type is not supported.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    TooManyRequests:
+      description: >-
+        Too many requests. The tenant request rate limit was exceeded at the
+        API gateway. The gateway, not the order service, adds this response,
+        including its body and headers. Pace requests with the RateLimit-*
+        headers and retry after the current window.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    UnexpectedError:
+      description: Unexpected error.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"

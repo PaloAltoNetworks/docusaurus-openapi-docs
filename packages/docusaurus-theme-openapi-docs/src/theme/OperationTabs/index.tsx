@@ -18,6 +18,7 @@ import clsx from "clsx";
 
 import { useScrollPositionBlocker } from "@theme/utils/scrollUtils";
 import {
+  InCallbackContext,
   sanitizeTabsChildren,
   type TabItemProps,
   TabProps,
@@ -204,13 +205,15 @@ function TabsComponent(props: TabProps): React.JSX.Element {
 export default function OperationTabs(props: TabProps): React.JSX.Element {
   const isBrowser = useIsBrowser();
   return (
-    <TabsComponent
-      // Remount tabs after hydration
-      // Temporary fix for https://github.com/facebook/docusaurus/issues/5653
-      key={String(isBrowser)}
-      {...props}
-    >
-      {sanitizeTabsChildren(props.children)}
-    </TabsComponent>
+    <InCallbackContext.Provider value={true}>
+      <TabsComponent
+        // Remount tabs after hydration
+        // Temporary fix for https://github.com/facebook/docusaurus/issues/5653
+        key={String(isBrowser)}
+        {...props}
+      >
+        {sanitizeTabsChildren(props.children)}
+      </TabsComponent>
+    </InCallbackContext.Provider>
   );
 }
