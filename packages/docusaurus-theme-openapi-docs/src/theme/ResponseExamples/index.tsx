@@ -64,8 +64,9 @@ export const ResponseExamples: React.FC<ResponseExamplesProps> = ({
   if (mimeType.endsWith("xml")) language = "xml";
 
   // Map response examples to an array of TabItem elements
-  const examplesArray = Object.entries(responseExamples).map(
-    ([exampleName, exampleValue]: any) => {
+  const examplesArray = Object.entries(responseExamples ?? {})
+    .filter(([, exampleValue]) => exampleValue)
+    .map(([exampleName, exampleValue]: any) => {
       const isObject = typeof exampleValue.value === "object";
       const responseExample = isObject
         ? JSON.stringify(exampleValue.value, null, 2)
@@ -82,8 +83,7 @@ export const ResponseExamples: React.FC<ResponseExamplesProps> = ({
           <CodeSamples example={responseExample} language={language} />
         </TabItem>
       );
-    }
-  );
+    });
 
   return examplesArray;
 };

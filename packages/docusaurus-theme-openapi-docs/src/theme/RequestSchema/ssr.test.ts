@@ -159,6 +159,30 @@ describe.each(["classic", "modern"] as const)(
       ).toContain("photoUrls");
     });
 
+    it("does not throw on a duplicate tab value or an empty example", () => {
+      const warn = jest.spyOn(console, "warn").mockImplementation(() => {});
+      expect(() =>
+        serverMarkup(
+          React.createElement(ResponseSchema, {
+            title: "Schema",
+            body: {
+              content: {
+                "application/json": {
+                  schema: pet,
+                  examples: {
+                    Schema: { value: { name: "Rex" } },
+                    Empty: null,
+                  } as any,
+                },
+              },
+            },
+          }),
+          layout
+        )
+      ).not.toThrow();
+      warn.mockRestore();
+    });
+
     it("does not throw when no media type has a schema", () => {
       expect(() =>
         serverMarkup(

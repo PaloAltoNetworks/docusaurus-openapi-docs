@@ -107,8 +107,8 @@ module.exports = {
         "ts-jest": { ...config.globals["ts-jest"], isolatedModules: true },
       },
       moduleNameMapper: {
-        ...config.moduleNameMapper,
         "\\.module\\.css$": "<rootDir>/__mocks__/styleMock.js",
+        ...config.moduleNameMapper,
       },
     },
     {

@@ -13,11 +13,11 @@ import React, {
   ReactElement,
 } from "react";
 
-import useIsBrowser from "@docusaurus/useIsBrowser";
 import clsx from "clsx";
 
 import { useScrollPositionBlocker } from "@theme/utils/scrollUtils";
 import {
+  hasTabItems,
   sanitizeTabsChildren,
   type TabItemProps,
   TabProps,
@@ -202,22 +202,15 @@ function TabsComponent(props: TabProps): React.JSX.Element {
     </TabsProvider>
   );
 }
-export default function DiscriminatorTabs(props: TabProps): React.JSX.Element {
-  const isBrowser = useIsBrowser();
-
-  if (
-    !props.children ||
-    (Array.isArray(props.children) && props.children.length === 0)
-  )
-    return <React.Fragment />;
+export default function DiscriminatorTabs(
+  props: TabProps
+): React.JSX.Element | null {
+  if (!hasTabItems(props.children)) {
+    return null;
+  }
 
   return (
-    <TabsComponent
-      // Remount tabs after hydration
-      // Temporary fix for https://github.com/facebook/docusaurus/issues/5653
-      key={String(isBrowser)}
-      {...props}
-    >
+    <TabsComponent {...props}>
       {sanitizeTabsChildren(props.children)}
     </TabsComponent>
   );

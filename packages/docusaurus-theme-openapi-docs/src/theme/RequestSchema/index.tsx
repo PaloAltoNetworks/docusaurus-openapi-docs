@@ -67,7 +67,7 @@ const RequestSchemaComponent: React.FC<Props> = ({ title, body, style }) => {
           return (
             // @ts-ignore
             <TabItem key={mimeType} label={mimeType} value={mimeType}>
-              <SchemaTabs className="openapi-tabs__schema">
+              <SchemaTabs className="openapi-tabs__schema" lazy>
                 {/* @ts-ignore */}
                 <TabItem key={title} label={title} value={title}>
                   <div style={{ marginTop: "1rem" }}>
@@ -154,7 +154,7 @@ const RequestSchemaComponent: React.FC<Props> = ({ title, body, style }) => {
     <MimeTabs className="openapi-tabs__mime" schemaType="request">
       {/* @ts-ignore */}
       <TabItem label={randomFirstKey} value={`${randomFirstKey}-schema`}>
-        <SchemaTabs className="openapi-tabs__schema">
+        <SchemaTabs className="openapi-tabs__schema" lazy>
           {/* @ts-ignore */}
           <TabItem key={title} label={title} value={title}>
             <Details

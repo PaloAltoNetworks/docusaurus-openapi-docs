@@ -14,11 +14,11 @@ import React, {
   LegacyRef,
 } from "react";
 
-import useIsBrowser from "@docusaurus/useIsBrowser";
 import clsx from "clsx";
 
 import { useScrollPositionBlocker } from "@theme/utils/scrollUtils";
 import {
+  hasTabItems,
   sanitizeTabsChildren,
   type TabItemProps,
   TabProps,
@@ -220,40 +220,13 @@ function TabsComponent(props: SchemaTabsProps): React.JSX.Element {
 export default function SchemaTabs(
   props: SchemaTabsProps
 ): React.JSX.Element | null {
-  const isBrowser = useIsBrowser();
-
-  const children = Array.isArray(props.children)
-    ? props.children.filter(Boolean)
-    : props.children
-      ? [props.children]
-      : [];
-
-  if (children.length === 0) {
-    return null;
-  }
-
-  let sanitizedChildren;
-  try {
-    sanitizedChildren = sanitizeTabsChildren(children);
-  } catch {
-    return null;
-  }
-
-  if (
-    !sanitizedChildren ||
-    (Array.isArray(sanitizedChildren) && sanitizedChildren.length === 0)
-  ) {
+  if (!hasTabItems(props.children)) {
     return null;
   }
 
   return (
-    <TabsComponent
-      // Remount tabs after hydration
-      // Temporary fix for https://github.com/facebook/docusaurus/issues/5653
-      key={String(isBrowser)}
-      {...props}
-    >
-      {sanitizedChildren}
+    <TabsComponent {...props}>
+      {sanitizeTabsChildren(props.children)}
     </TabsComponent>
   );
 }
