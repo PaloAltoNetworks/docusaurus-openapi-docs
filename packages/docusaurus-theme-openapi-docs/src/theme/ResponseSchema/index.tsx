@@ -84,7 +84,7 @@ const ResponseSchemaComponent: React.FC<Props> = ({
           return (
             // @ts-ignore
             <TabItem key={mimeType} label={mimeType} value={mimeType}>
-              <FieldAnchorScope disabled={mimeIndex > 0}>
+              <FieldAnchorScope name={mimeIndex > 0 ? mimeType : undefined}>
                 <SchemaTabs className="openapi-tabs__schema" lazy>
                   {/* @ts-ignore */}
                   <TabItem key={title} label={title} value={title}>

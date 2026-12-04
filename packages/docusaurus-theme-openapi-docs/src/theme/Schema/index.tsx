@@ -375,18 +375,23 @@ const PropertyDiscriminator: React.FC<SchemaEdgeProps> = ({
   discriminator,
   required,
 }) => {
+  const anchorId = useFieldAnchor(name);
   if (!schema) {
     return null;
   }
 
   return (
     <>
-      <div className="openapi-discriminator__item openapi-schema__list-item">
+      <div
+        className="openapi-discriminator__item openapi-schema__list-item"
+        id={anchorId}
+      >
         <div>
           <span className="openapi-schema__container">
             <strong className="openapi-discriminator__name openapi-schema__property">
               {name}
             </strong>
+            <FieldAnchorLink id={anchorId} name={name} />
             {schemaName && (
               <span className="openapi-schema__name"> {schemaName}</span>
             )}
@@ -423,7 +428,7 @@ const PropertyDiscriminator: React.FC<SchemaEdgeProps> = ({
                     />
                   </div>
                 )}
-                <FieldAnchorScope disabled={index > 0}>
+                <FieldAnchorScope name={key}>
                   <SchemaNode
                     schema={discriminator.mapping[key]}
                     schemaType={schemaType}

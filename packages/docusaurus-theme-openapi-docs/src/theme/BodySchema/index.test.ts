@@ -31,6 +31,9 @@ jest.mock(
 jest.mock("@theme/utils/tabsUtils", () => ({
   InCallbackContext: jest.requireActual("react").createContext(false),
 }));
+jest.mock("@theme/utils/fieldAnchors", () => ({
+  FieldAnchorScope: ({ children }: { children?: React.ReactNode }) => children,
+}));
 jest.mock("@theme/Markdown", () => ({
   __esModule: true,
   default: ({ children }: { children?: React.ReactNode }) => children,

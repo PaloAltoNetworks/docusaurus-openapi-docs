@@ -5,7 +5,7 @@
  * LICENSE file in the root directory of this source tree.
  * ========================================================================== */
 
-import React from "react";
+import React, { useMemo } from "react";
 
 import BrowserOnly from "@docusaurus/BrowserOnly";
 import ExecutionEnvironment from "@docusaurus/ExecutionEnvironment";
@@ -85,117 +85,130 @@ export default function ApiItem(props: Props): JSX.Element {
       downloadUrl={downloadUrl}
     />
   ) : null;
-  let { api } = frontMatter as ApiFrontMatter;
+  const { api: rawApi } = frontMatter as ApiFrontMatter;
   const { schema } = frontMatter as SchemaFrontMatter;
   const { sample } = frontMatter as SampleFrontMatter;
   // decompress and parse
-  if (api) {
+  const api = useMemo(() => {
+    if (!rawApi) {
+      return rawApi;
+    }
     try {
-      api = JSON.parse(
-        new TextDecoder().decode(ungzip(base64ToUint8Array(api as any)))
-      );
-    } catch {}
-  }
+      return JSON.parse(
+        new TextDecoder().decode(ungzip(base64ToUint8Array(rawApi as any)))
+      ) as ApiItemType;
+    } catch {
+      return rawApi;
+    }
+  }, [rawApi]);
   const { siteConfig } = useDocusaurusContext();
   const themeConfig = siteConfig.themeConfig as ThemeConfig;
   const options = themeConfig.api;
   const isBrowser = useIsBrowser();
 
-  // Regex for 2XX status
-  const statusRegex = new RegExp("(20[0-9]|2[1-9][0-9])");
+  const store2 = useMemo(() => {
+    // Regex for 2XX status
+    const statusRegex = new RegExp("(20[0-9]|2[1-9][0-9])");
 
-  // Define store2
-  let store2: any = {};
-  const persistenceMiddleware = createPersistenceMiddleware(options);
+    let store: any = {};
+    const persistenceMiddleware = createPersistenceMiddleware(options);
 
-  // Create list of only 2XX response content types to create request samples from
-  let acceptArray: any = [];
-  for (const [code, content] of Object.entries(api?.responses ?? [])) {
-    if (statusRegex.test(code)) {
-      acceptArray.push(Object.keys(content.content ?? {}));
-    }
-  }
-  acceptArray = acceptArray.flat();
-
-  const content = api?.requestBody?.content ?? {};
-  const contentTypeArray = Object.keys(content);
-  const accept = { value: acceptArray[0], options: acceptArray };
-  const contentType = { value: contentTypeArray[0], options: contentTypeArray };
-
-  // Init store for SSR, with the media types the browser store starts with
-  if (!isBrowser) {
-    store2 = createStoreWithoutState({ accept, contentType }, [
-      persistenceMiddleware,
-    ]);
-  }
-
-  // Init store for CSR to hydrate components
-  if (isBrowser) {
-    const servers = api?.servers ?? [];
-    const params = {
-      path: [] as ParameterObject[],
-      query: [] as ParameterObject[],
-      header: [] as ParameterObject[],
-      cookie: [] as ParameterObject[],
-    };
-    api?.parameters?.forEach(
-      (param: { in: "path" | "query" | "header" | "cookie" }) => {
-        const paramType = param.in;
-        const paramsArray: ParameterObject[] = params[paramType];
-        const p = param as any;
-        // Prefill order: schema.default, then example sources. `default` is
-        // semantically a server-side fallback, so for required params authors
-        // typically rely on `example` / `examples`. See #544 and #1079.
-        const firstNamedExample =
-          p.examples && typeof p.examples === "object"
-            ? (Object.values(p.examples)[0] as any)?.value
-            : undefined;
-        const prefill =
-          p.schema?.default ??
-          p.example ??
-          p.schema?.example ??
-          firstNamedExample;
-        const value = normalizeParamValue(prefill);
-        const initialized =
-          value !== undefined
-            ? ({ ...param, value } as unknown as ParameterObject)
-            : (param as ParameterObject);
-        paramsArray?.push(initialized);
+    // Create list of only 2XX response content types to create request samples from
+    let acceptArray: any = [];
+    for (const [code, content] of Object.entries(api?.responses ?? [])) {
+      if (statusRegex.test(code)) {
+        acceptArray.push(Object.keys(content.content ?? {}));
       }
-    );
-    const auth = createAuth({
-      security: api?.security,
-      securitySchemes: api?.securitySchemes,
-      options,
-    });
+    }
+    acceptArray = acceptArray.flat();
 
-    const storage = createStorage(options?.authPersistence ?? "sessionStorage");
-    // TODO: determine way to rehydrate without flashing
-    // const acceptValue = window?.sessionStorage.getItem("accept");
-    // const contentTypeValue = window?.sessionStorage.getItem("contentType");
-    const server = storage.getItem("server");
-    const serverObject = server
-      ? (JSON.parse(server) as ServerObject)
-      : undefined;
+    const content = api?.requestBody?.content ?? {};
+    const contentTypeArray = Object.keys(content);
+    const accept = { value: acceptArray[0], options: acceptArray };
+    const contentType = {
+      value: contentTypeArray[0],
+      options: contentTypeArray,
+    };
 
-    store2 = createStoreWithState(
-      {
-        accept,
-        contentType,
-        server: {
-          value: serverObject?.url ? serverObject : undefined,
-          options: servers,
+    // Init store for SSR, with the media types the browser store starts with
+    if (!isBrowser) {
+      store = createStoreWithoutState({ accept, contentType }, [
+        persistenceMiddleware,
+      ]);
+    }
+
+    // Init store for CSR to hydrate components
+    if (isBrowser) {
+      const servers = api?.servers ?? [];
+      const params = {
+        path: [] as ParameterObject[],
+        query: [] as ParameterObject[],
+        header: [] as ParameterObject[],
+        cookie: [] as ParameterObject[],
+      };
+      api?.parameters?.forEach(
+        (param: { in: "path" | "query" | "header" | "cookie" }) => {
+          const paramType = param.in;
+          const paramsArray: ParameterObject[] = params[paramType];
+          const p = param as any;
+          // Prefill order: schema.default, then example sources. `default` is
+          // semantically a server-side fallback, so for required params authors
+          // typically rely on `example` / `examples`. See #544 and #1079.
+          const firstNamedExample =
+            p.examples && typeof p.examples === "object"
+              ? (Object.values(p.examples)[0] as any)?.value
+              : undefined;
+          const prefill =
+            p.schema?.default ??
+            p.example ??
+            p.schema?.example ??
+            firstNamedExample;
+          const value = normalizeParamValue(prefill);
+          const initialized =
+            value !== undefined
+              ? ({ ...param, value } as unknown as ParameterObject)
+              : (param as ParameterObject);
+          paramsArray?.push(initialized);
+        }
+      );
+      const auth = createAuth({
+        security: api?.security,
+        securitySchemes: api?.securitySchemes,
+        options,
+      });
+
+      const storage = createStorage(
+        options?.authPersistence ?? "sessionStorage"
+      );
+      // TODO: determine way to rehydrate without flashing
+      // const acceptValue = window?.sessionStorage.getItem("accept");
+      // const contentTypeValue = window?.sessionStorage.getItem("contentType");
+      const server = storage.getItem("server");
+      const serverObject = server
+        ? (JSON.parse(server) as ServerObject)
+        : undefined;
+
+      store = createStoreWithState(
+        {
+          accept,
+          contentType,
+          server: {
+            value: serverObject?.url ? serverObject : undefined,
+            options: servers,
+          },
+          response: { value: undefined },
+          body: { type: "empty" },
+          params,
+          auth,
+          schemaSelection: { selections: {} },
+          encodingSelection: {},
         },
-        response: { value: undefined },
-        body: { type: "empty" },
-        params,
-        auth,
-        schemaSelection: { selections: {} },
-        encodingSelection: {},
-      },
-      [persistenceMiddleware]
-    );
-  }
+        [persistenceMiddleware]
+      );
+    }
+
+    return store;
+  }, [api, isBrowser, options]);
 
   if (api) {
     return (

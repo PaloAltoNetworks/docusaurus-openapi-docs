@@ -20,6 +20,7 @@ import {
 import SchemaNode from "@theme/Schema";
 import SchemaExpansionControl from "@theme/SchemaExpansion";
 import SchemaTabs from "@theme/SchemaTabs";
+import { FieldAnchorScope } from "@theme/utils/fieldAnchors";
 import { InCallbackContext } from "@theme/utils/tabsUtils";
 import type { MediaTypeObject } from "docusaurus-plugin-openapi-docs/src/openapi/types";
 
@@ -176,13 +177,17 @@ export default function BodySchema({
           })}
         </p>
       ) : (
-        <ul className="openapi-body__fields">
-          <SchemaNode
-            schema={schema}
-            schemaType={schemaType}
-            {...(isRequest ? { schemaPath: "requestBody" } : {})}
-          />
-        </ul>
+        <FieldAnchorScope
+          name={selected !== mimeTypes[0] ? selected : undefined}
+        >
+          <ul className="openapi-body__fields">
+            <SchemaNode
+              schema={schema}
+              schemaType={schemaType}
+              {...(isRequest ? { schemaPath: "requestBody" } : {})}
+            />
+          </ul>
+        </FieldAnchorScope>
       )}
       {hasExamples && (
         <Details

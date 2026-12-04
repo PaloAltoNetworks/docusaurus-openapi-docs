@@ -306,7 +306,7 @@ describe.each(["classic", "modern"] as const)(
       );
     });
 
-    it("gives only the first discriminator mapping and no primitive body an id", () => {
+    it("names discriminator fields by mapping and gives a primitive body no id", () => {
       const view = serverMarkup(
         React.createElement(RequestSchema, {
           title: "Body",
@@ -336,7 +336,9 @@ describe.each(["classic", "modern"] as const)(
         }),
         layout
       );
-      expect(view.match(/id="request-shared"/g) ?? []).toHaveLength(1);
+      expect(view).toContain('id="request-kind"');
+      expect(view).toContain('id="request-a.shared"');
+      expect(view).toContain('id="request-b.shared"');
       expect(
         serverMarkup(
           React.createElement(RequestSchema, {
