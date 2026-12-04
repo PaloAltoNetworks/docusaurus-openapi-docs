@@ -14,7 +14,6 @@
   --openapi-modern-radius-sm: 0.5rem;
   --openapi-modern-border: var(--ifm-color-emphasis-200);
   --openapi-modern-surface: var(--ifm-background-surface-color);
-  --openapi-modern-code-background: var(--ifm-color-emphasis-100);
   --openapi-modern-muted: color-mix(
     in srgb,
     var(--ifm-font-color-base) 72%,
@@ -32,7 +31,6 @@
 [data-theme="dark"] :is(.openapi-layout--modern, .openapi-try-it) {
   --openapi-modern-border: rgba(255, 255, 255, 0.08);
   --openapi-modern-surface: rgba(255, 255, 255, 0.02);
-  --openapi-modern-code-background: rgba(255, 255, 255, 0.03);
 }
 
 /* Shared helpers */
@@ -281,10 +279,6 @@
   border-radius: var(--openapi-modern-radius);
   background-color: var(--openapi-modern-surface);
 
-  .openapi-explorer__code-block-container {
-    background: var(--openapi-modern-code-background);
-  }
-
   .openapi-explorer__code-block-content {
     position: static;
   }
@@ -335,7 +329,6 @@
   pre {
     max-height: 22rem;
     border-radius: inherit;
-    background-color: var(--openapi-modern-code-background) !important;
     font-size: 0.8125rem;
     scrollbar-width: thin;
   }
@@ -563,7 +556,6 @@
   .openapi-response-preview__code {
     margin-bottom: 0;
     border-radius: calc(var(--openapi-modern-radius) - 0.25rem);
-    background-color: var(--openapi-modern-code-background) !important;
     box-shadow: none;
 
     pre {
