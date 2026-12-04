@@ -798,11 +798,19 @@
     padding: 0.75rem 0 !important;
   }
 
-  .openapi-schema__list-item details > div > div[class^="collapsibleContent"] {
+  .openapi-schema__list-item details > div > div[class^="collapsibleContent"],
+  .openapi-schema__list-item
+    details
+    > div
+    > div.openapi-schema__preview-details-content {
     margin-top: 0.75rem;
   }
 
-  .openapi-schema__list-item details > div > div > div[style] {
+  .openapi-schema__list-item
+    details
+    > div:not(.openapi-schema__preview-details-preview)
+    > div
+    > div[style] {
     margin-left: 0 !important;
     padding: 0 1rem;
     border: 1px solid var(--openapi-modern-border);

@@ -11,7 +11,6 @@ import { translate } from "@docusaurus/Translate";
 import { setSchemaSelection } from "@theme/ApiExplorer/SchemaSelection/slice";
 import { useTypedDispatch } from "@theme/ApiItem/hooks";
 import { ClosingArrayBracket, OpeningArrayBracket } from "@theme/ArrayBrackets";
-import Details from "@theme/Details";
 import DiscriminatorTabs from "@theme/DiscriminatorTabs";
 import Markdown from "@theme/Markdown";
 import {
@@ -32,7 +31,7 @@ import SchemaTabs from "@theme/SchemaTabs";
 import TabItem from "@theme/TabItem";
 import clsx from "clsx";
 
-import { isInteractiveTarget } from "./interactive";
+import PreviewDetails from "./PreviewDetails";
 import { getQualifierMessage, getSchemaName } from "../../markdown/schema";
 import type { SchemaObject } from "../../types.d";
 
@@ -49,7 +48,7 @@ const MarkdownWrapper: React.FC<MarkdownProps> = ({ text }) => {
   );
 };
 
-interface SummaryProps {
+interface SummaryProps extends React.HTMLAttributes<HTMLElement> {
   name: string;
   schemaName: string | undefined;
   schema: {
@@ -57,8 +56,6 @@ interface SummaryProps {
     nullable?: boolean;
   };
   required?: boolean | string[];
-  /** Content rendered under the summary line, visible while collapsed. */
-  children?: React.ReactNode;
 }
 
 const Summary: React.FC<SummaryProps> = ({
@@ -66,7 +63,7 @@ const Summary: React.FC<SummaryProps> = ({
   schemaName,
   schema,
   required,
-  children,
+  ...props
 }) => {
   const { deprecated, nullable } = schema;
 
@@ -75,7 +72,7 @@ const Summary: React.FC<SummaryProps> = ({
     : required === true;
 
   return (
-    <summary>
+    <summary {...props}>
       <span className="openapi-schema__container">
         <strong
           className={clsx("openapi-schema__property", {
@@ -113,21 +110,6 @@ const Summary: React.FC<SummaryProps> = ({
           </span>
         )}
       </span>
-      {React.Children.toArray(children).length > 0 && (
-        <div
-          onClick={(e) => {
-            // Keep links, buttons and form controls in the description
-            // working (including the code block Copy and Word wrap buttons).
-            // Details preventDefaults clicks inside <summary> to toggle,
-            // which would swallow them.
-            if (isInteractiveTarget(e.target)) {
-              e.stopPropagation();
-            }
-          }}
-        >
-          {children}
-        </div>
-      )}
     </summary>
   );
 };
@@ -671,9 +653,10 @@ const SchemaNodeDetails: React.FC<SchemaEdgeProps> = ({
   const depth = useSchemaDepth();
   const { level } = useSchemaExpansion();
   const defaultOpen = depth < level;
+  const hasPreview = !!schema.description || !!getQualifierMessage(schema);
   return (
     <SchemaItem collapsible={true}>
-      <Details
+      <PreviewDetails
         key={`level-${level}`}
         className="openapi-markdown__details"
         open={defaultOpen}
@@ -683,14 +666,19 @@ const SchemaNodeDetails: React.FC<SchemaEdgeProps> = ({
             schemaName={schemaName}
             schema={schema}
             required={required}
-          >
-            {schema.description && (
-              <MarkdownWrapper text={schema.description} />
-            )}
-            {getQualifierMessage(schema) && (
-              <MarkdownWrapper text={getQualifierMessage(schema)} />
-            )}
-          </Summary>
+          />
+        }
+        preview={
+          hasPreview && (
+            <>
+              {schema.description && (
+                <MarkdownWrapper text={schema.description} />
+              )}
+              {getQualifierMessage(schema) && (
+                <MarkdownWrapper text={getQualifierMessage(schema)} />
+              )}
+            </>
+          )
         }
       >
         <div style={{ marginLeft: "1rem" }}>
@@ -702,7 +690,7 @@ const SchemaNodeDetails: React.FC<SchemaEdgeProps> = ({
             />
           </SchemaDepthProvider>
         </div>
-      </Details>
+      </PreviewDetails>
     </SchemaItem>
   );
 };

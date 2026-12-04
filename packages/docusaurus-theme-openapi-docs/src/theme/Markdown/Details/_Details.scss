@@ -143,3 +143,31 @@ details summary::-webkit-details-marker {
     font-weight: var(--ifm-font-weight-semibold);
   }
 }
+
+/* Schema property disclosure (Schema/PreviewDetails). It does not go through
+   Docusaurus' Details, so it carries the base styles that Details gets from
+   its CSS module. */
+.openapi-schema__preview-details > summary {
+  position: relative;
+  cursor: pointer;
+  list-style: none;
+  padding-left: 1rem;
+}
+
+.openapi-schema__preview-details > summary::before {
+  position: absolute;
+  top: 0.45rem;
+  left: 0;
+}
+
+.openapi-schema__preview-details-preview {
+  margin-left: 1rem;
+}
+
+.openapi-schema__preview-details-content {
+  margin-top: 1rem;
+}
+
+.openapi-schema__preview-details-content p:last-child {
+  margin-bottom: 0;
+}

@@ -53,6 +53,8 @@ const samplerModule =
   "docusaurus-plugin-openapi-docs/lib/openapi/createSchemaExample";
 const samplerSource =
   "packages/docusaurus-plugin-openapi-docs/src/openapi/createSchemaExample.ts";
+const previewDetailsTest =
+  "<rootDir>/packages/docusaurus-theme-openapi-docs/src/theme/Schema/PreviewDetails.test.tsx";
 const markdownTests = [
   "<rootDir>/packages/docusaurus-plugin-openapi-docs/src/markdown/utils.test.ts",
 ];
@@ -93,6 +95,7 @@ module.exports = {
         ...markdownTests.map((test) => test.replace(/\./g, "\\.") + "$"),
         bodyContentTypesTest.replace(/\./g, "\\.") + "$",
         requestBodyTest.replace(/\./g, "\\.") + "$",
+        previewDetailsTest.replace(/\./g, "\\.") + "$",
       ],
     },
     {
@@ -106,6 +109,12 @@ module.exports = {
       displayName: "request-body",
       testEnvironment: "jsdom",
       testMatch: [requestBodyTest],
+    },
+    {
+      ...config,
+      displayName: "preview-details",
+      testEnvironment: "jsdom",
+      testMatch: [previewDetailsTest],
     },
     {
       ...bodyConfig,
