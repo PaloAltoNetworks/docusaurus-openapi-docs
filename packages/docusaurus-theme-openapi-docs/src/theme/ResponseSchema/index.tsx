@@ -7,7 +7,6 @@
 
 import React from "react";
 
-import BrowserOnly from "@docusaurus/BrowserOnly";
 import { translate } from "@docusaurus/Translate";
 import useApiLayout from "@theme/ApiExplorer/useApiLayout";
 import BodySchema from "@theme/BodySchema";
@@ -22,7 +21,6 @@ import {
 import SchemaNode from "@theme/Schema";
 import SchemaExpansionControl from "@theme/SchemaExpansion";
 import SchemaTabs from "@theme/SchemaTabs";
-import SkeletonLoader from "@theme/SkeletonLoader";
 import TabItem from "@theme/TabItem";
 import type { MediaTypeObject } from "docusaurus-plugin-openapi-docs/src/openapi/types";
 
@@ -146,16 +144,10 @@ const ResponseSchemaComponent: React.FC<Props> = ({
 
 const ResponseSchema: React.FC<Props> = (props) => {
   const layout = useApiLayout();
-  return (
-    <BrowserOnly fallback={<SkeletonLoader size="md" />}>
-      {() => {
-        if (layout === "modern") {
-          return <BodySchema {...props} schemaType="response" />;
-        }
-        return <ResponseSchemaComponent {...props} />;
-      }}
-    </BrowserOnly>
-  );
+  if (layout === "modern") {
+    return <BodySchema {...props} schemaType="response" />;
+  }
+  return <ResponseSchemaComponent {...props} />;
 };
 
 export default ResponseSchema;
