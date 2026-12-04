@@ -133,12 +133,17 @@ export function foldSiblingsIntoBranches(schema: any): any {
 const discriminatorCache = new WeakMap<object, any | null>();
 const findPropertyCache = new WeakMap<object, Map<string, any>>();
 
+const BRANCH_KEYS = ["oneOf", "anyOf", "allOf"] as const;
+
 /**
  * Cached recursive discriminator lookup. Returns O(1) on repeated calls
  * with the same object reference (common after normalizeSchema).
+ *
+ * Only `allOf` branches are searched: every member of an `allOf` applies to
+ * the value, so its discriminator applies to the whole schema. A discriminator
+ * on a `oneOf`/`anyOf` member applies to that member only, and the member
+ * renders it when it is visited as its own schema.
  */
-const BRANCH_KEYS = ["oneOf", "anyOf", "allOf"] as const;
-
 export function getDiscriminator(schema: any): any | undefined {
   if (!schema || typeof schema !== "object") return undefined;
   if (discriminatorCache.has(schema)) {
@@ -148,14 +153,9 @@ export function getDiscriminator(schema: any): any | undefined {
   discriminatorCache.set(schema, null);
 
   let result: any | undefined = schema.discriminator;
-  if (!result) {
-    for (const key of BRANCH_KEYS) {
-      const branches = schema[key];
-      if (!Array.isArray(branches)) continue;
-      for (const branch of branches) {
-        result = getDiscriminator(branch);
-        if (result) break;
-      }
+  if (!result && Array.isArray(schema.allOf)) {
+    for (const branch of schema.allOf) {
+      result = getDiscriminator(branch);
       if (result) break;
     }
   }

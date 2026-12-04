@@ -1112,9 +1112,10 @@ const SchemaNode: React.FC<SchemaProps> = ({
     return null;
   }
 
-  // Resolve discriminator recursively so nested oneOf/anyOf/allOf compositions
-  // can still render discriminator tabs. Cached via getDiscriminator so per-
-  // render cost is O(1) amortized (see #1525).
+  // Resolve a discriminator inherited through (nested) allOf branches so those
+  // compositions can still render discriminator tabs. oneOf/anyOf members keep
+  // their own discriminator and render it in their tab (see #1762). Cached via
+  // getDiscriminator so per-render cost is O(1) amortized (see #1525).
   let workingSchema = schema;
   const resolvedDiscriminator =
     schema.discriminator ?? getDiscriminator(schema);
