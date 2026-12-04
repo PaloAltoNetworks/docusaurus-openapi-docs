@@ -9,6 +9,8 @@ api: eJztV99v3DYS/lcGzEtsaKXELVBgn+pzcoXRtA7sBL1g12i55EgiluLoSGplnbH/+2Eo7S/bafr
 sidebar_class_name: "get api-method"
 info_path: docs/petstore/swagger-petstore-yaml
 custom_edit_url: null
+markdown_export: true
+download_url: "https://raw.githubusercontent.com/PaloAltoNetworks/docusaurus-template-openapi-docs/main/examples/petstore.yaml"
 ---
 
 import MethodEndpoint from "@theme/ApiExplorer/MethodEndpoint";
@@ -32,7 +34,7 @@ import Translate from "@docusaurus/Translate";
   context={"endpoint"}
 ></MethodEndpoint>
 
-<ParamsDetails parameters={undefined}></ParamsDetails>
+<ParamsDetails></ParamsDetails>
 
 <RequestSchema {...require("./logout-user.RequestSchema.json")}></RequestSchema>
 
