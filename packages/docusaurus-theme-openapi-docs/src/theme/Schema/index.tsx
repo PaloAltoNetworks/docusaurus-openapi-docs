@@ -61,6 +61,7 @@ interface SummaryProps {
     nullable?: boolean;
   };
   required?: boolean | string[];
+  anchorId?: string;
 }
 
 const Summary: React.FC<SummaryProps> = ({
@@ -68,13 +69,13 @@ const Summary: React.FC<SummaryProps> = ({
   schemaName,
   schema,
   required,
+  anchorId,
 }) => {
   const { deprecated, nullable } = schema;
 
   const isRequired = Array.isArray(required)
     ? required.includes(name)
     : required === true;
-  const anchorId = useFieldAnchor(name);
 
   return (
     <summary>
@@ -652,8 +653,9 @@ const SchemaNodeDetails: React.FC<SchemaEdgeProps> = ({
   const depth = useSchemaDepth();
   const { level } = useSchemaExpansion();
   const defaultOpen = depth < level;
+  const anchorId = useFieldAnchor(name);
   return (
-    <SchemaItem collapsible={true} name={name}>
+    <SchemaItem collapsible={true} anchorId={anchorId}>
       <Details
         key={`level-${level}`}
         className="openapi-markdown__details"
@@ -664,6 +666,7 @@ const SchemaNodeDetails: React.FC<SchemaEdgeProps> = ({
             schemaName={schemaName}
             schema={schema}
             required={required}
+            anchorId={anchorId}
           />
         }
       >

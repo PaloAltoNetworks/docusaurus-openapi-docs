@@ -59,9 +59,13 @@ jest.mock(
   }),
   { virtual: true }
 );
-jest.mock("@docusaurus/router", () => ({ useHistory: () => ({}) }), {
-  virtual: true,
-});
+jest.mock(
+  "@docusaurus/router",
+  () => ({ useHistory: () => ({}), useLocation: () => ({ hash: "" }) }),
+  {
+    virtual: true,
+  }
+);
 jest.mock(
   "@docusaurus/useDocusaurusContext",
   () => () => ({ siteConfig: { themeConfig: { api: mockApiConfig } } }),
@@ -350,6 +354,34 @@ describe.each(["classic", "modern"] as const)(
           layout
         )
       ).not.toContain('id="request-string"');
+    });
+
+    it("keeps % out of ids and anchors names with *", () => {
+      const view = serverMarkup(
+        React.createElement(RequestSchema, {
+          title: "Body",
+          body: {
+            content: {
+              "application/json": {
+                schema: {
+                  type: "object",
+                  properties: {
+                    "discount%": { type: "number" },
+                    "fields*": {
+                      type: "object",
+                      properties: { name: { type: "string" } },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        }),
+        layout
+      );
+      expect(view).toContain('id="request-discount_"');
+      expect(view).toContain('id="request-fields*"');
+      expect(view).toContain('id="request-fields*.name"');
     });
 
     it("gives callback fields no id", () => {

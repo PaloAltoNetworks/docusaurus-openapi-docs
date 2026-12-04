@@ -26,6 +26,7 @@ export interface Props {
   // TODO should probably be typed
   schema?: any;
   discriminator?: boolean;
+  anchorId?: string;
 }
 
 const transformEnumDescriptions = (
@@ -71,7 +72,8 @@ export default function SchemaItem(props: Props) {
     schemaName,
     schema,
   } = props;
-  const anchorId = useFieldAnchor(name);
+  const ownAnchorId = useFieldAnchor(collapsible ? undefined : name);
+  const anchorId = props.anchorId ?? ownAnchorId;
   let deprecated;
   let schemaDescription;
   let defaultValue: string | undefined;

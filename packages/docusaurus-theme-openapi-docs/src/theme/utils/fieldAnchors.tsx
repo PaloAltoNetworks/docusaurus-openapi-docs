@@ -7,6 +7,7 @@
 
 import React, { createContext, useContext, useEffect } from "react";
 
+import { useLocation } from "@docusaurus/router";
 import { translate } from "@docusaurus/Translate";
 import useBrokenLinks from "@docusaurus/useBrokenLinks";
 
@@ -21,11 +22,13 @@ const FieldAnchorContext = createContext<AnchorBase | undefined>(undefined);
 
 const FIELD_ANCHOR = /^(param|request|response)-/;
 
+const PLACEHOLDER_NAME = "property name*";
+
 function anchorId(parent: AnchorBase, name: string | undefined) {
-  if (!name || name.includes("*") || !name.trim()) {
+  if (!name || name === PLACEHOLDER_NAME || !name.trim()) {
     return undefined;
   }
-  const segment = name.trim().replace(/\s+/g, "_");
+  const segment = name.trim().replace(/[\s%]+/g, "_");
   return `${parent.base}${parent.nested ? "." : "-"}${segment}`;
 }
 
@@ -147,46 +150,55 @@ function reveal(target: HTMLElement): void {
   }
 }
 
+function hashTarget(hash: string): string | undefined {
+  const raw = hash.slice(1);
+  if (!FIELD_ANCHOR.test(raw)) {
+    return undefined;
+  }
+  try {
+    return decodeURIComponent(raw);
+  } catch {
+    return raw;
+  }
+}
+
 /**
- * When the URL hash points to a parameter or schema field, opens the closed
- * sections and hidden tabs around it and scrolls to it.
+ * When the URL hash points to a parameter or schema field that is in a
+ * collapsed section or a hidden tab, opens them and scrolls to the field.
+ * A field that is already visible is left to the browser and the router.
  */
 export function useRevealFieldAnchor(): void {
+  const { hash } = useLocation();
   useEffect(() => {
+    const id = hashTarget(hash);
+    if (!id) {
+      return undefined;
+    }
     let timer: ReturnType<typeof setTimeout> | undefined;
-    const revealHash = () => {
-      const id = decodeURIComponent(window.location.hash.slice(1));
-      if (!FIELD_ANCHOR.test(id)) {
+    let attempts = 0;
+    let revealed = false;
+    const attempt = () => {
+      attempts += 1;
+      const target = document.getElementById(id);
+      if (target && target.getClientRects().length > 0) {
+        if (revealed || attempts > 1) {
+          target.scrollIntoView({ block: "start" });
+          timer = setTimeout(
+            () => target.scrollIntoView({ block: "start" }),
+            400
+          );
+        }
         return;
       }
-      let attempts = 0;
-      const attempt = () => {
-        attempts += 1;
-        const target = document.getElementById(id);
-        if (target && target.getClientRects().length > 0) {
-          target.scrollIntoView({ block: "start" });
-          if (attempts > 1) {
-            timer = setTimeout(
-              () => target.scrollIntoView({ block: "start" }),
-              400
-            );
-          }
-          return;
-        }
-        if (target) {
-          reveal(target);
-        }
-        if (attempts < 20) {
-          timer = setTimeout(attempt, target ? 200 : 50);
-        }
-      };
-      attempt();
+      if (target) {
+        reveal(target);
+        revealed = true;
+      }
+      if (attempts < 100) {
+        timer = setTimeout(attempt, target ? 200 : 50);
+      }
     };
-    revealHash();
-    window.addEventListener("hashchange", revealHash);
-    return () => {
-      clearTimeout(timer);
-      window.removeEventListener("hashchange", revealHash);
-    };
-  }, []);
+    attempt();
+    return () => clearTimeout(timer);
+  }, [hash]);
 }
