@@ -15,7 +15,7 @@ interface Props {
   parameters: any[];
 }
 
-const ParamsDetailsComponent: React.FC<Props> = ({ parameters }) => {
+const ParamsDetails: React.FC<Props> = ({ parameters }) => {
   const types = ["path", "query", "header", "cookie"];
 
   return (
@@ -71,10 +71,6 @@ const ParamsDetailsComponent: React.FC<Props> = ({ parameters }) => {
       })}
     </>
   );
-};
-
-const ParamsDetails: React.FC<Props> = (props) => {
-  return <ParamsDetailsComponent {...props} />;
 };
 
 export default ParamsDetails;

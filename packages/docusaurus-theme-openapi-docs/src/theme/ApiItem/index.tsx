@@ -106,24 +106,29 @@ export default function ApiItem(props: Props): JSX.Element {
   let store2: any = {};
   const persistenceMiddleware = createPersistenceMiddleware(options);
 
-  // Init store for SSR
+  // Create list of only 2XX response content types to create request samples from
+  let acceptArray: any = [];
+  for (const [code, content] of Object.entries(api?.responses ?? [])) {
+    if (statusRegex.test(code)) {
+      acceptArray.push(Object.keys(content.content ?? {}));
+    }
+  }
+  acceptArray = acceptArray.flat();
+
+  const content = api?.requestBody?.content ?? {};
+  const contentTypeArray = Object.keys(content);
+  const accept = { value: acceptArray[0], options: acceptArray };
+  const contentType = { value: contentTypeArray[0], options: contentTypeArray };
+
+  // Init store for SSR, with the media types the browser store starts with
   if (!isBrowser) {
-    store2 = createStoreWithoutState({}, [persistenceMiddleware]);
+    store2 = createStoreWithoutState({ accept, contentType }, [
+      persistenceMiddleware,
+    ]);
   }
 
   // Init store for CSR to hydrate components
   if (isBrowser) {
-    // Create list of only 2XX response content types to create request samples from
-    let acceptArray: any = [];
-    for (const [code, content] of Object.entries(api?.responses ?? [])) {
-      if (statusRegex.test(code)) {
-        acceptArray.push(Object.keys(content.content ?? {}));
-      }
-    }
-    acceptArray = acceptArray.flat();
-
-    const content = api?.requestBody?.content ?? {};
-    const contentTypeArray = Object.keys(content);
     const servers = api?.servers ?? [];
     const params = {
       path: [] as ParameterObject[],
@@ -173,14 +178,8 @@ export default function ApiItem(props: Props): JSX.Element {
 
     store2 = createStoreWithState(
       {
-        accept: {
-          value: acceptArray[0],
-          options: acceptArray,
-        },
-        contentType: {
-          value: contentTypeArray[0],
-          options: contentTypeArray,
-        },
+        accept,
+        contentType,
         server: {
           value: serverObject?.url ? serverObject : undefined,
           options: servers,

@@ -241,6 +241,10 @@ function TabsComponent(props: Props & TabProps): React.JSX.Element {
 }
 export default function MimeTabs(props: Props & TabProps) {
   const isBrowser = useIsBrowser();
+  const children = sanitizeTabsChildren(props.children);
+  if (React.Children.count(children) === 0) {
+    return null;
+  }
   return (
     <TabsComponent
       // Remount tabs after hydration
@@ -248,7 +252,7 @@ export default function MimeTabs(props: Props & TabProps) {
       key={String(isBrowser)}
       {...props}
     >
-      {sanitizeTabsChildren(props.children)}
+      {children}
     </TabsComponent>
   );
 }

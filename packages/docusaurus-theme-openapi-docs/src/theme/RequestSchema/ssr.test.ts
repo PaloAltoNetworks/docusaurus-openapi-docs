@@ -1,0 +1,176 @@
+/* ============================================================================
+ * Copyright (c) Palo Alto Networks
+ *
+ * This source code is licensed under the MIT license found in the
+ * LICENSE file in the root directory of this source tree.
+ * ========================================================================== */
+
+/* eslint-disable import/no-extraneous-dependencies -- Declared by this theme workspace. */
+
+import React from "react";
+
+import { ApiLayoutContext } from "@theme/ApiExplorer/useApiLayout";
+import { createStoreWithoutState } from "@theme/ApiItem/store";
+import ParamsDetails from "@theme/ParamsDetails";
+import ResponseSchema from "@theme/ResponseSchema";
+import { Provider } from "react-redux";
+
+import RequestSchema from ".";
+
+const {
+  renderToString,
+}: {
+  renderToString: (children: React.ReactNode) => string;
+} = require("react-dom/server");
+
+jest.mock(
+  "@docusaurus/Translate",
+  () => ({
+    __esModule: true,
+    default: ({ children }: { children?: React.ReactNode }) => children,
+    translate: ({ message }: { message: string }) => message,
+  }),
+  { virtual: true }
+);
+jest.mock("@docusaurus/useIsBrowser", () => () => false, { virtual: true });
+jest.mock(
+  "@docusaurus/useIsomorphicLayoutEffect",
+  () => jest.requireActual("react").useEffect,
+  { virtual: true }
+);
+jest.mock(
+  "@docusaurus/theme-common",
+  () => ({
+    ReactContextError: Error,
+    duplicates: <T>(values: T[], same: (a: T, b: T) => boolean) =>
+      values.filter((v, i) => values.findIndex((o) => same(v, o)) !== i),
+    useEvent: <T>(fn: T) => fn,
+    useStorageSlot: () => [null, { set: () => {}, del: () => {} }],
+  }),
+  { virtual: true }
+);
+jest.mock("@docusaurus/router", () => ({ useHistory: () => ({}) }), {
+  virtual: true,
+});
+jest.mock(
+  "@docusaurus/useDocusaurusContext",
+  () => () => ({ siteConfig: { themeConfig: {} } }),
+  { virtual: true }
+);
+jest.mock("@theme/ApiExplorer/useApiLayout", () => {
+  const { createContext, useContext } = jest.requireActual("react");
+  const ApiLayoutContext = createContext("classic");
+  return {
+    __esModule: true,
+    ApiLayoutContext,
+    default: function useApiLayout() {
+      return useContext(ApiLayoutContext);
+    },
+  };
+});
+jest.mock("@theme/Markdown", () => ({
+  __esModule: true,
+  default: ({ children }: { children?: React.ReactNode }) =>
+    React.createElement("div", null, children),
+}));
+
+const pet = {
+  type: "object" as const,
+  required: ["name"],
+  properties: {
+    name: { type: "string" as const, description: "Pet name" },
+    photoUrls: { type: "array" as const, items: { type: "string" as const } },
+  },
+};
+
+function serverMarkup(
+  element: React.ReactElement,
+  layout: "classic" | "modern"
+): string {
+  const store = createStoreWithoutState(
+    {
+      accept: { value: "application/json", options: ["application/json"] },
+      contentType: {
+        value: "application/json",
+        options: ["application/json", "application/xml"],
+      },
+    },
+    []
+  );
+  return renderToString(
+    React.createElement(Provider, {
+      store,
+      children: React.createElement(
+        ApiLayoutContext.Provider,
+        { value: layout },
+        element
+      ),
+    })
+  );
+}
+
+describe.each(["classic", "modern"] as const)(
+  "server rendering (%s layout)",
+  (layout) => {
+    it("renders parameters into the HTML", () => {
+      expect(
+        serverMarkup(
+          React.createElement(ParamsDetails, {
+            parameters: [
+              {
+                name: "petId",
+                in: "path",
+                required: true,
+                schema: { type: "integer" },
+              },
+            ],
+          }),
+          layout
+        )
+      ).toContain("petId");
+    });
+
+    it("renders request body fields into the HTML", () => {
+      expect(
+        serverMarkup(
+          React.createElement(RequestSchema, {
+            title: "Body",
+            body: {
+              content: {
+                "application/json": { schema: pet },
+                "application/xml": { schema: pet },
+              },
+            },
+          }),
+          layout
+        )
+      ).toContain("photoUrls");
+    });
+
+    it("renders response fields into the HTML", () => {
+      expect(
+        serverMarkup(
+          React.createElement(ResponseSchema, {
+            title: "Schema",
+            body: { content: { "application/json": { schema: pet } } },
+          }),
+          layout
+        )
+      ).toContain("photoUrls");
+    });
+
+    it("does not throw when no media type has a schema", () => {
+      expect(() =>
+        serverMarkup(
+          React.createElement(RequestSchema, {
+            title: "Body",
+            body: {
+              content: { "application/octet-stream": {}, "image/png": {} },
+            },
+          }),
+          layout
+        )
+      ).not.toThrow();
+    });
+  }
+);

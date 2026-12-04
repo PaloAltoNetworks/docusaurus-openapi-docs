@@ -47,6 +47,8 @@ const requestTest =
   "<rootDir>/packages/docusaurus-theme-openapi-docs/src/theme/ApiExplorer/Request/makeRequest.test.ts";
 const bodyContentTypesTest =
   "<rootDir>/packages/docusaurus-theme-openapi-docs/src/theme/ApiExplorer/Body/index.test.ts";
+const ssrTest =
+  "<rootDir>/packages/docusaurus-theme-openapi-docs/src/theme/RequestSchema/ssr.test.ts";
 const requestBodyTest =
   "<rootDir>/packages/docusaurus-theme-openapi-docs/src/theme/ApiExplorer/buildPostmanRequest.consumer.test.ts";
 const samplerModule =
@@ -93,7 +95,21 @@ module.exports = {
         ...markdownTests.map((test) => test.replace(/\./g, "\\.") + "$"),
         bodyContentTypesTest.replace(/\./g, "\\.") + "$",
         requestBodyTest.replace(/\./g, "\\.") + "$",
+        ssrTest.replace(/\./g, "\\.") + "$",
       ],
+    },
+    {
+      ...config,
+      displayName: "ssr",
+      testMatch: [ssrTest],
+      // Renders real components, which the package tsc already type-checks.
+      globals: {
+        "ts-jest": { ...config.globals["ts-jest"], isolatedModules: true },
+      },
+      moduleNameMapper: {
+        ...config.moduleNameMapper,
+        "\\.module\\.css$": "<rootDir>/__mocks__/styleMock.js",
+      },
     },
     {
       ...config,
