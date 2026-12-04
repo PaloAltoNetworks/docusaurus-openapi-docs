@@ -24,7 +24,8 @@ paths:
       summary: Get an order (12 status codes)
       description: |
         Twelve status codes with a short content type (`application/json`).
-        The status codes scroll; the content type stays complete.
+        The status codes scroll; the content type stays complete. The 429
+        response has a long, multi-line description.
       operationId: getOrderManyCodes
       parameters:
         - name: orderId
@@ -208,7 +209,11 @@ components:
           schema:
             $ref: "#/components/schemas/Error"
     TooManyRequests:
-      description: Too Many Requests - Retry after the time in Retry-After.
+      description: >-
+        Too many requests. The tenant request rate limit was exceeded at the
+        API gateway. The gateway, not the order service, adds this response,
+        including its body and headers. Pace requests with the RateLimit-*
+        headers and retry after the current window.
       content:
         application/json:
           schema:
