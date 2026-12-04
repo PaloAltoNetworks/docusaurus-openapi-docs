@@ -24,7 +24,7 @@ import DocItemMetadata from "@theme/DocItem/Metadata";
 import MarkdownExport from "@theme/MarkdownExport";
 import { SchemaExpansionProvider } from "@theme/SchemaExpansion";
 import SkeletonLoader from "@theme/SkeletonLoader";
-import { useRevealFieldAnchor } from "@theme/utils/fieldAnchors";
+import { FieldAnchorRevealer } from "@theme/utils/fieldAnchors";
 import clsx from "clsx";
 import type {
   ParameterObject,
@@ -70,7 +70,6 @@ function base64ToUint8Array(base64: string) {
 
 // @ts-ignore
 export default function ApiItem(props: Props): JSX.Element {
-  useRevealFieldAnchor();
   const docHtmlClassName = `docs-doc-id-${props.content.metadata.id}`;
   const MDXComponent = props.content;
   const { frontMatter } = MDXComponent;
@@ -215,6 +214,7 @@ export default function ApiItem(props: Props): JSX.Element {
       <DocProvider content={props.content}>
         <HtmlClassNameProvider className={docHtmlClassName}>
           <DocItemMetadata />
+          <FieldAnchorRevealer />
           <DocItemLayout>
             <Provider store={store2}>
               <SchemaExpansionProvider>

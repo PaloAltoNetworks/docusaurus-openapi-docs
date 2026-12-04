@@ -165,7 +165,10 @@
   scroll-margin-top: calc(var(--ifm-navbar-height) + 0.5rem);
 }
 
-:is(.openapi-schema__list-item, .openapi-params__list-item):target {
+:is(.openapi-schema__list-item, .openapi-params__list-item):target:not(
+    :has(> details)
+  ),
+.openapi-schema__list-item:target > details > summary {
   border-radius: var(--ifm-global-radius);
   background-color: color-mix(
     in srgb,

@@ -10,6 +10,7 @@ import React, { createContext, useContext, useEffect } from "react";
 import { useLocation } from "@docusaurus/router";
 import { translate } from "@docusaurus/Translate";
 import useBrokenLinks from "@docusaurus/useBrokenLinks";
+import useIsBrowser from "@docusaurus/useIsBrowser";
 
 import { InCallbackContext } from "./tabsUtils";
 
@@ -23,6 +24,8 @@ const FieldAnchorContext = createContext<AnchorBase | undefined>(undefined);
 const FIELD_ANCHOR = /^(param|request|response)-/;
 
 const PLACEHOLDER_NAME = "property name*";
+
+const FIELD_ROW = ".openapi-schema__list-item, .openapi-params__list-item";
 
 function anchorId(parent: AnchorBase, name: string | undefined) {
   if (!name || name === PLACEHOLDER_NAME || !name.trim()) {
@@ -167,21 +170,22 @@ function hashTarget(hash: string): string | undefined {
  * collapsed section or a hidden tab, opens them and scrolls to the field.
  * A field that is already visible is left to the browser and the router.
  */
-export function useRevealFieldAnchor(): void {
+function useRevealFieldAnchor(): void {
   const { hash } = useLocation();
+  const hydrated = useIsBrowser();
   useEffect(() => {
-    const id = hashTarget(hash);
+    const id = hydrated ? hashTarget(hash) : undefined;
     if (!id) {
       return undefined;
     }
     let timer: ReturnType<typeof setTimeout> | undefined;
     let attempts = 0;
-    let revealed = false;
+    let reveals = 0;
     const attempt = () => {
       attempts += 1;
       const target = document.getElementById(id);
       if (target && target.getClientRects().length > 0) {
-        if (revealed || attempts > 1) {
+        if (reveals > 0 || attempts > 1) {
           target.scrollIntoView({ block: "start" });
           timer = setTimeout(
             () => target.scrollIntoView({ block: "start" }),
@@ -190,9 +194,15 @@ export function useRevealFieldAnchor(): void {
         }
         return;
       }
+      if (target && !target.matches(FIELD_ROW)) {
+        return;
+      }
       if (target) {
+        if (reveals >= 3) {
+          return;
+        }
         reveal(target);
-        revealed = true;
+        reveals += 1;
       }
       if (attempts < 100) {
         timer = setTimeout(attempt, target ? 200 : 50);
@@ -200,5 +210,10 @@ export function useRevealFieldAnchor(): void {
     };
     attempt();
     return () => clearTimeout(timer);
-  }, [hash]);
+  }, [hash, hydrated]);
+}
+
+export function FieldAnchorRevealer(): null {
+  useRevealFieldAnchor();
+  return null;
 }
