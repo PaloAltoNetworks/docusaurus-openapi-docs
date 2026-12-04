@@ -10,6 +10,7 @@ import React from "react";
 import { translate } from "@docusaurus/Translate";
 import Details from "@theme/Details";
 import ParamsItem from "@theme/ParamsItem";
+import { FieldAnchorScope } from "@theme/utils/fieldAnchors";
 import SchemaRendering from "@theme/utils/SchemaRendering";
 
 interface Props {
@@ -51,22 +52,24 @@ const ParamsDetailsComponent: React.FC<Props> = ({ parameters }) => {
             open={true}
             summary={summaryElement}
           >
-            <ul>
-              {params.map((param: any, index: number) => (
-                <ParamsItem
-                  key={index}
-                  className="paramsItem"
-                  param={{
-                    ...param,
-                    enumDescriptions: Object.entries(
-                      param?.schema?.["x-enumDescriptions"] ??
-                        param?.schema?.items?.["x-enumDescriptions"] ??
-                        {}
-                    ),
-                  }}
-                />
-              ))}
-            </ul>
+            <FieldAnchorScope prefix={`param-${type}`}>
+              <ul>
+                {params.map((param: any, index: number) => (
+                  <ParamsItem
+                    key={index}
+                    className="paramsItem"
+                    param={{
+                      ...param,
+                      enumDescriptions: Object.entries(
+                        param?.schema?.["x-enumDescriptions"] ??
+                          param?.schema?.items?.["x-enumDescriptions"] ??
+                          {}
+                      ),
+                    }}
+                  />
+                ))}
+              </ul>
+            </FieldAnchorScope>
           </Details>
         );
       })}

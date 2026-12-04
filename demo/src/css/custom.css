@@ -456,7 +456,7 @@ div[class^="announcementBar_"] {
  * Color driven by --theme-primary-rgb (defined in the theme file).
  * ============================================================ */
 
-[id]:target {
+[id]:target:not(.openapi-schema__list-item, .openapi-params__list-item) {
   animation: highlight-flash 2s ease-out;
   background-color: rgba(var(--theme-primary-rgb, 0, 76, 157), 0.08);
   border-radius: 4px;
@@ -479,8 +479,10 @@ div[class^="announcementBar_"] {
   }
 }
 
-.openapi-markdown__details [id]:target,
-.openapi-schema__list-item [id]:target {
+.openapi-markdown__details
+  [id]:target:not(.openapi-schema__list-item, .openapi-params__list-item),
+.openapi-schema__list-item
+  [id]:target:not(.openapi-schema__list-item, .openapi-params__list-item) {
   animation: highlight-flash 2s ease-out;
   background-color: rgba(var(--theme-primary-rgb, 0, 76, 157), 0.08) !important;
 }

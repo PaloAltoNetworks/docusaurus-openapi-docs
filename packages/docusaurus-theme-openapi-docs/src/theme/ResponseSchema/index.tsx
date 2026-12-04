@@ -22,6 +22,7 @@ import SchemaNode from "@theme/Schema";
 import SchemaExpansionControl from "@theme/SchemaExpansion";
 import SchemaTabs from "@theme/SchemaTabs";
 import TabItem from "@theme/TabItem";
+import { FieldAnchorScope } from "@theme/utils/fieldAnchors";
 import SchemaRendering from "@theme/utils/SchemaRendering";
 import type { MediaTypeObject } from "docusaurus-plugin-openapi-docs/src/openapi/types";
 
@@ -56,7 +57,7 @@ const ResponseSchemaComponent: React.FC<Props> = ({
   if (mimeTypes && mimeTypes.length) {
     return (
       <MimeTabs className="openapi-tabs__mime" schemaType="response">
-        {mimeTypes.map((mimeType: any) => {
+        {mimeTypes.map((mimeType: any, mimeIndex: number) => {
           const mediaTypeObject = body.content?.[mimeType];
           const responseExamples = mediaTypeObject?.examples;
           const responseExample = mediaTypeObject?.example;
@@ -83,57 +84,59 @@ const ResponseSchemaComponent: React.FC<Props> = ({
           return (
             // @ts-ignore
             <TabItem key={mimeType} label={mimeType} value={mimeType}>
-              <SchemaTabs className="openapi-tabs__schema" lazy>
-                {/* @ts-ignore */}
-                <TabItem key={title} label={title} value={title}>
-                  <Details
-                    className="openapi-markdown__details response"
-                    data-collapsed={false}
-                    open={true}
-                    style={style}
-                    summary={
-                      <summary className="openapi-markdown__details-summary--with-control">
-                        <strong className="openapi-markdown__details-summary-response">
-                          {title}
-                          {body.required === true && (
-                            <span className="openapi-schema__required">
-                              {translate({
-                                id: "theme.openapi.schemaItem.required",
-                                message: "required",
-                              })}
-                            </span>
-                          )}
-                        </strong>
-                        <SchemaExpansionControl />
-                      </summary>
-                    }
-                  >
-                    <div style={{ textAlign: "left", marginLeft: "1rem" }}>
-                      {body.description && (
-                        <div
-                          style={{ marginTop: "1rem", marginBottom: "1rem" }}
-                        >
-                          <Markdown>{body.description}</Markdown>
-                        </div>
-                      )}
-                    </div>
-                    <ul style={{ marginLeft: "1rem" }}>
-                      <SchemaNode schema={firstBody} schemaType="response" />
-                    </ul>
-                  </Details>
-                </TabItem>
-                {firstBody &&
-                  ExampleFromSchema({
-                    schema: firstBody,
-                    mimeType: mimeType,
-                  })}
+              <FieldAnchorScope name={mimeIndex > 0 ? mimeType : undefined}>
+                <SchemaTabs className="openapi-tabs__schema" lazy>
+                  {/* @ts-ignore */}
+                  <TabItem key={title} label={title} value={title}>
+                    <Details
+                      className="openapi-markdown__details response"
+                      data-collapsed={false}
+                      open={true}
+                      style={style}
+                      summary={
+                        <summary className="openapi-markdown__details-summary--with-control">
+                          <strong className="openapi-markdown__details-summary-response">
+                            {title}
+                            {body.required === true && (
+                              <span className="openapi-schema__required">
+                                {translate({
+                                  id: "theme.openapi.schemaItem.required",
+                                  message: "required",
+                                })}
+                              </span>
+                            )}
+                          </strong>
+                          <SchemaExpansionControl />
+                        </summary>
+                      }
+                    >
+                      <div style={{ textAlign: "left", marginLeft: "1rem" }}>
+                        {body.description && (
+                          <div
+                            style={{ marginTop: "1rem", marginBottom: "1rem" }}
+                          >
+                            <Markdown>{body.description}</Markdown>
+                          </div>
+                        )}
+                      </div>
+                      <ul style={{ marginLeft: "1rem" }}>
+                        <SchemaNode schema={firstBody} schemaType="response" />
+                      </ul>
+                    </Details>
+                  </TabItem>
+                  {firstBody &&
+                    ExampleFromSchema({
+                      schema: firstBody,
+                      mimeType: mimeType,
+                    })}
 
-                {responseExamples &&
-                  ResponseExamples({ responseExamples, mimeType })}
+                  {responseExamples &&
+                    ResponseExamples({ responseExamples, mimeType })}
 
-                {responseExample &&
-                  ResponseExample({ responseExample, mimeType })}
-              </SchemaTabs>
+                  {responseExample &&
+                    ResponseExample({ responseExample, mimeType })}
+                </SchemaTabs>
+              </FieldAnchorScope>
             </TabItem>
           );
         })}

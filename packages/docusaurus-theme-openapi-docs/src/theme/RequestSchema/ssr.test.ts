@@ -13,6 +13,8 @@ import { ApiLayoutContext } from "@theme/ApiExplorer/useApiLayout";
 import { createStoreWithoutState } from "@theme/ApiItem/store";
 import ParamsDetails from "@theme/ParamsDetails";
 import ResponseSchema from "@theme/ResponseSchema";
+import StatusCodes from "@theme/StatusCodes";
+import { InCallbackContext } from "@theme/utils/tabsUtils";
 import { Provider } from "react-redux";
 
 import RequestSchema from ".";
@@ -24,6 +26,7 @@ const {
 } = require("react-dom/server");
 
 const mockApiConfig: { clientOnlySchemas?: boolean } = {};
+const mockCollectAnchor = jest.fn();
 
 jest.mock(
   "@docusaurus/Translate",
@@ -35,6 +38,11 @@ jest.mock(
   { virtual: true }
 );
 jest.mock("@docusaurus/useIsBrowser", () => () => false, { virtual: true });
+jest.mock(
+  "@docusaurus/useBrokenLinks",
+  () => () => ({ collectAnchor: mockCollectAnchor, collectLink: () => {} }),
+  { virtual: true }
+);
 jest.mock(
   "@docusaurus/useIsomorphicLayoutEffect",
   () => jest.requireActual("react").useEffect,
@@ -51,9 +59,13 @@ jest.mock(
   }),
   { virtual: true }
 );
-jest.mock("@docusaurus/router", () => ({ useHistory: () => ({}) }), {
-  virtual: true,
-});
+jest.mock(
+  "@docusaurus/router",
+  () => ({ useHistory: () => ({}), useLocation: () => ({ hash: "" }) }),
+  {
+    virtual: true,
+  }
+);
 jest.mock(
   "@docusaurus/useDocusaurusContext",
   () => () => ({ siteConfig: { themeConfig: { api: mockApiConfig } } }),
@@ -88,6 +100,10 @@ const pet = {
   required: ["name"],
   properties: {
     name: { type: "string" as const, description: "Pet name" },
+    category: {
+      type: "object" as const,
+      properties: { label: { type: "string" as const } },
+    },
     photoUrls: { type: "array" as const, items: { type: "string" as const } },
   },
 };
@@ -245,3 +261,143 @@ describe("clientOnlySchemas", () => {
     }
   );
 });
+
+describe.each(["classic", "modern"] as const)(
+  "field anchors (%s layout)",
+  (layout) => {
+    it("gives parameters a param-<in>-<name> id and link", () => {
+      const view = serverMarkup(
+        React.createElement(ParamsDetails, {
+          parameters: [{ name: "petId", in: "path", schema: {} }],
+        }),
+        layout
+      );
+      expect(view).toContain('id="param-path-petId"');
+      expect(view).toContain('href="#param-path-petId"');
+    });
+
+    it("gives request fields a request-<path> id", () => {
+      const view = serverMarkup(
+        React.createElement(RequestSchema, {
+          title: "Body",
+          body: { content: { "application/json": { schema: pet } } },
+        }),
+        layout
+      );
+      expect(view).toContain('id="request-name"');
+      expect(view).toContain('id="request-category"');
+      expect(view).toContain('id="request-category.label"');
+    });
+
+    it("gives response fields a response-<code>-<path> id", () => {
+      const view = serverMarkup(
+        React.createElement(StatusCodes, {
+          id: "responses",
+          label: "Responses",
+          responses: {
+            "200": {
+              description: "OK",
+              content: { "application/json": { schema: pet } },
+            },
+          },
+        }),
+        layout
+      );
+      expect(view).toContain('id="response-200-name"');
+      expect(view).toContain('id="response-200-category.label"');
+      expect(mockCollectAnchor).toHaveBeenCalledWith(
+        "response-200-category.label"
+      );
+    });
+
+    it("names discriminator fields by mapping and gives a primitive body no id", () => {
+      const view = serverMarkup(
+        React.createElement(RequestSchema, {
+          title: "Body",
+          body: {
+            content: {
+              "application/json": {
+                schema: {
+                  type: "object",
+                  discriminator: {
+                    propertyName: "kind",
+                    mapping: {
+                      a: {
+                        type: "object",
+                        properties: { shared: { type: "string" } },
+                      },
+                      b: {
+                        type: "object",
+                        properties: { shared: { type: "string" } },
+                      },
+                    } as any,
+                  },
+                  properties: { kind: { type: "string" } },
+                },
+              },
+            },
+          },
+        }),
+        layout
+      );
+      expect(view).toContain('id="request-kind"');
+      expect(view).toContain('id="request-a.shared"');
+      expect(view).toContain('id="request-b.shared"');
+      expect(
+        serverMarkup(
+          React.createElement(RequestSchema, {
+            title: "Body",
+            body: {
+              content: { "text/plain": { schema: { type: "string" } } },
+            },
+          }),
+          layout
+        )
+      ).not.toContain('id="request-string"');
+    });
+
+    it("keeps % out of ids and anchors names with *", () => {
+      const view = serverMarkup(
+        React.createElement(RequestSchema, {
+          title: "Body",
+          body: {
+            content: {
+              "application/json": {
+                schema: {
+                  type: "object",
+                  properties: {
+                    "discount%": { type: "number" },
+                    "fields*": {
+                      type: "object",
+                      properties: { name: { type: "string" } },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        }),
+        layout
+      );
+      expect(view).toContain('id="request-discount_"');
+      expect(view).toContain('id="request-fields*"');
+      expect(view).toContain('id="request-fields*.name"');
+    });
+
+    it("gives callback fields no id", () => {
+      const view = serverMarkup(
+        React.createElement(
+          InCallbackContext.Provider,
+          { value: true },
+          React.createElement(RequestSchema, {
+            title: "Body",
+            body: { content: { "application/json": { schema: pet } } },
+          })
+        ),
+        layout
+      );
+      expect(view).toContain("photoUrls");
+      expect(view).not.toContain('id="request-');
+    });
+  }
+);
