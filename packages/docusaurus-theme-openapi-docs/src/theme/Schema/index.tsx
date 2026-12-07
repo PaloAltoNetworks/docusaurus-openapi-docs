@@ -37,6 +37,7 @@ import {
 } from "@theme/utils/fieldAnchors";
 import clsx from "clsx";
 
+import { circularName } from "../../markdown/circular";
 import { getQualifierMessage, getSchemaName } from "../../markdown/schema";
 import type { SchemaObject } from "../../types.d";
 
@@ -319,6 +320,7 @@ const Properties: React.FC<SchemaProps> = ({
         discriminator={schema.discriminator}
         schema={schema}
         schemaType={schemaType}
+        schemaPath={schemaPath}
       />
     );
   }
@@ -347,7 +349,6 @@ const Properties: React.FC<SchemaProps> = ({
                 ? schema.required.includes(key)
                 : false
             }
-            discriminator={false}
             schemaType={schemaType}
             schemaPath={schemaPath ? `${schemaPath}.${key}` : undefined}
           />
@@ -385,9 +386,11 @@ const DiscriminatorRow: React.FC<DiscriminatorRowProps> = ({
   const anchorId = useFieldAnchor(name);
   const qualifier = getQualifierMessage({
     ...discriminator,
-    mapping: Object.fromEntries(
-      variants.map((variant) => [variant.key, variant.schema])
-    ),
+    mapping: variants.length
+      ? Object.fromEntries(
+          variants.map((variant) => [variant.key, variant.schema])
+        )
+      : undefined,
   });
 
   return (
@@ -444,28 +447,70 @@ const DiscriminatorRow: React.FC<DiscriminatorRowProps> = ({
   );
 };
 
-const VARIANT_FIELD_KEYS = ["properties", "items", "oneOf", "anyOf", "allOf"];
-
-/** False for a variant that adds nothing to the fields the host shows. */
+/** False for an object variant that adds nothing to the host fields. */
 function hasVariantFields(variant: any): boolean {
   if (!variant || typeof variant !== "object") {
     return variant !== undefined;
   }
+  const { additionalProperties } = variant;
   if (
-    variant.additionalProperties &&
-    typeof variant.additionalProperties === "object"
+    Object.keys(variant.properties ?? {}).length > 0 ||
+    variant.items !== undefined ||
+    variant.oneOf !== undefined ||
+    variant.anyOf !== undefined ||
+    variant.allOf !== undefined ||
+    additionalProperties === true ||
+    (additionalProperties && typeof additionalProperties === "object")
   ) {
     return true;
   }
-  return VARIANT_FIELD_KEYS.some((key) =>
-    key === "properties"
-      ? Object.keys(variant.properties ?? {}).length > 0
-      : variant[key] !== undefined
+  const objectLike =
+    variant.type === undefined ||
+    variant.type === "object" ||
+    variant.properties !== undefined;
+  return (
+    !objectLike || variant.enum !== undefined || variant.const !== undefined
   );
 }
 
-function sameSchema(a: unknown, b: unknown): boolean {
-  return a === b || JSON.stringify(a) === JSON.stringify(b);
+interface FieldForm {
+  json: string;
+  circular?: string;
+  title?: string;
+}
+
+/** A form of a field definition that does not depend on how it is written. */
+function fieldForm(definition: any): FieldForm {
+  const circular = circularName(definition);
+  if (circular !== undefined) {
+    return { json: "", circular };
+  }
+  const merged =
+    definition && typeof definition === "object"
+      ? mergeAllOf(definition)
+      : definition;
+  return {
+    title: merged?.title,
+    json: JSON.stringify(merged, (_key, value) =>
+      value && typeof value === "object" && !Array.isArray(value)
+        ? Object.fromEntries(
+            Object.keys(value)
+              .sort()
+              .map((key) => [key, value[key]])
+          )
+        : value
+    ),
+  };
+}
+
+function sameField(a: FieldForm, b: FieldForm): boolean {
+  if (a.circular !== undefined || b.circular !== undefined) {
+    return (
+      (a.circular ?? a.title) !== undefined &&
+      (a.circular ?? a.title) === (b.circular ?? b.title)
+    );
+  }
+  return a.json === b.json;
 }
 
 interface DiscriminatorModel {
@@ -499,12 +544,26 @@ function discriminatorModel(
   const objects = merged
     .map(([, variant]) => variant)
     .filter((variant) => variant && typeof variant === "object");
+  const hostForms = new Map<string, FieldForm>();
+  const hostForm = (field: string) => {
+    if (!hostForms.has(field)) {
+      hostForms.set(field, fieldForm(hostProperties[field]));
+    }
+    return hostForms.get(field)!;
+  };
 
-  const variants = merged.map(([key, variant]): DiscriminatorVariant => {
+  const variants = merged.map(([key, variant], index): DiscriminatorVariant => {
     if (!variant || typeof variant !== "object") {
       return { key, schema: variant };
     }
-    const { discriminator: own, description, ...rest } = variant;
+    const {
+      discriminator: own,
+      description: mergedDescription,
+      ...rest
+    } = variant;
+    const description =
+      listed[index][1]?.description ??
+      (mergedDescription !== host.description ? mergedDescription : undefined);
     const view =
       own && own.propertyName !== name ? { ...rest, discriminator: own } : rest;
     if (!view.properties) {
@@ -516,7 +575,7 @@ function discriminatorModel(
           field !== name &&
           !(
             field in hostProperties &&
-            sameSchema(definition, hostProperties[field])
+            sameField(fieldForm(definition), hostForm(field))
           )
       )
     );
@@ -543,6 +602,7 @@ function discriminatorModel(
     isRequired: (field) =>
       hostRequired.includes(field) ||
       (objects.length > 0 &&
+        objects.length === merged.length &&
         objects.every(
           (variant) =>
             Array.isArray(variant.required) && variant.required.includes(field)
@@ -554,6 +614,7 @@ interface DiscriminatorNodeProps {
   discriminator: any;
   schema: SchemaObject;
   schemaType: "request" | "response";
+  schemaPath?: string;
 }
 
 /**
@@ -565,6 +626,7 @@ const DiscriminatorNode: React.FC<DiscriminatorNodeProps> = ({
   discriminator,
   schema,
   schemaType,
+  schemaPath,
 }) => {
   const name = discriminator.propertyName;
   const model = useMemo(
@@ -598,8 +660,8 @@ const DiscriminatorNode: React.FC<DiscriminatorNodeProps> = ({
               name={key}
               schema={value}
               required={model.isRequired(key)}
-              discriminator={false}
               schemaType={schemaType}
+              schemaPath={schemaPath ? `${schemaPath}.${key}` : undefined}
             />
           )
       )}
@@ -866,7 +928,6 @@ interface SchemaEdgeProps {
   schema: SchemaObject;
   required?: boolean | string[];
   nullable?: boolean | undefined;
-  discriminator?: any;
   schemaType: "request" | "response";
   schemaPath?: string;
 }
@@ -1183,6 +1244,7 @@ const SchemaNode: React.FC<SchemaProps> = ({
         discriminator={discriminatorHost.discriminator}
         schema={discriminatorHost}
         schemaType={schemaType}
+        schemaPath={schema.allOf ? undefined : schemaPath}
       />
     );
   }

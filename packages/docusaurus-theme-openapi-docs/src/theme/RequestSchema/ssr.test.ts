@@ -605,6 +605,85 @@ describe("discriminator hosts", () => {
     expect(view.match(/A dog/g)).toHaveLength(1);
   });
 
+  it("does not show the host description in variant tabs", () => {
+    const cat = {
+      allOf: [
+        { description: "A pet", properties: { kind: { type: "string" } } },
+        { properties: { meow: { type: "string" } } },
+      ],
+    };
+    const view = body({
+      type: "object",
+      description: "A pet",
+      discriminator: { propertyName: "kind", mapping: { cat } },
+      properties: { kind: { type: "string" } },
+    });
+    expect(row(view, "request-kind")).not.toContain("A pet");
+    expect(ids(view)).toContain("request-cat.meow");
+  });
+
+  it("treats a shared field as the same however it is written", () => {
+    const person = { type: "object", properties: { name: { type: "string" } } };
+    const owner = { allOf: [person], description: "Owner" };
+    const cat = {
+      allOf: [
+        {
+          properties: {
+            owner,
+            friend: { title: "Pet", type: "object" },
+          },
+        },
+        { properties: { meow: { type: "string" } } },
+      ],
+    };
+    const view = body({
+      type: "object",
+      discriminator: { propertyName: "kind", mapping: { cat } },
+      properties: { kind: { type: "string" }, owner, friend: "circular(Pet)" },
+    });
+    expect(ids(view).filter((id) => id.startsWith("request-cat."))).toEqual([
+      "request-cat.meow",
+    ]);
+  });
+
+  it("keeps the body of primitive and open variants", () => {
+    const view = body({
+      type: "object",
+      discriminator: {
+        propertyName: "kind",
+        mapping: {
+          code: { type: "string", enum: ["CODE_X"] },
+          open: { type: "object", additionalProperties: true },
+        },
+      },
+      properties: { kind: { type: "string" } },
+    });
+    expect(view).toContain("CODE_X");
+    expect(view).toContain("property name*");
+  });
+
+  it("does not require a field that a circular variant may not have", () => {
+    const cat = variant("cat", { name: { type: "string" } }, ["kind", "name"]);
+    const view = body({
+      type: "object",
+      discriminator: {
+        propertyName: "kind",
+        mapping: { cat, dog: "circular(Dog)" },
+      },
+      properties: { kind: { type: "string" }, name: { type: "string" } },
+    });
+    expect(row(view, "request-name")).not.toContain("required");
+  });
+
+  it("shows no qualifier for a discriminator without variants", () => {
+    const view = body({
+      type: "object",
+      discriminator: { propertyName: "kind" },
+      properties: { kind: { type: "string" } },
+    });
+    expect(row(view, "request-kind")).not.toContain("Possible values");
+  });
+
   it("hides a read-only host in a request", () => {
     const a = variant("a", {}, []);
     const view = body({
