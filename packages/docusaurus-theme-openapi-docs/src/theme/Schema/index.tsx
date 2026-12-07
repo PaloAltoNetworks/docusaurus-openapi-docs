@@ -21,7 +21,6 @@ import {
   isCircularMarker,
   mergeAllOf,
   normalizeSchema,
-  sameDiscriminator,
 } from "@theme/Schema/normalize";
 import {
   SchemaDepthProvider,
@@ -134,6 +133,27 @@ interface SchemaProps {
    * to enable dynamic body example updates.
    */
   schemaPath?: string;
+  /** Set for a direct member of a oneOf/anyOf. */
+  unionMember?: boolean;
+}
+
+/** True for a schema that lists the variants of its discriminator itself. */
+function declaresVariants(schema: any): boolean {
+  return Boolean(schema.oneOf || schema.anyOf || schema.discriminator?.mapping);
+}
+
+/**
+ * A union member that only inherits a discriminator, from its allOf or by
+ * repeating it, is one subtype: it shows its own fields, without the base
+ * tabs. The union's tabs already select it.
+ */
+function asUnionMember(schema: any): any {
+  if (declaresVariants(schema) || !getDiscriminator(schema)) {
+    return schema;
+  }
+  const merged = schema.allOf ? mergeAllOf(schema) : schema;
+  const { discriminator: _inherited, ...rest } = merged;
+  return rest;
 }
 
 const AnyOneOf: React.FC<SchemaProps> = ({
@@ -262,6 +282,7 @@ const AnyOneOf: React.FC<SchemaProps> = ({
                     schema={anyOneSchema}
                     schemaType={schemaType}
                     schemaPath={childSchemaPath}
+                    unionMember
                   />
                 )}
               {/* Render a map variant's `additionalProperties` */}
@@ -280,6 +301,7 @@ const AnyOneOf: React.FC<SchemaProps> = ({
                   schema={anyOneSchema}
                   schemaType={schemaType}
                   schemaPath={childSchemaPath}
+                  unionMember
                 />
               )}
               {anyOneSchema.oneOf && (
@@ -312,10 +334,12 @@ const AnyOneOf: React.FC<SchemaProps> = ({
 };
 
 const Properties: React.FC<SchemaProps> = ({
-  schema,
+  schema: rawSchema,
   schemaType,
   schemaPath,
+  unionMember,
 }) => {
+  const schema = unionMember ? asUnionMember(rawSchema) : rawSchema;
   if (schema.discriminator) {
     return (
       <DiscriminatorNode
@@ -501,7 +525,13 @@ function repeatsHostTabs(own: any, discriminator: any, variant: any): boolean {
     return false;
   }
   if (own.mapping) {
-    return sameDiscriminator(own, discriminator);
+    return (
+      Boolean(discriminator.mapping) &&
+      isEqual(
+        Object.keys(own.mapping).sort(),
+        Object.keys(discriminator.mapping).sort()
+      )
+    );
   }
   return !(variant.oneOf ?? variant.anyOf)?.length;
 }
@@ -522,21 +552,9 @@ function discriminatorModel(
 ): DiscriminatorModel {
   const name = discriminator.propertyName;
   const hostProperties: Record<string, any> = host.properties ?? {};
-  const members = (host.oneOf ?? host.anyOf ?? []) as any[];
-  // A mapping borrowed from a subtype holds copies that the spec loader cut
-  // at cycles; the union member with the same title is the full schema.
-  const resolve = (variant: any) => {
-    const title = circularName(variant) || variant?.title;
-    return (
-      (title && members.find((member) => member?.title === title)) ?? variant
-    );
-  };
   const listed: [string, any][] = discriminator.mapping
-    ? Object.entries(discriminator.mapping).map(([key, variant]) => [
-        key,
-        resolve(variant),
-      ])
-    : members.map((variant, index) => [
+    ? Object.entries(discriminator.mapping)
+    : ((host.oneOf ?? host.anyOf ?? []) as any[]).map((variant, index) => [
         variant?.title ?? `PROP${index}`,
         variant,
       ]);
@@ -1223,11 +1241,14 @@ const SchemaNode: React.FC<SchemaProps> = ({
   schema: rawSchema,
   schemaType,
   schemaPath,
+  unionMember,
 }) => {
-  const schema = useMemo(() => normalizeSchema(rawSchema), [rawSchema]);
-  // Resolve discriminator recursively so a discriminator in an allOf member,
-  // or one that every oneOf/anyOf member shares, still renders discriminator
-  // tabs (see getDiscriminator). Cached via getDiscriminator so per-
+  const schema = useMemo(() => {
+    const normalized = normalizeSchema(rawSchema);
+    return unionMember ? asUnionMember(normalized) : normalized;
+  }, [rawSchema, unionMember]);
+  // Resolve the discriminator through allOf members, so a schema that extends
+  // a base still renders discriminator tabs. Cached via getDiscriminator so per-
   // render cost is O(1) amortized (see #1525). The host merges its allOf, so
   // the fields of every member show.
   const discriminatorHost = useMemo(() => {

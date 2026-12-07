@@ -7,7 +7,6 @@
 
 // eslint-disable-next-line import/no-extraneous-dependencies
 import { merge } from "allof-merge";
-import isEqual from "lodash/isEqual";
 
 import { circularName } from "../../markdown/circular";
 
@@ -133,56 +132,16 @@ export function foldSiblingsIntoBranches(schema: any): any {
 const discriminatorCache = new WeakMap<object, any | null>();
 const findPropertyCache = new WeakMap<object, Map<string, any>>();
 
-/**
- * Two discriminators are the same when they use the same field and list the
- * same values. Their mapped schemas are not compared: the spec loader cuts
- * cycles in a different place in each copy.
- */
-export function sameDiscriminator(a: any, b: any): boolean {
-  if (!a || !b || a.propertyName !== b.propertyName) return false;
-  const values = (discriminator: any) =>
-    Object.keys(discriminator.mapping ?? {}).sort();
-  return isEqual(values(a), values(b));
-}
-
-function isNullSchema(schema: any): boolean {
-  const { type } = schema ?? {};
-  return type === "null" || (Array.isArray(type) && type.join() === "null");
-}
-
-/**
- * The discriminator of union members that are subtypes of one base: each
- * member gets the same discriminator from its allOf, or repeats it, and
- * lists no oneOf/anyOf variants of its own. A member that lists its own
- * variants is a separate polymorphic schema, whose discriminator applies to
- * that member only (#1762). Null members are skipped.
- */
-function subtypeDiscriminator(members: any[]): any | undefined {
-  let shared: any;
-  for (const member of members) {
-    if (isNullSchema(member)) continue;
-    if (!member || typeof member !== "object" || member.oneOf || member.anyOf) {
-      return undefined;
-    }
-    const discriminator = getDiscriminator(member);
-    if (
-      !discriminator ||
-      (shared && !sameDiscriminator(shared, discriminator))
-    ) {
-      return undefined;
-    }
-    shared = shared ?? discriminator;
-  }
-  return shared;
-}
+const BRANCH_KEYS = ["oneOf", "anyOf", "allOf"] as const;
 
 /**
  * Cached recursive discriminator lookup. Returns O(1) on repeated calls
  * with the same object reference (common after normalizeSchema).
  *
- * Every member of an `allOf` applies to the value, so the first discriminator
- * found in one applies to the whole schema. A `oneOf`/`anyOf` gets one only
- * when its members are subtypes of one base (see subtypeDiscriminator).
+ * Only `allOf` branches are searched: every member of an `allOf` applies to
+ * the value, so its discriminator applies to the whole schema. A discriminator
+ * on a `oneOf`/`anyOf` member applies to that member only, and the member
+ * renders it when it is visited as its own schema.
  */
 export function getDiscriminator(schema: any): any | undefined {
   if (!schema || typeof schema !== "object") return undefined;
@@ -194,23 +153,15 @@ export function getDiscriminator(schema: any): any | undefined {
 
   let result: any | undefined = schema.discriminator;
   if (!result && Array.isArray(schema.allOf)) {
-    for (const member of schema.allOf) {
-      result = getDiscriminator(member);
+    for (const branch of schema.allOf) {
+      result = getDiscriminator(branch);
       if (result) break;
-    }
-  }
-  for (const key of ["oneOf", "anyOf"] as const) {
-    if (result) break;
-    if (Array.isArray(schema[key]) && schema[key].length > 0) {
-      result = subtypeDiscriminator(schema[key]);
     }
   }
 
   discriminatorCache.set(schema, result ?? null);
   return result;
 }
-
-const BRANCH_KEYS = ["oneOf", "anyOf", "allOf"] as const;
 
 /**
  * Cached recursive property lookup. Searches schema.properties first, then

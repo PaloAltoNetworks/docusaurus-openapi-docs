@@ -490,8 +490,9 @@ paths:
       summary: oneOf of Subtypes of One Base
       description: |
         A nullable `oneOf` whose members extend one base that declares the
-        discriminator and its mapping. The body shows one set of discriminator
-        tabs (`cat`, `dog`), and each tab shows only the fields of its subtype.
+        discriminator and its mapping. The body shows `oneOf` tabs for
+        `CatSubtype`, `DogSubtype` and `null`. Each subtype tab shows all its
+        fields, without the base discriminator tabs.
 
         Schema:
         ```yaml

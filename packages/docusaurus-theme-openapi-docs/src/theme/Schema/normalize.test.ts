@@ -255,67 +255,6 @@ describe("getDiscriminator", () => {
     expect(getDiscriminator(schema)).toBeUndefined();
   });
 
-  it("borrows the discriminator that every oneOf member shares", () => {
-    const base = { discriminator: { propertyName: "kind" } };
-    const schema = {
-      oneOf: [
-        { allOf: [base, { title: "A" }] },
-        { allOf: [base, { title: "B" }] },
-      ],
-    };
-    expect(getDiscriminator(schema)).toEqual({ propertyName: "kind" });
-  });
-
-  it("ignores oneOf members whose discriminators differ", () => {
-    const schema = {
-      oneOf: [
-        { discriminator: { propertyName: "kind" } },
-        { discriminator: { propertyName: "type" } },
-      ],
-    };
-    expect(getDiscriminator(schema)).toBeUndefined();
-  });
-
-  it("borrows from subtypes whose mapping copies differ", () => {
-    const base = (mapping: any) => ({
-      discriminator: { propertyName: "kind", mapping },
-    });
-    const schema = {
-      oneOf: [
-        { allOf: [base({ cat: "circular(Cat)", dog: { title: "Dog" } })] },
-        { allOf: [base({ cat: { title: "Cat" }, dog: "circular(Dog)" })] },
-      ],
-    };
-    expect(getDiscriminator(schema)?.propertyName).toBe("kind");
-  });
-
-  it("ignores members that list their own variants", () => {
-    const polymorphic = (title: string) => ({
-      title,
-      discriminator: { propertyName: "type" },
-      oneOf: [{ title: `${title}A` }, { title: `${title}B` }],
-    });
-    const schema = { oneOf: [polymorphic("Shape"), polymorphic("Animal")] };
-    expect(getDiscriminator(schema)).toBeUndefined();
-  });
-
-  it("skips a null member when the others are subtypes", () => {
-    const base = { discriminator: { propertyName: "kind" } };
-    const schema = {
-      oneOf: [{ allOf: [base] }, { allOf: [base] }, { type: "null" }],
-    };
-    expect(getDiscriminator(schema)).toEqual({ propertyName: "kind" });
-  });
-
-  it("prefers an allOf discriminator to a oneOf one", () => {
-    const sub = { allOf: [{ discriminator: { propertyName: "type" } }] };
-    const schema = {
-      allOf: [{ discriminator: { propertyName: "kind" } }],
-      oneOf: [sub, sub],
-    };
-    expect(getDiscriminator(schema)).toEqual({ propertyName: "kind" });
-  });
-
   it("finds discriminator in allOf branches", () => {
     const schema = {
       allOf: [

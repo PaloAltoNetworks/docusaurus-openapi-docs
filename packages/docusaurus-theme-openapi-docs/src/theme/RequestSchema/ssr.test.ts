@@ -825,35 +825,51 @@ describe("discriminators in oneOf members", () => {
     expect(tabs(view)).toEqual(["StoredSecret", "string", "VAULT", "AWS"]);
   });
 
-  it("shows one set of tabs for subtypes with loader-cut mappings", () => {
-    const subtype = (title: string, field: string, mapping: any) => ({
-      title,
-      allOf: [
-        {
-          type: "object",
-          discriminator: { propertyName: "kind", mapping },
-          properties: { kind: { type: "string" }, name: { type: "string" } },
-        },
-        { properties: { [field]: { type: "string" } } },
-      ],
-    });
+  const subtype = (title: string, field: string, mapping?: any) => ({
+    title,
+    allOf: [
+      {
+        type: "object",
+        discriminator: { propertyName: "kind", ...(mapping && { mapping }) },
+        properties: { kind: { type: "string" }, name: { type: "string" } },
+      },
+      { properties: { [field]: { type: "string" } } },
+    ],
+  });
+
+  it("shows subtypes of one base as plain members, as the spec loader cuts them", () => {
     const cat = subtype("Cat", "meow", {
       cat: "circular(Cat)",
       dog: {
         title: "Dog",
         allOf: ["circular(Base)", { properties: { bark: {} } }],
       },
+      lizard: { title: "Lizard" },
     });
     const dog = subtype("Dog", "bark", {
       cat: { title: "Cat", properties: { meow: {} } },
       dog: "circular(Dog)",
+      lizard: { title: "Lizard" },
     });
     const view = body({ oneOf: [cat, dog, { type: "null" }] });
-    expect(view).not.toContain("oneOf");
-    expect(tabs(view)).toEqual(["cat", "dog"]);
-    expect(view).toContain('id="request-cat.meow"');
-    expect(view).not.toContain('id="request-cat.bark"');
-    expect(view).toContain('id="request-dog.name"');
+    expect(view).toContain("oneOf");
+    expect(tabs(view)).toEqual(["Cat", "Dog", "null"]);
+    expect(view).not.toContain("openapi-discriminator__item");
+    expect(view).toContain('id="request-name"');
+    expect(view).toContain('id="request-meow"');
+  });
+
+  it("does not add a PROP tab for a null member without a mapping", () => {
+    const view = body({
+      oneOf: [subtype("Cat", "meow"), subtype("Dog", "bark"), { type: "null" }],
+    });
+    expect(tabs(view)).toEqual(["Cat", "Dog", "null"]);
+  });
+
+  it("keeps a recursive union member that the loader cut", () => {
+    const view = body({ oneOf: [subtype("Cat", "meow"), "circular(Dog)"] });
+    expect(view).toContain("oneOf");
+    expect(view).toContain('id="request-meow"');
   });
 
   it("keeps separate polymorphic members apart", () => {
@@ -876,18 +892,5 @@ describe("discriminators in oneOf members", () => {
     expect(view).toContain("oneOf");
     expect(tabs(view).slice(0, 2)).toEqual(["Shape", "Animal"]);
     expect(view).not.toContain("[`Shape`, `Animal`]");
-  });
-
-  it("shows one set of tabs for subtypes of one base", () => {
-    const base = {
-      type: "object",
-      discriminator: { propertyName: "kind" },
-      properties: { kind: { type: "string" } },
-    };
-    const cat = { title: "Cat", allOf: [base, { properties: { meow: {} } }] };
-    const dog = { title: "Dog", allOf: [base, { properties: { bark: {} } }] };
-    const view = body({ oneOf: [cat, dog] });
-    expect(view).not.toContain("oneOf");
-    expect(tabs(view)).toEqual(["Cat", "Dog"]);
   });
 });
