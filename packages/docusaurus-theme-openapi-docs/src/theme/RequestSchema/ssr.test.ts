@@ -592,7 +592,8 @@ describe("discriminator hosts", () => {
   it("shows the description of the discriminator field and of each variant", () => {
     const base = { type: "object", properties: { kind: { type: "string" } } };
     const dog = {
-      allOf: [base, { description: "A dog", properties: { bark: {} } }],
+      description: "A dog",
+      allOf: [base, { properties: { bark: {} } }],
     };
     const view = body({
       type: "object",
@@ -630,7 +631,8 @@ describe("discriminator hosts", () => {
         {
           properties: {
             owner,
-            friend: { title: "Pet", type: "object" },
+            friend: "circular(Pet)",
+            parent: "circular()",
           },
         },
         { properties: { meow: { type: "string" } } },
@@ -639,9 +641,15 @@ describe("discriminator hosts", () => {
     const view = body({
       type: "object",
       discriminator: { propertyName: "kind", mapping: { cat } },
-      properties: { kind: { type: "string" }, owner, friend: "circular(Pet)" },
+      properties: {
+        kind: { type: "string" },
+        owner,
+        friend: "circular(Pet)",
+        parent: "circular()",
+      },
     });
     expect(ids(view).filter((id) => id.startsWith("request-cat."))).toEqual([
+      "request-cat.parent",
       "request-cat.meow",
     ]);
   });
@@ -682,6 +690,78 @@ describe("discriminator hosts", () => {
       properties: { kind: { type: "string" } },
     });
     expect(row(view, "request-kind")).not.toContain("Possible values");
+  });
+
+  it("keeps the nested tabs of a variant with its own variants", () => {
+    const cat = { title: "Cat", ...variant("cat", { meow: {} }, []) };
+    const dog = { title: "Dog", ...variant("dog", { bark: {} }, []) };
+    const pet = {
+      title: "Pet",
+      type: "object",
+      discriminator: { propertyName: "kind" },
+      properties: { kind: { type: "string" }, name: { type: "string" } },
+      oneOf: [cat, dog],
+    };
+    const view = body({ anyOf: [pet, { title: "None", type: "object" }] });
+    expect(ids(view)).toContain("request-Pet.Cat.meow");
+    expect(ids(view)).toContain("request-Pet.Dog.bark");
+  });
+
+  it("keeps a shared field in the tab of the one variant that requires it", () => {
+    const a = variant("a", { shared: { type: "string" } }, ["shared"]);
+    const b = variant("b", { shared: { type: "string" } }, []);
+    const view = body({
+      type: "object",
+      discriminator: { propertyName: "kind", mapping: { a, b } },
+      properties: { kind: { type: "string" }, shared: { type: "string" } },
+      oneOf: [a, b],
+    });
+    expect(ids(view)).toContain("request-a.shared");
+    expect(ids(view)).not.toContain("request-b.shared");
+    expect(row(view, "request-a.shared")).toContain("required");
+  });
+
+  it("keeps host fields that the allOf merge drops", () => {
+    const warn = jest.spyOn(console, "warn").mockImplementation(() => {});
+    const a = variant("a", {}, []);
+    const view = body({
+      type: "object",
+      discriminator: { propertyName: "kind", mapping: { a } },
+      properties: { kind: { type: "string" }, size: { type: "string" } },
+      allOf: [{ properties: { size: { type: "integer" } } }, { oneOf: [a] }],
+    });
+    warn.mockRestore();
+    expect(ids(view)).toContain("request-size");
+  });
+
+  it("fills the discriminator row from the variants' definition", () => {
+    const a = variant("a", {}, []);
+    (a.properties.kind as any).description = "Use a for A";
+    const view = body({
+      type: "object",
+      discriminator: { propertyName: "kind", mapping: { a } },
+      properties: { kind: { type: "string" } },
+    });
+    expect(row(view, "request-kind")).toContain("Use a for A");
+  });
+
+  it("does not treat different fields that cannot be merged as the same", () => {
+    const warn = jest.spyOn(console, "warn").mockImplementation(() => {});
+    const a = variant(
+      "a",
+      { x: { allOf: [{ type: "boolean" }, { type: "number" }] } },
+      []
+    );
+    const view = body({
+      type: "object",
+      discriminator: { propertyName: "kind", mapping: { a } },
+      properties: {
+        kind: { type: "string" },
+        x: { allOf: [{ type: "string" }, { type: "integer" }] },
+      },
+    });
+    warn.mockRestore();
+    expect(ids(view)).toContain("request-a.x");
   });
 
   it("hides a read-only host in a request", () => {

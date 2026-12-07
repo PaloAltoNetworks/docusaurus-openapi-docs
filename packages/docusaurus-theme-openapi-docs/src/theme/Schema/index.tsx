@@ -36,6 +36,7 @@ import {
   useFieldAnchor,
 } from "@theme/utils/fieldAnchors";
 import clsx from "clsx";
+import isEqual from "lodash/isEqual";
 
 import { circularName } from "../../markdown/circular";
 import { getQualifierMessage, getSchemaName } from "../../markdown/schema";
@@ -473,44 +474,41 @@ function hasVariantFields(variant: any): boolean {
   );
 }
 
-interface FieldForm {
-  json: string;
-  circular?: string;
-  title?: string;
-}
-
-/** A form of a field definition that does not depend on how it is written. */
-function fieldForm(definition: any): FieldForm {
-  const circular = circularName(definition);
-  if (circular !== undefined) {
-    return { json: "", circular };
+/** A field definition to compare, with its allOf merged when it has one. */
+function fieldForm(definition: any): any {
+  if (
+    !definition ||
+    typeof definition !== "object" ||
+    !JSON.stringify(definition).includes('"allOf"')
+  ) {
+    return definition;
   }
-  const merged =
-    definition && typeof definition === "object"
-      ? mergeAllOf(definition)
-      : definition;
-  return {
-    title: merged?.title,
-    json: JSON.stringify(merged, (_key, value) =>
-      value && typeof value === "object" && !Array.isArray(value)
-        ? Object.fromEntries(
-            Object.keys(value)
-              .sort()
-              .map((key) => [key, value[key]])
-          )
-        : value
-    ),
-  };
+  const merged = mergeAllOf(definition);
+  return Object.keys(merged).length > 0 ? merged : definition;
 }
 
-function sameField(a: FieldForm, b: FieldForm): boolean {
-  if (a.circular !== undefined || b.circular !== undefined) {
+function sameField(a: any, b: any): boolean {
+  if (typeof a === "string" || typeof b === "string") {
+    return a === b && Boolean(circularName(a));
+  }
+  return isEqual(a, b);
+}
+
+/** True when the variant's own discriminator would show the host tabs again. */
+function repeatsHostTabs(own: any, discriminator: any, variant: any): boolean {
+  if (!own || own.propertyName !== discriminator.propertyName) {
+    return false;
+  }
+  if (own.mapping) {
     return (
-      (a.circular ?? a.title) !== undefined &&
-      (a.circular ?? a.title) === (b.circular ?? b.title)
+      Boolean(discriminator.mapping) &&
+      isEqual(
+        Object.keys(own.mapping).sort(),
+        Object.keys(discriminator.mapping).sort()
+      )
     );
   }
-  return a.json === b.json;
+  return !(variant.oneOf ?? variant.anyOf)?.length;
 }
 
 interface DiscriminatorModel {
@@ -544,38 +542,48 @@ function discriminatorModel(
   const objects = merged
     .map(([, variant]) => variant)
     .filter((variant) => variant && typeof variant === "object");
-  const hostForms = new Map<string, FieldForm>();
+  const hostRequired = Array.isArray(host.required) ? host.required : [];
+  const isRequired = (field: string) =>
+    hostRequired.includes(field) ||
+    (objects.length > 0 &&
+      objects.length === merged.length &&
+      objects.every(
+        (variant) =>
+          Array.isArray(variant.required) && variant.required.includes(field)
+      ));
+  const hostForms = new Map<string, any>();
   const hostForm = (field: string) => {
     if (!hostForms.has(field)) {
       hostForms.set(field, fieldForm(hostProperties[field]));
     }
-    return hostForms.get(field)!;
+    return hostForms.get(field);
   };
 
   const variants = merged.map(([key, variant], index): DiscriminatorVariant => {
+    const description = listed[index][1]?.description;
     if (!variant || typeof variant !== "object") {
-      return { key, schema: variant };
+      return { key, schema: variant, description };
     }
-    const {
-      discriminator: own,
-      description: mergedDescription,
-      ...rest
-    } = variant;
-    const description =
-      listed[index][1]?.description ??
-      (mergedDescription !== host.description ? mergedDescription : undefined);
-    const view =
-      own && own.propertyName !== name ? { ...rest, discriminator: own } : rest;
+    const { discriminator: own, description: _merged, ...rest } = variant;
+    const view = repeatsHostTabs(own, discriminator, variant)
+      ? rest
+      : own
+        ? { ...rest, discriminator: own }
+        : rest;
     if (!view.properties) {
       return { key, schema: view, description };
     }
+    const required: string[] = Array.isArray(view.required)
+      ? view.required
+      : [];
     const properties = Object.fromEntries(
       Object.entries(view.properties).filter(
         ([field, definition]) =>
           field !== name &&
           !(
             field in hostProperties &&
-            sameField(fieldForm(definition), hostForm(field))
+            sameField(fieldForm(definition), hostForm(field)) &&
+            !(required.includes(field) && !isRequired(field))
           )
       )
     );
@@ -592,21 +600,21 @@ function discriminatorModel(
     };
   });
 
-  const hostRequired = Array.isArray(host.required) ? host.required : [];
+  const asObject = (value: any) =>
+    value && typeof value === "object" ? value : undefined;
+  const hostProperty = asObject(
+    hostProperties[name] ?? findPropertyDeep(host, name)
+  );
+  const variantProperty = asObject(
+    objects.find((variant) => variant.properties?.[name])?.properties[name]
+  );
   return {
     variants,
     property:
-      hostProperties[name] ??
-      findPropertyDeep(host, name) ??
-      objects.find((variant) => variant.properties?.[name])?.properties[name],
-    isRequired: (field) =>
-      hostRequired.includes(field) ||
-      (objects.length > 0 &&
-        objects.length === merged.length &&
-        objects.every(
-          (variant) =>
-            Array.isArray(variant.required) && variant.required.includes(field)
-        )),
+      hostProperty || variantProperty
+        ? { ...variantProperty, ...hostProperty }
+        : undefined,
+    isRequired,
   };
 }
 
@@ -1219,9 +1227,24 @@ const SchemaNode: React.FC<SchemaProps> = ({
     if (!discriminator) {
       return undefined;
     }
-    const host = (
-      schema.allOf ? mergeAllOf(schema) : { ...schema }
-    ) as SchemaObject;
+    let host = { ...schema } as SchemaObject;
+    if (schema.allOf) {
+      const merged = mergeAllOf(schema) as SchemaObject;
+      const dropped = Object.entries(
+        (schema.properties ?? {}) as Record<string, SchemaObject>
+      ).filter(([key]) => !merged.properties?.[key]);
+      if (Object.keys(merged).length > 0) {
+        host = dropped.length
+          ? {
+              ...merged,
+              properties: {
+                ...merged.properties,
+                ...Object.fromEntries(dropped),
+              },
+            }
+          : merged;
+      }
+    }
     return { ...host, discriminator: host.discriminator ?? discriminator };
   }, [schema]);
 
