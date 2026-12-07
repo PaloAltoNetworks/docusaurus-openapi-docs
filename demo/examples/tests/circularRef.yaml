@@ -229,6 +229,58 @@ paths:
               schema:
                 $ref: "#/components/schemas/LinkedListNode"
 
+  /discussion:
+    get:
+      tags:
+        - circular-ref
+      summary: Arrays of circular references
+      description: |
+        Arrays whose items are circular references in different shapes. Each
+        array label names the item type, for example `Discussion[]`.
+
+        - `replies`: the item wraps the reference in `allOf` with a description.
+        - `grid`: an array of arrays of the reference.
+        - `related`: the array title (`Discuss`) is only part of the item name.
+        - `parent`: a `oneOf` member is the reference. Its tab is named
+          `Discussion`.
+
+        Schema:
+        ```yaml
+        Discussion:
+          type: object
+          properties:
+            id:
+              type: integer
+            replies:
+              type: array
+              items:
+                allOf:
+                  - $ref: "#/components/schemas/Discussion"
+                description: A reply in the discussion.
+            grid:
+              type: array
+              items:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Discussion"
+            related:
+              title: Discuss
+              type: array
+              items:
+                $ref: "#/components/schemas/Discussion"
+            parent:
+              oneOf:
+                - $ref: "#/components/schemas/Discussion"
+                - type: string
+        ```
+      responses:
+        "200":
+          description: A discussion
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Discussion"
+
 components:
   schemas:
     TreeNode:
@@ -358,3 +410,31 @@ components:
           properties:
             position:
               type: integer
+
+    Discussion:
+      title: Discussion
+      type: object
+      properties:
+        id:
+          type: integer
+        replies:
+          type: array
+          items:
+            allOf:
+              - $ref: "#/components/schemas/Discussion"
+            description: A reply in the discussion.
+        grid:
+          type: array
+          items:
+            type: array
+            items:
+              $ref: "#/components/schemas/Discussion"
+        related:
+          title: Discuss
+          type: array
+          items:
+            $ref: "#/components/schemas/Discussion"
+        parent:
+          oneOf:
+            - $ref: "#/components/schemas/Discussion"
+            - type: string

@@ -8,8 +8,10 @@
 // eslint-disable-next-line import/no-extraneous-dependencies
 import { merge } from "allof-merge";
 
+import { circularName } from "../../markdown/circular";
+
 export function isCircularMarker(value: unknown): value is string {
-  return typeof value === "string" && value.startsWith("circular(");
+  return circularName(value) !== undefined;
 }
 
 /**

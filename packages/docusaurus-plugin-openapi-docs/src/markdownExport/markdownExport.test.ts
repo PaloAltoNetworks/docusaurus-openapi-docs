@@ -236,6 +236,52 @@ describe("formatSchema", () => {
     expect(output).toContain("  - `children[]` (circular reference to Node)");
   });
 
+  it("names the item type of an array of circular references", () => {
+    const output = formatSchema({
+      allOf: [
+        {
+          type: "object",
+          properties: {
+            children: {
+              type: "array",
+              items: "circular(Node)" as unknown as SchemaObject,
+            },
+            siblings: {
+              type: "array",
+              items: {
+                type: "array",
+                items: "circular()" as unknown as SchemaObject,
+              },
+            },
+          },
+        },
+      ],
+    });
+    expect(output).toContain("- `children` (Node[])");
+    expect(output).toContain("  - `children[]` (circular reference to Node)");
+    expect(output).toContain("- `siblings` (object[][])");
+  });
+
+  it("keeps a title that the item type name only contains", () => {
+    const output = formatSchema({
+      type: "object",
+      properties: {
+        comments: {
+          title: "Comment",
+          type: "array",
+          items: "circular(CommentThread)" as unknown as SchemaObject,
+        },
+        threads: {
+          title: "CommentThread",
+          type: "array",
+          items: "circular(CommentThread)" as unknown as SchemaObject,
+        },
+      },
+    });
+    expect(output).toContain("- `comments` (CommentThread[])\n  Comment\n");
+    expect(output).toContain("- `threads` (CommentThread[])\n  - ");
+  });
+
   it("keeps circular references nested in a merged allOf", () => {
     const output = formatSchema({
       allOf: [

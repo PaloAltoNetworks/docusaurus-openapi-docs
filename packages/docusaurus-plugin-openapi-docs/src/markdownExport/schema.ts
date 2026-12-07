@@ -7,7 +7,7 @@
 
 import { code, fence, formatValue, indentLines } from "./utils";
 import { foldSiblingsIntoBranches, mergeAllOf } from "../markdown/createSchema";
-import { getSchemaName } from "../markdown/schema";
+import { circularName, getSchemaName } from "../markdown/schema";
 import { SchemaObject } from "../openapi/types";
 
 const MAX_DEPTH = 15;
@@ -111,17 +111,52 @@ type SchemaNode = SchemaObject | string;
 
 const CIRCULAR_MARKER = "x-markdown-export-circular";
 const INHERITS_MARKER = "x-markdown-export-inherits";
+const UNTITLED_TARGET = "parent schema";
 const CONFLICT_MARKER = "x-markdown-export-conflict";
 
-export function circularTarget(schema: unknown): string | undefined {
+function markerName(schema: unknown): string | undefined {
   if (schema && typeof schema === "object") {
     const marker = (schema as any)[CIRCULAR_MARKER];
     return typeof marker === "string" ? marker : undefined;
   }
-  if (typeof schema !== "string") return undefined;
-  const match = schema.match(/^circular\((.*)\)$/);
-  if (!match) return undefined;
-  return match[1] || "parent schema";
+  return circularName(schema);
+}
+
+export function circularTarget(schema: unknown): string | undefined {
+  const name = markerName(schema);
+  return name === undefined ? undefined : name || UNTITLED_TARGET;
+}
+
+/**
+ * The type name for a schema. Circular item markers become strings again,
+ * so getSchemaName can name them.
+ */
+function schemaName(schema: SchemaObject): string {
+  return getSchemaName(withCircularItems(schema));
+}
+
+/**
+ * Whether the type name already shows the title, as in "Pet", "Pet[]" or
+ * "Pet (object)", so the title line would repeat it.
+ */
+function namesTitle(schema: SchemaObject): boolean {
+  const name = schemaName(schema)
+    .replace(/(\[\])+$/, "")
+    .replace(/^\((.*)\)$/, "$1");
+  const title = schema.title ?? "";
+  return name === title || name.startsWith(`${title} (`);
+}
+
+function withCircularItems(schema: SchemaObject): SchemaObject {
+  if (!schema.items || typeof schema.items !== "object") return schema;
+  const name = markerName(schema.items);
+  const items =
+    name !== undefined
+      ? `circular(${name})`
+      : withCircularItems(schema.items as SchemaObject);
+  return items === schema.items
+    ? schema
+    : ({ ...schema, items } as unknown as SchemaObject);
 }
 
 /**
@@ -131,9 +166,9 @@ export function circularTarget(schema: unknown): string | undefined {
  * the parent, so the extension's fields are not lost.
  */
 function protectCircular(schema: unknown, depth = 0): unknown {
-  const target = circularTarget(schema);
-  if (target !== undefined) {
-    return { [CIRCULAR_MARKER]: target };
+  const name = markerName(schema);
+  if (name !== undefined) {
+    return { [CIRCULAR_MARKER]: name };
   }
   if (!schema || typeof schema !== "object" || depth > MAX_DEPTH * 2) {
     return schema;
@@ -143,16 +178,17 @@ function protectCircular(schema: unknown, depth = 0): unknown {
   }
   const node: any = { ...(schema as any) };
   if (Array.isArray(node.allOf)) {
-    const inherited = node.allOf
-      .map((member: unknown) => circularTarget(member))
-      .filter((target: string | undefined) => target !== undefined);
-    if (inherited.length > 0) {
+    const names = node.allOf
+      .map((member: unknown) => markerName(member))
+      .filter((name: string | undefined) => name !== undefined);
+    if (names.length > 0) {
       const own = node.allOf.filter(
-        (member: unknown) => circularTarget(member) === undefined
+        (member: unknown) => markerName(member) === undefined
       );
       if (own.length === 0) {
-        return { [CIRCULAR_MARKER]: inherited[0] };
+        return { [CIRCULAR_MARKER]: names[0] };
       }
+      const inherited = names.map((name: string) => name || UNTITLED_TARGET);
       node.allOf = own;
       node[INHERITS_MARKER] = [...(node[INHERITS_MARKER] ?? []), ...inherited];
     }
@@ -281,7 +317,7 @@ function typeLabel(schema: SchemaObject): string {
   if (schema.oneOf) return "one of";
   if (schema.anyOf) return "any of";
   if (schema.const !== undefined && !schema.type) return "constant";
-  const name = getSchemaName(schema);
+  const name = schemaName(schema);
   if (name) return name;
   if (schema.properties || schema.additionalProperties) return "object";
   return "any";
@@ -510,7 +546,7 @@ function fieldLine(
   const details = [typeLabel(s), ...(required ? ["required"] : []), ...extra];
   details.push(...qualifiers(s));
   const lines = [`${indent}- ${code(path)} (${details.join(", ")})`];
-  const title = s.title && !getSchemaName(s).includes(s.title) ? s.title : "";
+  const title = s.title && !namesTitle(s) ? s.title : "";
   if (title && !s.description) {
     lines.push(`${indent}  ${title}`);
   }
@@ -905,7 +941,7 @@ export function formatSchema(schema: unknown): string {
   if (details.length > 1) {
     lines[0] += ` (${details.slice(1).join(", ")})`;
   }
-  if (s.title && !s.description && !getSchemaName(s).includes(s.title)) {
+  if (s.title && !s.description && !namesTitle(s)) {
     lines.push("", s.title);
   }
   if (s.description) {

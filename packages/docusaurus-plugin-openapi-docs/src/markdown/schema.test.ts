@@ -83,4 +83,57 @@ describe("getSchemaName", () => {
     } as SchemaObject;
     expect(getSchemaName(schema)).toBe("(string | null)[]");
   });
+
+  it("names the item type for an array of circular references (issue #1751)", () => {
+    const schema = {
+      type: "array",
+      items: "circular(Comment)",
+    } as unknown as SchemaObject;
+    expect(getSchemaName(schema)).toBe("Comment[]");
+  });
+
+  it("falls back to object[] for an untitled circular array item", () => {
+    const schema = {
+      type: "array",
+      items: "circular()",
+    } as unknown as SchemaObject;
+    expect(getSchemaName(schema)).toBe("object[]");
+  });
+
+  it("handles a circular reference inside nested arrays", () => {
+    const schema = {
+      type: "array",
+      items: { type: "array", items: "circular(TreeNode)" },
+    } as unknown as SchemaObject;
+    expect(getSchemaName(schema)).toBe("TreeNode[][]");
+  });
+
+  it("names a circular reference that is not an array item", () => {
+    const schema = "circular(Comment)" as unknown as SchemaObject;
+    expect(getSchemaName(schema)).toBe("Comment");
+  });
+
+  it("names a circular reference wrapped in allOf", () => {
+    const schema = {
+      type: "array",
+      items: { allOf: ["circular(Node)"], description: "A node." },
+    } as unknown as SchemaObject;
+    expect(getSchemaName(schema)).toBe("Node[]");
+  });
+
+  it("names a circular reference whose title has a newline", () => {
+    const schema = {
+      type: "array",
+      items: "circular(Node\n)",
+    } as unknown as SchemaObject;
+    expect(getSchemaName(schema)).toBe("Node\n[]");
+  });
+
+  it("does not treat other strings in items as circular references", () => {
+    const schema = {
+      type: "array",
+      items: "string",
+    } as unknown as SchemaObject;
+    expect(getSchemaName(schema)).toBe("[]");
+  });
 });

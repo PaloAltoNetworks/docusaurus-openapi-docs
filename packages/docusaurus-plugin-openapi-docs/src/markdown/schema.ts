@@ -83,11 +83,9 @@ function prettyName(schema: SchemaObject, circular?: boolean) {
   }
 
   if (schema.allOf) {
-    if (typeof schema.allOf[0] === "string") {
-      // @ts-ignore
-      if (schema.allOf[0].includes("circular")) {
-        return schema.allOf[0];
-      }
+    const allOfName = circularName(schema.allOf[0]);
+    if (allOfName !== undefined) {
+      return allOfName || "object";
     }
     // Check if allOf contains an enum - if so, return the type from allOf
     const enumFromAllOf = getEnumFromSchema(schema);
@@ -125,10 +123,27 @@ function prettyName(schema: SchemaObject, circular?: boolean) {
   return schema.title ?? t.single;
 }
 
+/**
+ * The spec loader replaces a circular reference with the string
+ * "circular(Name)", or "circular()" when the target has no title.
+ * Returns the name ("" when untitled), or undefined for other values.
+ */
+export function circularName(value: unknown): string | undefined {
+  if (typeof value !== "string") {
+    return undefined;
+  }
+  return value.match(/^circular\(([\s\S]*)\)$/)?.[1];
+}
+
 export function getSchemaName(
   schema: SchemaObject,
   circular?: boolean
 ): string {
+  const name = circularName(schema);
+  if (name !== undefined) {
+    return name || "object";
+  }
+
   if (schema.items) {
     const items = schema.items as SchemaObject;
     const inner = getSchemaName(items, circular);
