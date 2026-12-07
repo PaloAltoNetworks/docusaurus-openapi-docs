@@ -443,6 +443,46 @@ paths:
               schema:
                 $ref: "#/components/schemas/DeepNestedDiscriminatorBase"
 
+  /discriminator-in-oneof-member:
+    put:
+      tags:
+        - discriminator
+      summary: Discriminator in a oneOf Member
+      description: |
+        A `oneOf` whose second member declares its own discriminator. The body
+        shows `oneOf` tabs for both members (#1762). The `StoredSecret` tab
+        shows the `VAULT` and `AWS` discriminator tabs.
+
+        Schema:
+        ```yaml
+        Secret:
+          oneOf:
+            - type: string
+            - $ref: "#/components/schemas/StoredSecret"
+        StoredSecret:
+          type: object
+          properties:
+            store:
+              type: string
+              enum: [VAULT, AWS]
+          oneOf:
+            - $ref: "#/components/schemas/VaultSecret"
+            - $ref: "#/components/schemas/AwsSecret"
+          discriminator:
+            propertyName: store
+            mapping:
+              VAULT: "#/components/schemas/VaultSecret"
+              AWS: "#/components/schemas/AwsSecret"
+        ```
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Secret"
+      responses:
+        "204":
+          description: Stored
+
 components:
   schemas:
     BaseBasic:
@@ -944,3 +984,52 @@ components:
               type: string
       required:
         - mode
+
+    Secret:
+      oneOf:
+        - type: string
+        - $ref: "#/components/schemas/StoredSecret"
+
+    StoredSecret:
+      title: StoredSecret
+      type: object
+      required:
+        - store
+      properties:
+        store:
+          type: string
+          enum: [VAULT, AWS]
+      oneOf:
+        - $ref: "#/components/schemas/VaultSecret"
+        - $ref: "#/components/schemas/AwsSecret"
+      discriminator:
+        propertyName: store
+        mapping:
+          VAULT: "#/components/schemas/VaultSecret"
+          AWS: "#/components/schemas/AwsSecret"
+
+    VaultSecret:
+      title: VaultSecret
+      type: object
+      required:
+        - store
+        - path
+      properties:
+        store:
+          type: string
+          const: VAULT
+        path:
+          type: string
+
+    AwsSecret:
+      title: AwsSecret
+      type: object
+      required:
+        - store
+        - arn
+      properties:
+        store:
+          type: string
+          const: AWS
+        arn:
+          type: string

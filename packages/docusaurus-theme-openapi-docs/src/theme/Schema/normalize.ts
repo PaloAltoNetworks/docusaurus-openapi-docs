@@ -7,6 +7,7 @@
 
 // eslint-disable-next-line import/no-extraneous-dependencies
 import { merge } from "allof-merge";
+import isEqual from "lodash/isEqual";
 
 import { circularName } from "../../markdown/circular";
 
@@ -138,10 +139,11 @@ const BRANCH_KEYS = ["oneOf", "anyOf", "allOf"] as const;
  * Cached recursive discriminator lookup. Returns O(1) on repeated calls
  * with the same object reference (common after normalizeSchema).
  *
- * Only `allOf` branches are searched: every member of an `allOf` applies to
- * the value, so its discriminator applies to the whole schema. A discriminator
- * on a `oneOf`/`anyOf` member applies to that member only, and the member
- * renders it when it is visited as its own schema.
+ * Every member of an `allOf` applies to the value, so the first discriminator
+ * found in one applies to the whole schema. A discriminator on a `oneOf` or
+ * `anyOf` member applies to that member only. It applies to the whole schema
+ * only when every member has the same discriminator, as when the members are
+ * subtypes of one base. Otherwise each member renders its own (#1762).
  */
 export function getDiscriminator(schema: any): any | undefined {
   if (!schema || typeof schema !== "object") return undefined;
@@ -152,10 +154,20 @@ export function getDiscriminator(schema: any): any | undefined {
   discriminatorCache.set(schema, null);
 
   let result: any | undefined = schema.discriminator;
-  if (!result && Array.isArray(schema.allOf)) {
-    for (const branch of schema.allOf) {
-      result = getDiscriminator(branch);
-      if (result) break;
+  for (const key of BRANCH_KEYS) {
+    if (result) break;
+    const branches = schema[key];
+    if (!Array.isArray(branches) || branches.length === 0) continue;
+    if (key === "allOf") {
+      for (const branch of branches) {
+        result = getDiscriminator(branch);
+        if (result) break;
+      }
+    } else {
+      const found = branches.map((branch) => getDiscriminator(branch));
+      if (found.every((discriminator) => isEqual(discriminator, found[0]))) {
+        result = found[0];
+      }
     }
   }
 

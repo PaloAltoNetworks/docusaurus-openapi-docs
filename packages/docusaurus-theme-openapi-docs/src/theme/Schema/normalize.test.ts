@@ -255,6 +255,27 @@ describe("getDiscriminator", () => {
     expect(getDiscriminator(schema)).toBeUndefined();
   });
 
+  it("borrows the discriminator that every oneOf member shares", () => {
+    const base = { discriminator: { propertyName: "kind" } };
+    const schema = {
+      oneOf: [
+        { allOf: [base, { title: "A" }] },
+        { allOf: [base, { title: "B" }] },
+      ],
+    };
+    expect(getDiscriminator(schema)).toEqual({ propertyName: "kind" });
+  });
+
+  it("ignores oneOf members whose discriminators differ", () => {
+    const schema = {
+      oneOf: [
+        { discriminator: { propertyName: "kind" } },
+        { discriminator: { propertyName: "type" } },
+      ],
+    };
+    expect(getDiscriminator(schema)).toBeUndefined();
+  });
+
   it("finds discriminator in allOf branches", () => {
     const schema = {
       allOf: [

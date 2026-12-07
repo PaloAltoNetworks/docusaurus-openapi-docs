@@ -692,7 +692,7 @@ describe("discriminator hosts", () => {
     expect(row(view, "request-kind")).not.toContain("Possible values");
   });
 
-  it("keeps the nested tabs of a variant with its own variants", () => {
+  it("keeps the tabs of an anyOf member with its own variants", () => {
     const cat = { title: "Cat", ...variant("cat", { meow: {} }, []) };
     const dog = { title: "Dog", ...variant("dog", { bark: {} }, []) };
     const pet = {
@@ -703,8 +703,9 @@ describe("discriminator hosts", () => {
       oneOf: [cat, dog],
     };
     const view = body({ anyOf: [pet, { title: "None", type: "object" }] });
-    expect(ids(view)).toContain("request-Pet.Cat.meow");
-    expect(ids(view)).toContain("request-Pet.Dog.bark");
+    expect(view).toContain("anyOf");
+    expect(ids(view)).toContain("request-Cat.meow");
+    expect(ids(view)).toContain("request-Dog.bark");
   });
 
   it("keeps a shared field in the tab of the one variant that requires it", () => {
@@ -774,5 +775,66 @@ describe("discriminator hosts", () => {
       ],
     });
     expect(ids(view)).toEqual([]);
+  });
+});
+
+describe("discriminators in oneOf members", () => {
+  const body = (schema: any) =>
+    serverMarkup(
+      React.createElement(RequestSchema, {
+        title: "Body",
+        body: { content: { "application/json": { schema } } },
+      }),
+      "classic"
+    );
+  const tabs = (view: string) =>
+    [...view.matchAll(/role="tab"[^>]*>(?:<[^>]+>)*([^<]+)/g)]
+      .map((match) => match[1])
+      .filter(
+        (label) =>
+          !["application/json", "Body", "Example (auto)"].includes(label)
+      );
+  const secret = (name: string, field: string) => ({
+    title: `${name}Secret`,
+    type: "object",
+    required: ["store", field],
+    properties: { store: { type: "string", const: name }, [field]: {} },
+  });
+  const vault = secret("VAULT", "path");
+  const aws = secret("AWS", "arn");
+  const stored = {
+    title: "StoredSecret",
+    type: "object",
+    required: ["store"],
+    properties: { store: { type: "string", enum: ["VAULT", "AWS"] } },
+    oneOf: [vault, aws],
+    discriminator: {
+      propertyName: "store",
+      mapping: { VAULT: vault, AWS: aws },
+    },
+  };
+
+  it("keeps every member when one member has a discriminator (#1762)", () => {
+    const view = body({ oneOf: [{ type: "string" }, stored] });
+    expect(view).toContain("oneOf");
+    expect(tabs(view)).toEqual(["string", "StoredSecret"]);
+  });
+
+  it("shows the member's own discriminator in its tab", () => {
+    const view = body({ oneOf: [stored, { type: "string" }] });
+    expect(tabs(view)).toEqual(["StoredSecret", "string", "VAULT", "AWS"]);
+  });
+
+  it("shows one set of tabs for subtypes of one base", () => {
+    const base = {
+      type: "object",
+      discriminator: { propertyName: "kind" },
+      properties: { kind: { type: "string" } },
+    };
+    const cat = { title: "Cat", allOf: [base, { properties: { meow: {} } }] };
+    const dog = { title: "Dog", allOf: [base, { properties: { bark: {} } }] };
+    const view = body({ oneOf: [cat, dog] });
+    expect(view).not.toContain("oneOf");
+    expect(tabs(view)).toEqual(["Cat", "Dog"]);
   });
 });

@@ -1218,8 +1218,9 @@ const SchemaNode: React.FC<SchemaProps> = ({
   schemaPath,
 }) => {
   const schema = useMemo(() => normalizeSchema(rawSchema), [rawSchema]);
-  // Resolve discriminator recursively so nested oneOf/anyOf/allOf compositions
-  // can still render discriminator tabs. Cached via getDiscriminator so per-
+  // Resolve discriminator recursively so a discriminator in an allOf member,
+  // or one that every oneOf/anyOf member shares, still renders discriminator
+  // tabs (see getDiscriminator). Cached via getDiscriminator so per-
   // render cost is O(1) amortized (see #1525). The host merges its allOf, so
   // the fields of every member show.
   const discriminatorHost = useMemo(() => {
