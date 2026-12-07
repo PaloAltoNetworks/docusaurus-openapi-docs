@@ -825,6 +825,59 @@ describe("discriminators in oneOf members", () => {
     expect(tabs(view)).toEqual(["StoredSecret", "string", "VAULT", "AWS"]);
   });
 
+  it("shows one set of tabs for subtypes with loader-cut mappings", () => {
+    const subtype = (title: string, field: string, mapping: any) => ({
+      title,
+      allOf: [
+        {
+          type: "object",
+          discriminator: { propertyName: "kind", mapping },
+          properties: { kind: { type: "string" }, name: { type: "string" } },
+        },
+        { properties: { [field]: { type: "string" } } },
+      ],
+    });
+    const cat = subtype("Cat", "meow", {
+      cat: "circular(Cat)",
+      dog: {
+        title: "Dog",
+        allOf: ["circular(Base)", { properties: { bark: {} } }],
+      },
+    });
+    const dog = subtype("Dog", "bark", {
+      cat: { title: "Cat", properties: { meow: {} } },
+      dog: "circular(Dog)",
+    });
+    const view = body({ oneOf: [cat, dog, { type: "null" }] });
+    expect(view).not.toContain("oneOf");
+    expect(tabs(view)).toEqual(["cat", "dog"]);
+    expect(view).toContain('id="request-cat.meow"');
+    expect(view).not.toContain('id="request-cat.bark"');
+    expect(view).toContain('id="request-dog.name"');
+  });
+
+  it("keeps separate polymorphic members apart", () => {
+    const polymorphic = (title: string, a: string, b: string) => ({
+      title,
+      type: "object",
+      discriminator: { propertyName: "type" },
+      properties: { type: { type: "string" } },
+      oneOf: [
+        { title: a, properties: { [a.toLowerCase()]: {} } },
+        { title: b, properties: { [b.toLowerCase()]: {} } },
+      ],
+    });
+    const view = body({
+      oneOf: [
+        polymorphic("Shape", "Circle", "Square"),
+        polymorphic("Animal", "Cat", "Dog"),
+      ],
+    });
+    expect(view).toContain("oneOf");
+    expect(tabs(view).slice(0, 2)).toEqual(["Shape", "Animal"]);
+    expect(view).not.toContain("[`Shape`, `Animal`]");
+  });
+
   it("shows one set of tabs for subtypes of one base", () => {
     const base = {
       type: "object",

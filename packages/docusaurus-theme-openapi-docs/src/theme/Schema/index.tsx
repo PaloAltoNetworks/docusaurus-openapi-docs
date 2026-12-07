@@ -21,6 +21,7 @@ import {
   isCircularMarker,
   mergeAllOf,
   normalizeSchema,
+  sameDiscriminator,
 } from "@theme/Schema/normalize";
 import {
   SchemaDepthProvider,
@@ -500,13 +501,7 @@ function repeatsHostTabs(own: any, discriminator: any, variant: any): boolean {
     return false;
   }
   if (own.mapping) {
-    return (
-      Boolean(discriminator.mapping) &&
-      isEqual(
-        Object.keys(own.mapping).sort(),
-        Object.keys(discriminator.mapping).sort()
-      )
-    );
+    return sameDiscriminator(own, discriminator);
   }
   return !(variant.oneOf ?? variant.anyOf)?.length;
 }
@@ -527,9 +522,21 @@ function discriminatorModel(
 ): DiscriminatorModel {
   const name = discriminator.propertyName;
   const hostProperties: Record<string, any> = host.properties ?? {};
+  const members = (host.oneOf ?? host.anyOf ?? []) as any[];
+  // A mapping borrowed from a subtype holds copies that the spec loader cut
+  // at cycles; the union member with the same title is the full schema.
+  const resolve = (variant: any) => {
+    const title = circularName(variant) || variant?.title;
+    return (
+      (title && members.find((member) => member?.title === title)) ?? variant
+    );
+  };
   const listed: [string, any][] = discriminator.mapping
-    ? Object.entries(discriminator.mapping)
-    : ((host.oneOf ?? host.anyOf ?? []) as any[]).map((variant, index) => [
+    ? Object.entries(discriminator.mapping).map(([key, variant]) => [
+        key,
+        resolve(variant),
+      ])
+    : members.map((variant, index) => [
         variant?.title ?? `PROP${index}`,
         variant,
       ]);

@@ -483,6 +483,50 @@ paths:
         "204":
           description: Stored
 
+  /discriminator-subtype-union:
+    put:
+      tags:
+        - discriminator
+      summary: oneOf of Subtypes of One Base
+      description: |
+        A nullable `oneOf` whose members extend one base that declares the
+        discriminator and its mapping. The body shows one set of discriminator
+        tabs (`cat`, `dog`), and each tab shows only the fields of its subtype.
+
+        Schema:
+        ```yaml
+        AnimalBase:
+          type: object
+          required: [kind]
+          properties:
+            kind:
+              type: string
+            name:
+              type: string
+          discriminator:
+            propertyName: kind
+            mapping:
+              cat: "#/components/schemas/CatSubtype"
+              dog: "#/components/schemas/DogSubtype"
+        CatSubtype:
+          allOf:
+            - $ref: "#/components/schemas/AnimalBase"
+            - properties:
+                meow:
+                  type: string
+        ```
+      requestBody:
+        content:
+          application/json:
+            schema:
+              oneOf:
+                - $ref: "#/components/schemas/CatSubtype"
+                - $ref: "#/components/schemas/DogSubtype"
+                - type: "null"
+      responses:
+        "204":
+          description: Stored
+
 components:
   schemas:
     BaseBasic:
@@ -1033,3 +1077,37 @@ components:
           const: AWS
         arn:
           type: string
+
+    AnimalBase:
+      title: AnimalBase
+      type: object
+      required:
+        - kind
+      properties:
+        kind:
+          type: string
+        name:
+          type: string
+      discriminator:
+        propertyName: kind
+        mapping:
+          cat: "#/components/schemas/CatSubtype"
+          dog: "#/components/schemas/DogSubtype"
+
+    CatSubtype:
+      title: CatSubtype
+      allOf:
+        - $ref: "#/components/schemas/AnimalBase"
+        - type: object
+          properties:
+            meow:
+              type: string
+
+    DogSubtype:
+      title: DogSubtype
+      allOf:
+        - $ref: "#/components/schemas/AnimalBase"
+        - type: object
+          properties:
+            bark:
+              type: string
