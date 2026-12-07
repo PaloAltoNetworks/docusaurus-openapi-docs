@@ -521,6 +521,90 @@ describe("discriminator hosts", () => {
     expect(view).not.toContain(">object<");
   });
 
+  it("does not repeat shared fields in array items with a discriminator", () => {
+    const a = variant("a", { id: { type: "string" }, propA: {} }, []);
+    const b = variant("b", { id: { type: "string" }, propB: {} }, []);
+    const view = body({
+      type: "array",
+      items: {
+        type: "object",
+        discriminator: { propertyName: "kind", mapping: { a, b } },
+        properties: { kind: { type: "string" }, id: { type: "string" } },
+      },
+    });
+    expect(ids(view).filter((id) => id.endsWith(".id"))).toEqual([]);
+    expect(ids(view).some((id) => id.endsWith("a.propA"))).toBe(true);
+  });
+
+  it("makes a host field required when every variant requires it", () => {
+    const a = variant("a", { name: { type: "string" } }, ["kind", "name"]);
+    const b = variant("b", { name: { type: "string" } }, ["kind", "name"]);
+    const view = body({
+      type: "object",
+      discriminator: { propertyName: "kind", mapping: { a, b } },
+      properties: { kind: { type: "string" }, name: { type: "string" } },
+      oneOf: [a, b],
+    });
+    expect(row(view, "request-name")).toContain("required");
+  });
+
+  it("keeps a shared field that a variant defines differently", () => {
+    const a = variant("a", { value: { type: "integer" } }, []);
+    const b = variant("b", { value: { type: "string" } }, []);
+    const view = body({
+      type: "object",
+      discriminator: { propertyName: "kind", mapping: { a, b } },
+      properties: { kind: { type: "string" }, value: {} },
+      oneOf: [a, b],
+    });
+    expect(ids(view)).toEqual([
+      "request-kind",
+      "request-a.value",
+      "request-b.value",
+      "request-value",
+    ]);
+  });
+
+  it("shows no body for a variant whose only extra is additionalProperties: false", () => {
+    const a = {
+      ...variant("a", { id: { type: "string" } }, []),
+      additionalProperties: false,
+    };
+    const view = body({
+      type: "object",
+      discriminator: { propertyName: "kind", mapping: { a } },
+      properties: { kind: { type: "string" }, id: { type: "string" } },
+      oneOf: [a],
+    });
+    expect(view).not.toContain(">object<");
+  });
+
+  it("names the discriminator type from the variants when the host lacks it", () => {
+    const a = variant("a", {}, []);
+    const view = body({
+      type: "object",
+      discriminator: { propertyName: "kind", mapping: { a } },
+      properties: { id: { type: "string" } },
+    });
+    expect(row(view, "request-kind")).toContain("string");
+  });
+
+  it("shows the description of the discriminator field and of each variant", () => {
+    const base = { type: "object", properties: { kind: { type: "string" } } };
+    const dog = {
+      allOf: [base, { description: "A dog", properties: { bark: {} } }],
+    };
+    const view = body({
+      type: "object",
+      description: "A pet",
+      discriminator: { propertyName: "kind", mapping: { dog } },
+      properties: { kind: { type: "string", description: "Kind of pet" } },
+    });
+    expect(row(view, "request-kind")).toContain("Kind of pet");
+    expect(row(view, "request-kind")).not.toContain("A pet");
+    expect(view.match(/A dog/g)).toHaveLength(1);
+  });
+
   it("hides a read-only host in a request", () => {
     const a = variant("a", {}, []);
     const view = body({

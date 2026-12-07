@@ -313,27 +313,16 @@ const Properties: React.FC<SchemaProps> = ({
   schemaType,
   schemaPath,
 }) => {
-  const discriminator = schema.discriminator;
-  if (discriminator && !discriminator.mapping) {
-    const anyOneOf = schema.oneOf ?? schema.anyOf ?? {};
-    const inferredMapping = {} as any;
-    Object.entries(anyOneOf).map(([_, anyOneSchema]: [string, any]) => {
-      // ensure discriminated property only renders once
-      if (
-        schema.properties![discriminator.propertyName] &&
-        anyOneSchema.properties[discriminator.propertyName]
-      )
-        delete anyOneSchema.properties[discriminator.propertyName];
-      return (inferredMapping[anyOneSchema.title] = anyOneSchema);
-    });
-    discriminator["mapping"] = inferredMapping;
+  if (schema.discriminator) {
+    return (
+      <DiscriminatorNode
+        discriminator={schema.discriminator}
+        schema={schema}
+        schemaType={schemaType}
+      />
+    );
   }
   if (Object.keys(schema.properties as {}).length === 0) {
-    // Hide placeholder only for discriminator cleanup artifacts; preserve
-    // empty object rendering for schemas that intentionally define no properties.
-    if (discriminator) {
-      return null;
-    }
     return (
       <SchemaItem
         collapsible={false}
@@ -358,7 +347,7 @@ const Properties: React.FC<SchemaProps> = ({
                 ? schema.required.includes(key)
                 : false
             }
-            discriminator={discriminator}
+            discriminator={false}
             schemaType={schemaType}
             schemaPath={schemaPath ? `${schemaPath}.${key}` : undefined}
           />
@@ -368,7 +357,11 @@ const Properties: React.FC<SchemaProps> = ({
   );
 };
 
-type DiscriminatorVariant = [string, any];
+interface DiscriminatorVariant {
+  key: string;
+  schema: any;
+  description?: string;
+}
 
 interface DiscriminatorRowProps {
   name: string;
@@ -392,7 +385,9 @@ const DiscriminatorRow: React.FC<DiscriminatorRowProps> = ({
   const anchorId = useFieldAnchor(name);
   const qualifier = getQualifierMessage({
     ...discriminator,
-    mapping: Object.fromEntries(variants),
+    mapping: Object.fromEntries(
+      variants.map((variant) => [variant.key, variant.schema])
+    ),
   });
 
   return (
@@ -424,21 +419,21 @@ const DiscriminatorRow: React.FC<DiscriminatorRowProps> = ({
           {qualifier && <MarkdownWrapper text={qualifier} />}
         </div>
         <DiscriminatorTabs className="openapi-tabs__discriminator">
-          {variants.map(([key, variant], index) => (
+          {variants.map((variant, index) => (
             // @ts-ignore
             <TabItem
               key={index}
-              label={key}
+              label={variant.key}
               value={`${index}-item-discriminator`}
             >
-              {variant?.description && (
+              {variant.description && (
                 <div style={{ marginLeft: "1rem" }}>
                   <MarkdownWrapper text={variant.description} />
                 </div>
               )}
-              {hasVariantFields(variant) && (
-                <FieldAnchorScope name={key}>
-                  <SchemaNode schema={variant} schemaType={schemaType} />
+              {hasVariantFields(variant.schema) && (
+                <FieldAnchorScope name={variant.key}>
+                  <SchemaNode schema={variant.schema} schemaType={schemaType} />
                 </FieldAnchorScope>
               )}
             </TabItem>
@@ -449,64 +444,18 @@ const DiscriminatorRow: React.FC<DiscriminatorRowProps> = ({
   );
 };
 
-const PropertyDiscriminator: React.FC<SchemaEdgeProps> = ({
-  name,
-  schemaName,
-  schema,
-  schemaType,
-  discriminator,
-  required,
-}) => {
-  if (!schema) {
-    return null;
-  }
-
-  return (
-    <>
-      <DiscriminatorRow
-        name={name}
-        schemaName={schemaName}
-        description={schema.description}
-        discriminator={discriminator}
-        variants={Object.entries(discriminator.mapping ?? {})}
-        schemaType={schemaType}
-        required={Array.isArray(required) ? required.includes(name) : required}
-      />
-      {schema.properties &&
-        Object.entries(schema.properties as {}).map(
-          ([key, val]: [string, any]) =>
-            key !== discriminator.propertyName && (
-              <SchemaEdge
-                key={key}
-                name={key}
-                schema={val}
-                required={
-                  Array.isArray(schema.required)
-                    ? schema.required.includes(key)
-                    : false
-                }
-                discriminator={false}
-                schemaType={schemaType}
-              />
-            )
-        )}
-    </>
-  );
-};
-
-const VARIANT_FIELD_KEYS = [
-  "properties",
-  "additionalProperties",
-  "items",
-  "oneOf",
-  "anyOf",
-  "allOf",
-];
+const VARIANT_FIELD_KEYS = ["properties", "items", "oneOf", "anyOf", "allOf"];
 
 /** False for a variant that adds nothing to the fields the host shows. */
 function hasVariantFields(variant: any): boolean {
   if (!variant || typeof variant !== "object") {
     return variant !== undefined;
+  }
+  if (
+    variant.additionalProperties &&
+    typeof variant.additionalProperties === "object"
+  ) {
+    return true;
   }
   return VARIANT_FIELD_KEYS.some((key) =>
     key === "properties"
@@ -515,74 +464,90 @@ function hasVariantFields(variant: any): boolean {
   );
 }
 
+function sameSchema(a: unknown, b: unknown): boolean {
+  return a === b || JSON.stringify(a) === JSON.stringify(b);
+}
+
+interface DiscriminatorModel {
+  variants: DiscriminatorVariant[];
+  property: any;
+  isRequired: (name: string) => boolean;
+}
+
 /**
- * The variants of a discriminator, with the fields that the host already
- * shows removed, so that each field shows one time.
+ * The variants of a discriminator. A variant field that the host shows with
+ * the same definition is removed, so that each field shows one time.
  */
-function discriminatorVariants(
+function discriminatorModel(
   host: SchemaObject,
   discriminator: any
-): DiscriminatorVariant[] {
-  const listed: DiscriminatorVariant[] = discriminator.mapping
+): DiscriminatorModel {
+  const name = discriminator.propertyName;
+  const hostProperties: Record<string, any> = host.properties ?? {};
+  const listed: [string, any][] = discriminator.mapping
     ? Object.entries(discriminator.mapping)
     : ((host.oneOf ?? host.anyOf ?? []) as any[]).map((variant, index) => [
         variant?.title ?? `PROP${index}`,
         variant,
       ]);
-  const hostNames = new Set([
-    discriminator.propertyName,
-    ...Object.keys(host.properties ?? {}),
+  const merged = listed.map(([key, variant]): [string, any] => [
+    key,
+    variant && typeof variant === "object" && variant.allOf
+      ? mergeAllOf(variant)
+      : variant,
   ]);
-  return listed.map(([key, variant]) => {
+  const objects = merged
+    .map(([, variant]) => variant)
+    .filter((variant) => variant && typeof variant === "object");
+
+  const variants = merged.map(([key, variant]): DiscriminatorVariant => {
     if (!variant || typeof variant !== "object") {
-      return [key, variant];
+      return { key, schema: variant };
     }
-    const merged = variant.allOf ? mergeAllOf(variant) : variant;
-    const { discriminator: own, ...rest } = merged;
+    const { discriminator: own, description, ...rest } = variant;
     const view =
-      own?.propertyName === discriminator.propertyName ? rest : merged;
+      own && own.propertyName !== name ? { ...rest, discriminator: own } : rest;
     if (!view.properties) {
-      return [key, view];
+      return { key, schema: view, description };
     }
-    return [
-      key,
-      {
-        ...view,
-        description: variant.description,
-        properties: Object.fromEntries(
-          Object.entries(view.properties).filter(
-            ([name]) => !hostNames.has(name)
+    const properties = Object.fromEntries(
+      Object.entries(view.properties).filter(
+        ([field, definition]) =>
+          field !== name &&
+          !(
+            field in hostProperties &&
+            sameSchema(definition, hostProperties[field])
           )
-        ),
+      )
+    );
+    return {
+      key,
+      description,
+      schema: {
+        ...view,
+        properties,
         required: Array.isArray(view.required)
-          ? view.required.filter((name: string) => !hostNames.has(name))
+          ? view.required.filter((field: string) => field in properties)
           : view.required,
       },
-    ];
+    };
   });
-}
 
-function isDiscriminatorRequired(
-  host: SchemaObject,
-  discriminator: any
-): boolean {
-  const name = discriminator.propertyName;
-  if (Array.isArray(host.required) && host.required.includes(name)) {
-    return true;
-  }
-  const variants = Object.values(
-    discriminator.mapping ?? host.oneOf ?? host.anyOf ?? {}
-  ).map((variant: any) => (variant?.allOf ? mergeAllOf(variant) : variant));
-  const defining = variants.filter(
-    (variant: any) => variant?.properties?.[name]
-  );
-  return (
-    defining.length > 0 &&
-    defining.every(
-      (variant: any) =>
-        Array.isArray(variant.required) && variant.required.includes(name)
-    )
-  );
+  const hostRequired = Array.isArray(host.required) ? host.required : [];
+  return {
+    variants,
+    property:
+      hostProperties[name] ??
+      findPropertyDeep(host, name) ??
+      objects.find((variant) => variant.properties?.[name])?.properties[name],
+    isRequired: (field) =>
+      hostRequired.includes(field) ||
+      (objects.length > 0 &&
+        objects.every(
+          (variant) =>
+            Array.isArray(variant.required) && variant.required.includes(field)
+        )),
+  };
 }
 
 interface DiscriminatorNodeProps {
@@ -593,8 +558,8 @@ interface DiscriminatorNodeProps {
 
 /**
  * Shows the host fields one time, in order, with the discriminator field at
- * its own position. Its tabs show the fields that only the selected variant
- * has.
+ * its own position. Its tabs show the fields of the selected variant that
+ * the host does not show.
  */
 const DiscriminatorNode: React.FC<DiscriminatorNodeProps> = ({
   discriminator,
@@ -602,12 +567,8 @@ const DiscriminatorNode: React.FC<DiscriminatorNodeProps> = ({
   schemaType,
 }) => {
   const name = discriminator.propertyName;
-  const variants = useMemo(
-    () => discriminatorVariants(schema, discriminator),
-    [schema, discriminator]
-  );
-  const required = useMemo(
-    () => isDiscriminatorRequired(schema, discriminator),
+  const model = useMemo(
+    () => discriminatorModel(schema, discriminator),
     [schema, discriminator]
   );
 
@@ -615,36 +576,32 @@ const DiscriminatorNode: React.FC<DiscriminatorNodeProps> = ({
     <DiscriminatorRow
       key={name}
       name={name}
-      schemaName={getSchemaName(findPropertyDeep(schema, name) ?? {})}
-      description={schema.description}
+      schemaName={getSchemaName(model.property ?? {})}
+      description={model.property?.description}
       discriminator={discriminator}
-      variants={variants}
+      variants={model.variants}
       schemaType={schemaType}
-      required={required}
+      required={model.isRequired(name)}
     />
   );
-  const properties = Object.entries(schema.properties ?? {});
 
   return (
     <>
       {!schema.properties?.[name] && row}
-      {properties.map(([key, value]: [string, any]) =>
-        key === name ? (
-          row
-        ) : (
-          <SchemaEdge
-            key={key}
-            name={key}
-            schema={value}
-            required={
-              Array.isArray(schema.required)
-                ? schema.required.includes(key)
-                : false
-            }
-            discriminator={false}
-            schemaType={schemaType}
-          />
-        )
+      {Object.entries(schema.properties ?? {}).map(
+        ([key, value]: [string, any]) =>
+          key === name ? (
+            row
+          ) : (
+            <SchemaEdge
+              key={key}
+              name={key}
+              schema={value}
+              required={model.isRequired(key)}
+              discriminator={false}
+              schemaType={schemaType}
+            />
+          )
       )}
     </>
   );
@@ -918,7 +875,6 @@ const SchemaEdge: React.FC<SchemaEdgeProps> = ({
   name,
   schema,
   required,
-  discriminator,
   schemaType,
   schemaPath,
 }) => {
@@ -944,19 +900,6 @@ const SchemaEdge: React.FC<SchemaEdgeProps> = ({
   }
 
   const schemaName = getSchemaName(schema);
-
-  if (discriminator && discriminator.propertyName === name) {
-    return (
-      <PropertyDiscriminator
-        name={name}
-        schemaName={schemaName}
-        schema={schema}
-        schemaType={schemaType}
-        discriminator={discriminator}
-        required={required}
-      />
-    );
-  }
 
   if (schema.oneOf || schema.anyOf) {
     // return <AnyOneOf schema={schema} schemaType={schemaType} />;
