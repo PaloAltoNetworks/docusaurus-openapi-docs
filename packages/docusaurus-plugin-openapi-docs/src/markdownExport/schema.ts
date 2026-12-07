@@ -135,6 +135,18 @@ function schemaName(schema: SchemaObject): string {
   return getSchemaName(withCircularItems(schema));
 }
 
+/**
+ * Whether the type name already shows the title, as in "Pet", "Pet[]" or
+ * "Pet (object)", so the title line would repeat it.
+ */
+function namesTitle(schema: SchemaObject): boolean {
+  const name = schemaName(schema)
+    .replace(/(\[\])+$/, "")
+    .replace(/^\((.*)\)$/, "$1");
+  const title = schema.title ?? "";
+  return name === title || name.startsWith(`${title} (`);
+}
+
 function withCircularItems(schema: SchemaObject): SchemaObject {
   if (!schema.items || typeof schema.items !== "object") return schema;
   const name = markerName(schema.items);
@@ -534,7 +546,7 @@ function fieldLine(
   const details = [typeLabel(s), ...(required ? ["required"] : []), ...extra];
   details.push(...qualifiers(s));
   const lines = [`${indent}- ${code(path)} (${details.join(", ")})`];
-  const title = s.title && !schemaName(s).includes(s.title) ? s.title : "";
+  const title = s.title && !namesTitle(s) ? s.title : "";
   if (title && !s.description) {
     lines.push(`${indent}  ${title}`);
   }
@@ -929,7 +941,7 @@ export function formatSchema(schema: unknown): string {
   if (details.length > 1) {
     lines[0] += ` (${details.slice(1).join(", ")})`;
   }
-  if (s.title && !s.description && !schemaName(s).includes(s.title)) {
+  if (s.title && !s.description && !namesTitle(s)) {
     lines.push("", s.title);
   }
   if (s.description) {

@@ -14,5 +14,5 @@ export function circularName(value: unknown): string | undefined {
   if (typeof value !== "string") {
     return undefined;
   }
-  return value.match(/^circular\((.*)\)$/)?.[1];
+  return value.match(/^circular\(([\s\S]*)\)$/)?.[1];
 }

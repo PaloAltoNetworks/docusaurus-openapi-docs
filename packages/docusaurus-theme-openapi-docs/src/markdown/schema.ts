@@ -86,11 +86,9 @@ function prettyName(schema: SchemaObject, circular?: boolean) {
   }
 
   if (schema.allOf) {
-    if (typeof schema.allOf[0] === "string") {
-      // @ts-ignore
-      if (schema.allOf[0].includes("circular")) {
-        return schema.allOf[0];
-      }
+    const allOfName = circularName(schema.allOf[0]);
+    if (allOfName !== undefined) {
+      return allOfName || "object";
     }
     // Check if allOf contains an enum - if so, return the type from allOf
     const enumFromAllOf = getEnumFromSchema(schema);

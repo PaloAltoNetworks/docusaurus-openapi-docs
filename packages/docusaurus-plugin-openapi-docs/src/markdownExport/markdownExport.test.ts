@@ -262,6 +262,26 @@ describe("formatSchema", () => {
     expect(output).toContain("- `siblings` (object[][])");
   });
 
+  it("keeps a title that the item type name only contains", () => {
+    const output = formatSchema({
+      type: "object",
+      properties: {
+        comments: {
+          title: "Comment",
+          type: "array",
+          items: "circular(CommentThread)" as unknown as SchemaObject,
+        },
+        threads: {
+          title: "CommentThread",
+          type: "array",
+          items: "circular(CommentThread)" as unknown as SchemaObject,
+        },
+      },
+    });
+    expect(output).toContain("- `comments` (CommentThread[])\n  Comment\n");
+    expect(output).toContain("- `threads` (CommentThread[])\n  - ");
+  });
+
   it("keeps circular references nested in a merged allOf", () => {
     const output = formatSchema({
       allOf: [
