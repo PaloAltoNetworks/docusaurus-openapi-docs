@@ -401,3 +401,135 @@ describe.each(["classic", "modern"] as const)(
     });
   }
 );
+
+describe("discriminator hosts", () => {
+  const body = (schema: any) =>
+    serverMarkup(
+      React.createElement(RequestSchema, {
+        title: "Body",
+        body: { content: { "application/json": { schema } } },
+      }),
+      "classic"
+    );
+  const ids = (view: string) =>
+    [...view.matchAll(/id="(request-[^"]+)"/g)].map((match) => match[1]);
+  const row = (view: string, id: string) => {
+    const start = view.indexOf(`id="${id}"`);
+    const next = view.indexOf('id="request-', start + 1);
+    return view.slice(start, next === -1 ? undefined : next);
+  };
+  const variant = (
+    tag: string,
+    extra: Record<string, any>,
+    required: string[]
+  ) => ({
+    type: "object",
+    properties: { kind: { type: "string", enum: [tag] }, ...extra },
+    required,
+  });
+
+  it("shows the fields of every allOf member one time (#1750)", () => {
+    const a = variant("a", { propA: { type: "string" } }, ["kind"]);
+    const b = variant("b", { propB: { type: "integer" } }, ["kind"]);
+    const view = body({
+      type: "object",
+      discriminator: { propertyName: "kind", mapping: { a, b } },
+      properties: { kind: { type: "string" }, rootProp: { type: "integer" } },
+      required: ["rootProp"],
+      allOf: [
+        { oneOf: [a, b] },
+        {
+          type: "object",
+          properties: { sharedProp: { type: "string" } },
+          required: ["sharedProp"],
+        },
+      ],
+    });
+    expect(ids(view)).toEqual([
+      "request-sharedProp",
+      "request-kind",
+      "request-a.propA",
+      "request-b.propB",
+      "request-rootProp",
+    ]);
+    expect(row(view, "request-sharedProp")).toContain("required");
+    expect(row(view, "request-rootProp")).toContain("required");
+    expect(row(view, "request-kind")).toContain("required");
+  });
+
+  it("does not repeat base fields that the variants inherit", () => {
+    const base = {
+      type: "object",
+      properties: { id: { type: "string" }, kind: { type: "string" } },
+    };
+    const a = { allOf: [base, { properties: { propA: { type: "string" } } }] };
+    const b = { allOf: [base, { properties: { propB: { type: "string" } } }] };
+    const view = body({
+      discriminator: { propertyName: "kind", mapping: { a, b } },
+      allOf: [base, { oneOf: [a, b] }],
+    });
+    expect(ids(view)).toEqual([
+      "request-id",
+      "request-kind",
+      "request-a.propA",
+      "request-b.propB",
+    ]);
+  });
+
+  it("infers the variants without a mapping and does not change the spec", () => {
+    const discriminator = { propertyName: "kind" };
+    const a = { title: "A", ...variant("a", { a: { type: "string" } }, []) };
+    const b = { title: "B", ...variant("b", { b: { type: "string" } }, []) };
+    const view = body({
+      type: "object",
+      discriminator,
+      properties: { kind: { type: "string" }, shared: { type: "string" } },
+      oneOf: [a, b],
+    });
+    expect(ids(view)).toEqual([
+      "request-kind",
+      "request-A.a",
+      "request-B.b",
+      "request-shared",
+    ]);
+    expect(discriminator).toEqual({ propertyName: "kind" });
+    expect(a.properties.kind).toBeDefined();
+  });
+
+  it("does not make a host field required because one variant requires it", () => {
+    const a = variant("a", { shared: { type: "string" } }, ["kind", "shared"]);
+    const b = variant("b", {}, []);
+    const view = body({
+      type: "object",
+      discriminator: { propertyName: "kind", mapping: { a, b } },
+      properties: { kind: { type: "string" }, shared: { type: "string" } },
+      oneOf: [a, b],
+    });
+    expect(row(view, "request-shared")).not.toContain("required");
+    expect(row(view, "request-kind")).not.toContain("required");
+  });
+
+  it("shows no body for a variant that adds no fields", () => {
+    const a = { type: "object", description: "Only the base fields." };
+    const view = body({
+      type: "object",
+      discriminator: { propertyName: "kind", mapping: { a } },
+      properties: { kind: { type: "string" } },
+      oneOf: [a],
+    });
+    expect(view).toContain("Only the base fields.");
+    expect(view).not.toContain(">object<");
+  });
+
+  it("hides a read-only host in a request", () => {
+    const a = variant("a", {}, []);
+    const view = body({
+      discriminator: { propertyName: "kind", mapping: { a } },
+      allOf: [
+        { readOnly: true, properties: { kind: { type: "string" } } },
+        { oneOf: [a] },
+      ],
+    });
+    expect(ids(view)).toEqual([]);
+  });
+});
