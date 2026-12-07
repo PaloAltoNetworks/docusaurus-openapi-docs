@@ -8,6 +8,7 @@
 import { translate } from "@docusaurus/Translate";
 
 import { SchemaObject } from "../types";
+import { circularName } from "./circular";
 
 /**
  * Extracts enum values from a schema, including when wrapped in allOf.
@@ -127,12 +128,12 @@ export function getSchemaName(
   schema: SchemaObject,
   circular?: boolean
 ): string {
+  const name = circularName(schema);
+  if (name !== undefined) {
+    return name || "object";
+  }
+
   if (schema.items) {
-    // A circular reference arrives as the string "circular(Name)" or "circular()".
-    if (typeof schema.items === "string") {
-      const match = (schema.items as string).match(/^circular\((.*)\)$/);
-      return `${match?.[1] || "object"}[]`;
-    }
     const items = schema.items as SchemaObject;
     const inner = getSchemaName(items, circular);
     const needsParens =

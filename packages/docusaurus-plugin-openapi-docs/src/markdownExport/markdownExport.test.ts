@@ -236,6 +236,32 @@ describe("formatSchema", () => {
     expect(output).toContain("  - `children[]` (circular reference to Node)");
   });
 
+  it("names the item type of an array of circular references", () => {
+    const output = formatSchema({
+      allOf: [
+        {
+          type: "object",
+          properties: {
+            children: {
+              type: "array",
+              items: "circular(Node)" as unknown as SchemaObject,
+            },
+            siblings: {
+              type: "array",
+              items: {
+                type: "array",
+                items: "circular()" as unknown as SchemaObject,
+              },
+            },
+          },
+        },
+      ],
+    });
+    expect(output).toContain("- `children` (Node[])");
+    expect(output).toContain("  - `children[]` (circular reference to Node)");
+    expect(output).toContain("- `siblings` (object[][])");
+  });
+
   it("keeps circular references nested in a merged allOf", () => {
     const output = formatSchema({
       allOf: [

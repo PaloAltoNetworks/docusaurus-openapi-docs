@@ -123,4 +123,17 @@ describe("getSchemaName", () => {
     } as unknown as SchemaObject;
     expect(getSchemaName(schema)).toBe("TreeNode[][]");
   });
+
+  it("names a circular reference that is not an array item", () => {
+    const schema = "circular(Comment)" as unknown as SchemaObject;
+    expect(getSchemaName(schema)).toBe("Comment");
+  });
+
+  it("does not treat other strings in items as circular references", () => {
+    const schema = {
+      type: "array",
+      items: "string",
+    } as unknown as SchemaObject;
+    expect(getSchemaName(schema)).toBe("[]");
+  });
 });
