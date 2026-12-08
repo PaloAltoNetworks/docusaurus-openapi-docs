@@ -1231,6 +1231,34 @@ describe("discriminators next to oneOf choices", () => {
     expect(tabs(view)).toEqual(["Email", "Phone", "card"]);
   });
 
+  it("keeps the top-level discriminator and required list of a property", () => {
+    const pet = {
+      required: ["kind", "id"],
+      discriminator: { propertyName: "kind", mapping: { cat, dog } },
+      allOf: [
+        { properties: { kind: { type: "string" }, id: { type: "string" } } },
+        payment,
+      ],
+    };
+    const view = body({ type: "object", properties: { pet } });
+    expect(tabs(view)).toEqual(["Card", "Bank", "cat", "dog"]);
+    expect(view.split("openapi-schema__required").length - 1).toBe(2);
+  });
+
+  it("keeps the additional properties of items with oneOf groups", () => {
+    const view = body({
+      type: "array",
+      items: {
+        allOf: [
+          payment,
+          contact,
+          { additionalProperties: { type: "integer" } },
+        ],
+      },
+    });
+    expect(view).toContain("property name*");
+  });
+
   it("uses a single oneOf as the variants when there is no mapping", () => {
     const view = body(host([{ oneOf: [cat, dog] }]));
     expect(tabs(view)).toEqual(["Cat", "Dog"]);

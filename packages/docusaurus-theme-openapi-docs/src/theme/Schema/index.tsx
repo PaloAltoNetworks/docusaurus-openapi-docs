@@ -277,7 +277,7 @@ function withSeparateChoices(schema: any, merged: any): any {
     items: _items,
     ...header
   } = merged;
-  return { ...header, allOf: schema.allOf };
+  return { ...header, ...schema };
 }
 
 function withoutChoice(member: any): any {
@@ -1544,6 +1544,12 @@ const SchemaNode: React.FC<SchemaProps> = ({
               schema={mergedSchemas}
               schemaType={schemaType}
               schemaPath={schemaPath}
+            />
+          )}
+          {mergedSchemas.additionalProperties && (
+            <AdditionalProperties
+              schema={mergedSchemas}
+              schemaType={schemaType}
             />
           )}
           {mergedSchemas.items && (
