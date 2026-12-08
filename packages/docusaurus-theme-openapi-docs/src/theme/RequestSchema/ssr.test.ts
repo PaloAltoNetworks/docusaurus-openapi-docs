@@ -1259,6 +1259,18 @@ describe("discriminators next to oneOf choices", () => {
     expect(view).toContain("property name*");
   });
 
+  it("keeps the items qualifier of an array property with oneOf groups", () => {
+    const p = {
+      allOf: [
+        { type: "array", items: { type: "string", enum: ["a", "b"] } },
+        payment,
+        contact,
+      ],
+    };
+    const view = body({ type: "object", properties: { p } });
+    expect(view.split("[`a`, `b`]").length - 1).toBe(2);
+  });
+
   it("uses a single oneOf as the variants when there is no mapping", () => {
     const view = body(host([{ oneOf: [cat, dog] }]));
     expect(tabs(view)).toEqual(["Cat", "Dog"]);

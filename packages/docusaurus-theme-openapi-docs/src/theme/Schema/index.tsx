@@ -274,7 +274,6 @@ function withSeparateChoices(schema: any, merged: any): any {
     properties: _properties,
     required: _required,
     discriminator: _discriminator,
-    items: _items,
     ...header
   } = merged;
   return { ...header, ...schema };
