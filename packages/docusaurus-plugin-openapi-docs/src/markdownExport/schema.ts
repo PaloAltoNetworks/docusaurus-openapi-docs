@@ -5,6 +5,8 @@
  * LICENSE file in the root directory of this source tree.
  * ========================================================================== */
 
+import isEqual from "lodash/isEqual";
+
 import { code, fence, formatValue, indentLines } from "./utils";
 import { foldSiblingsIntoBranches, mergeAllOf } from "../markdown/createSchema";
 import { circularName, getSchemaName } from "../markdown/schema";
@@ -349,11 +351,13 @@ function separateChoices(schema: SchemaObject): number[] {
   const mapped = Object.values(discriminator.mapping ?? {});
   if (mapped.length > 0) {
     const names = new Set(mapped.map(refName).filter(Boolean));
-    const isVariant = (option: any) =>
-      mapped.includes(option) ||
+    const isVariant = (option: any, depth = 0): boolean =>
+      mapped.some((value) => value === option || isEqual(value, option)) ||
       names.has(refName(option)) ||
-      definesProperty(option, discriminator.propertyName);
-    return groups.filter((index) => !options(index).some(isVariant));
+      (depth < 3 &&
+        Array.isArray(option?.allOf) &&
+        option.allOf.some((member: any) => isVariant(member, depth + 1)));
+    return groups.filter((index) => !options(index).some((o) => isVariant(o)));
   }
   const hasVariants =
     schema.oneOf ||
@@ -662,7 +666,6 @@ function hasFields(schema: SchemaObject): boolean {
     schema.allOf ||
     schema.oneOf ||
     schema.anyOf ||
-    (schema as any)[CHOICES_MARKER] ||
     discriminatorMapping(schema)
   );
 }
@@ -723,21 +726,35 @@ function baseChildLines(
   if (hasFields(schema)) {
     return propertyLines(schema, path, indent, depth);
   }
-  if (schema.items !== undefined) {
-    const items = normalize(schema.items);
-    const target = circularTarget(items);
-    if (target !== undefined) {
-      return [
-        `${indent}- ${code(`${path}[]`)} (circular reference to ${target})`,
-      ];
-    }
-    const itemSchema = items as SchemaObject;
-    if (hasFields(itemSchema) || itemSchema.items !== undefined) {
-      return childLines(itemSchema, `${path}[]`, indent, depth + 1);
-    }
-    return scalarItemLines(itemSchema, `${path}[]`, indent);
+  return [
+    ...itemLines(schema, path, indent, depth),
+    ...choiceLines(schema, path, indent, depth),
+  ];
+}
+
+function itemLines(
+  schema: SchemaObject,
+  path: string,
+  indent: string,
+  depth: number
+): string[] {
+  if (schema.items === undefined) return [];
+  const items = normalize(schema.items);
+  const target = circularTarget(items);
+  if (target !== undefined) {
+    return [
+      `${indent}- ${code(`${path}[]`)} (circular reference to ${target})`,
+    ];
   }
-  return [];
+  const itemSchema = items as SchemaObject;
+  if (
+    hasFields(itemSchema) ||
+    itemSchema.items !== undefined ||
+    (itemSchema as any)[CHOICES_MARKER]
+  ) {
+    return childLines(itemSchema, `${path}[]`, indent, depth + 1);
+  }
+  return scalarItemLines(itemSchema, `${path}[]`, indent);
 }
 
 /**

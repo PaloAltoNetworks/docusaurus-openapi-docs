@@ -231,11 +231,13 @@ function separateChoices(schema: any, discriminator: any): number[] {
   const mapped = Object.values(discriminator.mapping ?? {});
   if (mapped.length > 0) {
     const names = new Set(mapped.map(refName).filter(Boolean));
-    const isVariant = (option: any) =>
-      mapped.includes(option) ||
+    const isVariant = (option: any, depth = 0): boolean =>
+      mapped.some((value) => value === option || isEqual(value, option)) ||
       names.has(refName(option)) ||
-      definesProperty(option);
-    return groups.filter((index) => !options(index).some(isVariant));
+      (depth < 3 &&
+        Array.isArray(option?.allOf) &&
+        option.allOf.some((member: any) => isVariant(member, depth + 1)));
+    return groups.filter((index) => !options(index).some((o) => isVariant(o)));
   }
   const hasVariants =
     schema.oneOf ||
@@ -250,11 +252,32 @@ function separateChoices(schema: any, discriminator: any): number[] {
   return groups.filter((index) => index !== source);
 }
 
+/** True when SchemaNode, not a merge, must render the allOf choices. */
 function hasSeparateChoices(schema: any): boolean {
+  if (!schema || typeof schema !== "object" || !Array.isArray(schema.allOf)) {
+    return false;
+  }
   const discriminator = getDiscriminator(schema);
-  return (
-    Boolean(discriminator) && separateChoices(schema, discriminator).length > 0
-  );
+  if (!discriminator) {
+    return (
+      schema.allOf.filter((item: any) => item?.oneOf || item?.anyOf).length > 1
+    );
+  }
+  return separateChoices(schema, discriminator).length > 0;
+}
+
+/** The merged header of a schema whose allOf choices SchemaNode renders. */
+function withSeparateChoices(schema: any, merged: any): any {
+  const {
+    oneOf: _oneOf,
+    anyOf: _anyOf,
+    properties: _properties,
+    required: _required,
+    discriminator: _discriminator,
+    items: _items,
+    ...header
+  } = merged;
+  return { ...header, allOf: schema.allOf };
 }
 
 function withoutChoice(member: any): any {
@@ -999,6 +1022,13 @@ const Items: React.FC<{
   }
 
   if (hasSeparateChoices(schema.items)) {
+    const host = mergeAllOf(schema.items) as SchemaObject;
+    if (
+      (schemaType === "request" && (schema.items.readOnly || host.readOnly)) ||
+      (schemaType === "response" && (schema.items.writeOnly || host.writeOnly))
+    ) {
+      return null;
+    }
     return (
       <>
         <OpeningArrayBracket />
@@ -1273,7 +1303,11 @@ const SchemaEdge: React.FC<SchemaEdgeProps> = ({
             Array.isArray(required) ? required.includes(name) : required
           }
           nullable={mergedSchemas.nullable}
-          schema={hasSeparateChoices(schema) ? schema : mergedSchemas}
+          schema={
+            hasSeparateChoices(schema)
+              ? withSeparateChoices(schema, mergedSchemas)
+              : mergedSchemas
+          }
           schemaType={schemaType}
           schemaPath={schemaPath}
         />

@@ -453,19 +453,40 @@ describe("formatSchema", () => {
     });
 
     it("does not repeat wrapped variants without a title", () => {
-      const withKind = (schema: any) => ({
-        allOf: [
-          {
-            ...schema,
-            title: undefined,
-            properties: { ...schema.properties, kind: { type: "string" } },
-          },
-        ],
+      const meow = { properties: { meow: { type: "string" } } };
+      const bark = { properties: { bark: { type: "string" } } };
+      const markdown = formatSchema({
+        ...host([{ oneOf: [{ allOf: [meow] }, { allOf: [bark] }] }]),
+        discriminator: {
+          propertyName: "kind",
+          mapping: { cat: meow, dog: bark },
+        },
+      });
+      expect(markdown.split("`meow`").length - 1).toBe(1);
+    });
+
+    it("keeps a group whose options share the discriminator property", () => {
+      const named = (title: string, field: string) => ({
+        title,
+        properties: { kind: { type: "string" }, [field]: { type: "string" } },
       });
       const markdown = formatSchema(
-        host([{ oneOf: [withKind(cat), withKind(dog)] }])
+        host([{ oneOf: [named("Email", "address"), named("Phone", "phone")] }])
       );
-      expect(markdown.split("`meow`").length - 1).toBe(1);
+      expect(markdown).toContain("\n  - Option 1: Email (");
+      expect(markdown).toContain("`meow` (string)");
+    });
+
+    it("shows the items of an array with separate groups", () => {
+      const markdown = formatSchema({
+        allOf: [
+          { type: "array", items: { properties: { id: { type: "string" } } } },
+          payment,
+          contact,
+        ],
+      });
+      expect(markdown).toContain("`[].id` (string)");
+      expect(lists(markdown)).toBe(2);
     });
 
     it("does not repeat a group that lists the mapped schemas", () => {

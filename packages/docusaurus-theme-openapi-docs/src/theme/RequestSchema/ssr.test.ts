@@ -1189,6 +1189,48 @@ describe("discriminators next to oneOf choices", () => {
     }
   });
 
+  it("keeps the description of a property with a oneOf group", () => {
+    const pet = { allOf: [{ ...base, description: "BASE DESC" }, payment] };
+    const view = body({ type: "object", properties: { pet } });
+    expect(view).toContain("BASE DESC");
+    expect(tabs(view)).toEqual(["Card", "Bank", "cat", "dog"]);
+  });
+
+  it("keeps each oneOf group of a property without a discriminator", () => {
+    const p = {
+      allOf: [{ properties: { id: { type: "string" } } }, payment, contact],
+    };
+    const view = body({ type: "object", properties: { p } });
+    expect(tabs(view)).toEqual(["Card", "Bank", "Email", "Phone"]);
+    expect(view).toContain('id="request-p.id"');
+  });
+
+  it("hides read-only array items with a oneOf group", () => {
+    const view = body({
+      type: "array",
+      items: { readOnly: true, allOf: [base, payment] },
+    });
+    expect(tabs(view)).toEqual([]);
+    expect(view).not.toContain("openapi-schema__array-bracket");
+  });
+
+  it("keeps a group whose options share the discriminator property", () => {
+    const named = (title: string, field: string) => ({
+      title,
+      properties: { type: { type: "string" }, [field]: { type: "string" } },
+    });
+    const view = body({
+      type: "object",
+      discriminator: {
+        propertyName: "type",
+        mapping: { card: named("CardPayment", "number") },
+      },
+      properties: { type: { type: "string" } },
+      allOf: [{ oneOf: [named("Email", "address"), named("Phone", "phone")] }],
+    });
+    expect(tabs(view)).toEqual(["Email", "Phone", "card"]);
+  });
+
   it("uses a single oneOf as the variants when there is no mapping", () => {
     const view = body(host([{ oneOf: [cat, dog] }]));
     expect(tabs(view)).toEqual(["Cat", "Dog"]);
