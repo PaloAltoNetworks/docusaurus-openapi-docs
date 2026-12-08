@@ -142,6 +142,10 @@ export function getSchemaName(
   return prettyName(schema, circular) ?? "";
 }
 
+function enumValue(value: unknown): string {
+  return value === "" ? '`""`' : `\`${value}\``;
+}
+
 export function getQualifierMessage(schema?: SchemaObject): string | undefined {
   // TODO:
   // - uniqueItems
@@ -171,7 +175,7 @@ export function getQualifierMessage(schema?: SchemaObject): string | undefined {
   if (schema.items) {
     const itemsEnum = getEnumFromSchema(schema.items as SchemaObject);
     if (itemsEnum) {
-      qualifierGroups.push(`[${itemsEnum.map((e) => `\`${e}\``).join(", ")}]`);
+      qualifierGroups.push(`[${itemsEnum.map(enumValue).join(", ")}]`);
     }
   }
 
@@ -265,7 +269,7 @@ export function getQualifierMessage(schema?: SchemaObject): string | undefined {
   // Check for enum directly on schema or inside allOf
   const schemaEnum = getEnumFromSchema(schema);
   if (schemaEnum) {
-    qualifierGroups.push(`[${schemaEnum.map((e) => `\`${e}\``).join(", ")}]`);
+    qualifierGroups.push(`[${schemaEnum.map(enumValue).join(", ")}]`);
   }
 
   if (schema.minItems) {

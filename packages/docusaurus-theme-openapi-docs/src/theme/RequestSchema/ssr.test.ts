@@ -804,6 +804,31 @@ describe("union members with a const", () => {
     expect(constants(view)).toEqual([text]);
   });
 
+  it("shows an empty string const and default as quotes", () => {
+    const schema = { type: "string", const: "", default: "" };
+    const views = [
+      body({ type: "object", properties: { suffix: schema } }),
+      serverMarkup(
+        React.createElement(ParamsDetails, {
+          parameters: [{ name: "suffix", in: "query", schema }],
+        }),
+        "classic"
+      ),
+    ];
+    for (const view of views) {
+      expect(view).not.toContain("<code></code>");
+      expect(view.split("<code>&quot;&quot;</code>").length - 1).toBe(2);
+    }
+  });
+
+  it("shows an empty string enum value as quotes", () => {
+    const view = body({
+      type: "object",
+      properties: { suffix: { type: "string", enum: ["", "x"] } },
+    });
+    expect(view).toContain("[`&quot;&quot;`, `x`]");
+  });
+
   it("shows an object member with a const one time", () => {
     const view = body({
       oneOf: [{ type: "object", const: { a: 1 } }, { type: "string" }],

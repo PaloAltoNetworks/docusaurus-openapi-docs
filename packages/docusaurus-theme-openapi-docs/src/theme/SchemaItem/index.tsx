@@ -155,7 +155,7 @@ export default function SchemaItem(props: Props) {
 
   function renderDefaultValue() {
     if (defaultValue !== undefined) {
-      if (typeof defaultValue === "string") {
+      if (typeof defaultValue === "string" && defaultValue !== "") {
         return (
           <div>
             <strong>
