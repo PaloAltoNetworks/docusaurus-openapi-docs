@@ -189,7 +189,7 @@ export default function SchemaItem(props: Props) {
 
   function renderConstValue() {
     if (constValue !== undefined) {
-      if (typeof constValue === "string") {
+      if (typeof constValue === "string" && constValue !== "") {
         return (
           <div>
             <strong>

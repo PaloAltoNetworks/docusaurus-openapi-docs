@@ -778,6 +778,40 @@ describe("discriminator hosts", () => {
   });
 });
 
+describe("union members with a const", () => {
+  const body = (schema: any) =>
+    serverMarkup(
+      React.createElement(RequestSchema, {
+        title: "Body",
+        body: { content: { "application/json": { schema } } },
+      }),
+      "classic"
+    );
+  const constants = (view: string) =>
+    [
+      ...view.matchAll(
+        /Constant value:(?:<!-- -->)? <\/strong><span><code>([^<]*)<\/code>/g
+      ),
+    ].map((match) => match[1]);
+
+  it.each([
+    [0, "0"],
+    [false, "false"],
+    ["", "&quot;&quot;"],
+    [null, "null"],
+  ])("shows a member with the const %p", (value, text) => {
+    const view = body({ oneOf: [{ const: value }, { type: "string" }] });
+    expect(constants(view)).toEqual([text]);
+  });
+
+  it("shows an object member with a const one time", () => {
+    const view = body({
+      oneOf: [{ type: "object", const: { a: 1 } }, { type: "string" }],
+    });
+    expect(constants(view)).toEqual(["{&quot;a&quot;:1}"]);
+  });
+});
+
 describe("discriminators in oneOf members", () => {
   const body = (schema: any) =>
     serverMarkup(
