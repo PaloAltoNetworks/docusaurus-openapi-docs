@@ -692,7 +692,7 @@ describe("discriminator hosts", () => {
     expect(row(view, "request-kind")).not.toContain("Possible values");
   });
 
-  it("keeps the nested tabs of a variant with its own variants", () => {
+  it("keeps the tabs of an anyOf member with its own variants", () => {
     const cat = { title: "Cat", ...variant("cat", { meow: {} }, []) };
     const dog = { title: "Dog", ...variant("dog", { bark: {} }, []) };
     const pet = {
@@ -703,8 +703,9 @@ describe("discriminator hosts", () => {
       oneOf: [cat, dog],
     };
     const view = body({ anyOf: [pet, { title: "None", type: "object" }] });
-    expect(ids(view)).toContain("request-Pet.Cat.meow");
-    expect(ids(view)).toContain("request-Pet.Dog.bark");
+    expect(view).toContain("anyOf");
+    expect(ids(view)).toContain("request-Cat.meow");
+    expect(ids(view)).toContain("request-Dog.bark");
   });
 
   it("keeps a shared field in the tab of the one variant that requires it", () => {
@@ -774,5 +775,290 @@ describe("discriminator hosts", () => {
       ],
     });
     expect(ids(view)).toEqual([]);
+  });
+});
+
+describe("discriminators in oneOf members", () => {
+  const body = (schema: any) =>
+    serverMarkup(
+      React.createElement(RequestSchema, {
+        title: "Body",
+        body: { content: { "application/json": { schema } } },
+      }),
+      "classic"
+    );
+  const tabs = (view: string) =>
+    [...view.matchAll(/role="tab"[^>]*>(?:<[^>]+>)*([^<]+)/g)]
+      .map((match) => match[1])
+      .filter(
+        (label) =>
+          !["application/json", "Body", "Example (auto)"].includes(label)
+      );
+  const secret = (name: string, field: string) => ({
+    title: `${name}Secret`,
+    type: "object",
+    required: ["store", field],
+    properties: { store: { type: "string", const: name }, [field]: {} },
+  });
+  const vault = secret("VAULT", "path");
+  const aws = secret("AWS", "arn");
+  const stored = {
+    title: "StoredSecret",
+    type: "object",
+    required: ["store"],
+    properties: { store: { type: "string", enum: ["VAULT", "AWS"] } },
+    oneOf: [vault, aws],
+    discriminator: {
+      propertyName: "store",
+      mapping: { VAULT: vault, AWS: aws },
+    },
+  };
+
+  it("keeps every member when one member has a discriminator (#1762)", () => {
+    const view = body({ oneOf: [{ type: "string" }, stored] });
+    expect(view).toContain("oneOf");
+    expect(tabs(view)).toEqual(["string", "StoredSecret"]);
+  });
+
+  it("shows the member's own discriminator in its tab", () => {
+    const view = body({ oneOf: [stored, { type: "string" }] });
+    expect(tabs(view)).toEqual(["StoredSecret", "string", "VAULT", "AWS"]);
+  });
+
+  const subtype = (title: string, field: string, mapping?: any) => ({
+    title,
+    allOf: [
+      {
+        type: "object",
+        discriminator: { propertyName: "kind", ...(mapping && { mapping }) },
+        properties: { kind: { type: "string" }, name: { type: "string" } },
+      },
+      { properties: { [field]: { type: "string" } } },
+    ],
+  });
+
+  it("shows subtypes as members that keep the base discriminator, as Redoc does", () => {
+    const cat = subtype("Cat", "meow", {
+      cat: "circular(Cat)",
+      dog: {
+        title: "Dog",
+        allOf: ["circular(Base)", { properties: { bark: {} } }],
+      },
+      lizard: { title: "Lizard" },
+    });
+    const dog = subtype("Dog", "bark", {
+      cat: { title: "Cat", properties: { meow: {} } },
+      dog: "circular(Dog)",
+      lizard: { title: "Lizard" },
+    });
+    const view = body({ oneOf: [cat, dog, { type: "null" }] });
+    expect(view).toContain("oneOf");
+    expect(tabs(view)).toEqual(["Cat", "Dog", "null", "cat", "dog", "lizard"]);
+    expect(view).toContain('id="request-name"');
+    expect(view).toContain("circular(Cat)");
+  });
+
+  it("lists the mapping of a member that has no properties", () => {
+    const a = { title: "A", properties: { a: { type: "string" } } };
+    const b = { title: "B", properties: { b: { type: "string" } } };
+    const mapped = (type?: any) => ({
+      ...(type && { type }),
+      discriminator: { propertyName: "kind", mapping: { a, b } },
+    });
+    for (const type of ["object", undefined]) {
+      const view = body({ oneOf: [mapped(type), { type: "string" }] });
+      expect(tabs(view).slice(-2)).toEqual(["a", "b"]);
+    }
+    const nullable = body({
+      oneOf: [
+        {
+          ...mapped(["object", "null"]),
+          properties: { kind: { type: "string" } },
+        },
+        { type: "string" },
+      ],
+    });
+    expect(tabs(nullable).slice(-2)).toEqual(["a", "b"]);
+  });
+
+  it("keeps the tabs of a member that wraps a polymorphic schema", () => {
+    const cat = { title: "Cat", properties: { meow: {} } };
+    const dog = { title: "Dog", properties: { bark: {} } };
+    const pet = {
+      title: "Pet",
+      type: "object",
+      properties: { petType: { type: "string" } },
+      oneOf: [cat, dog],
+      discriminator: { propertyName: "petType", mapping: { cat, dog } },
+    };
+    const view = body({
+      oneOf: [{ allOf: [pet], description: "A pet" }, { type: "null" }],
+    });
+    expect(tabs(view)).toEqual(["object", "null", "cat", "dog"]);
+  });
+
+  it("does not add a PROP tab for a null member without a mapping", () => {
+    const view = body({
+      oneOf: [subtype("Cat", "meow"), subtype("Dog", "bark"), { type: "null" }],
+    });
+    expect(tabs(view)).toEqual(["Cat", "Dog", "null"]);
+  });
+
+  it("keeps a recursive union member that the loader cut", () => {
+    const view = body({ oneOf: [subtype("Cat", "meow"), "circular(Dog)"] });
+    expect(view).toContain("oneOf");
+    expect(view).toContain('id="request-meow"');
+  });
+
+  it("shows a member that the loader cut to a circular marker", () => {
+    const view = body({ oneOf: ["circular(Dog)", subtype("Cat", "meow")] });
+    expect(tabs(view).slice(0, 2)).toEqual(["Dog", "Cat"]);
+    expect(view).toContain("circular(Dog)");
+  });
+
+  it("keeps the type of a primitive member with a discriminator", () => {
+    const a = { title: "A", properties: { a: {} } };
+    const view = body({
+      oneOf: [
+        {
+          type: "string",
+          enum: ["CODE_X"],
+          discriminator: { propertyName: "kind", mapping: { a } },
+        },
+        { type: "integer" },
+      ],
+    });
+    expect(view).toContain("CODE_X");
+    expect(view).not.toContain("openapi-discriminator__item");
+  });
+
+  it("keeps the other content of a member with a discriminator", () => {
+    const a = { title: "A", properties: { a: {} } };
+    const view = body({
+      oneOf: [
+        {
+          title: "M",
+          type: "object",
+          readOnly: true,
+          properties: { kind: { type: "string" }, foo: { type: "string" } },
+          additionalProperties: { type: "integer" },
+          discriminator: { propertyName: "kind", mapping: { a } },
+        },
+        { type: "string" },
+      ],
+    });
+    expect(view).toContain('id="request-foo"');
+    expect(view).toContain("property name*");
+  });
+
+  it("lists the mapping of a member that is a map", () => {
+    const a = { title: "A", properties: { a: {} } };
+    const b = { title: "B", properties: { b: {} } };
+    const view = body({
+      oneOf: [
+        {
+          type: "object",
+          additionalProperties: { type: "integer" },
+          discriminator: { propertyName: "kind", mapping: { a, b } },
+        },
+        { type: "string" },
+      ],
+    });
+    expect(tabs(view).slice(-2)).toEqual(["a", "b"]);
+    expect(view).toContain("property name*");
+  });
+
+  it("shows the fields of a member with a type list and a discriminator", () => {
+    const view = body({
+      oneOf: [
+        {
+          type: ["object", "null"],
+          discriminator: { propertyName: "kind" },
+          properties: { kind: { type: "string" }, size: { type: "integer" } },
+        },
+        { type: "string" },
+      ],
+    });
+    expect(view).toContain('id="request-size"');
+  });
+
+  it("shows an object member with a const and a mapping one time", () => {
+    const a = { title: "A", properties: { a: {} } };
+    const view = body({
+      oneOf: [
+        {
+          type: "object",
+          const: { kind: "fixed" },
+          discriminator: { propertyName: "kind", mapping: { a } },
+        },
+        { type: "string" },
+      ],
+    });
+    expect(view).not.toContain("openapi-discriminator__item");
+  });
+
+  it("shows an enum of an object variant in a discriminator tab", () => {
+    const view = body({
+      type: "object",
+      discriminator: {
+        propertyName: "kind",
+        mapping: {
+          a: { type: "object", enum: ["SENTINEL_A"] },
+          b: { title: "B", properties: { b: {} } },
+        },
+      },
+      properties: { kind: { type: "string" } },
+    });
+    expect(view).toContain("SENTINEL_A");
+  });
+
+  it("keeps an enum-only member with a discriminator primitive", () => {
+    const a = { title: "A", properties: { a: {} } };
+    const view = body({
+      oneOf: [
+        {
+          enum: ["X1"],
+          discriminator: { propertyName: "kind", mapping: { a } },
+        },
+        { type: "integer" },
+      ],
+    });
+    expect(view).toContain("X1");
+    expect(view).not.toContain("openapi-discriminator__item");
+  });
+
+  it("renders a member with allOf and oneOf one time", () => {
+    const member = {
+      title: "M",
+      allOf: [{ properties: { x: { type: "string" } } }],
+      oneOf: [
+        { title: "A", properties: { a: {} } },
+        { title: "B", properties: { b: {} } },
+      ],
+    };
+    const view = body({ oneOf: [member, { type: "string" }] });
+    expect(view.match(/id="request-x"/g)).toHaveLength(1);
+  });
+
+  it("keeps separate polymorphic members apart", () => {
+    const polymorphic = (title: string, a: string, b: string) => ({
+      title,
+      type: "object",
+      discriminator: { propertyName: "type" },
+      properties: { type: { type: "string" } },
+      oneOf: [
+        { title: a, properties: { [a.toLowerCase()]: {} } },
+        { title: b, properties: { [b.toLowerCase()]: {} } },
+      ],
+    });
+    const view = body({
+      oneOf: [
+        polymorphic("Shape", "Circle", "Square"),
+        polymorphic("Animal", "Cat", "Dog"),
+      ],
+    });
+    expect(view).toContain("oneOf");
+    expect(tabs(view).slice(0, 2)).toEqual(["Shape", "Animal"]);
+    expect(view).not.toContain("[`Shape`, `Animal`]");
   });
 });

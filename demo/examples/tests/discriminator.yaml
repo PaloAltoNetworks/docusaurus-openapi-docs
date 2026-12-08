@@ -443,6 +443,91 @@ paths:
               schema:
                 $ref: "#/components/schemas/DeepNestedDiscriminatorBase"
 
+  /discriminator-in-oneof-member:
+    put:
+      tags:
+        - discriminator
+      summary: Discriminator in a oneOf Member
+      description: |
+        A `oneOf` whose second member declares its own discriminator. The body
+        shows `oneOf` tabs for both members (#1762). The `StoredSecret` tab
+        shows the `VAULT` and `AWS` discriminator tabs.
+
+        Schema:
+        ```yaml
+        Secret:
+          oneOf:
+            - type: string
+            - $ref: "#/components/schemas/StoredSecret"
+        StoredSecret:
+          type: object
+          properties:
+            store:
+              type: string
+              enum: [VAULT, AWS]
+          oneOf:
+            - $ref: "#/components/schemas/VaultSecret"
+            - $ref: "#/components/schemas/AwsSecret"
+          discriminator:
+            propertyName: store
+            mapping:
+              VAULT: "#/components/schemas/VaultSecret"
+              AWS: "#/components/schemas/AwsSecret"
+        ```
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Secret"
+      responses:
+        "204":
+          description: Stored
+
+  /discriminator-subtype-union:
+    put:
+      tags:
+        - discriminator
+      summary: oneOf of Subtypes of One Base
+      description: |
+        A nullable `oneOf` whose members extend one base that declares the
+        discriminator and its mapping. The body shows `oneOf` tabs for
+        `CatSubtype` and `DogSubtype`. As in Redoc, each subtype tab
+        shows the base discriminator, as the subtype's own schema page does.
+
+        Schema:
+        ```yaml
+        AnimalBase:
+          type: object
+          required: [kind]
+          properties:
+            kind:
+              type: string
+            name:
+              type: string
+          discriminator:
+            propertyName: kind
+            mapping:
+              cat: "#/components/schemas/CatSubtype"
+              dog: "#/components/schemas/DogSubtype"
+        CatSubtype:
+          allOf:
+            - $ref: "#/components/schemas/AnimalBase"
+            - properties:
+                meow:
+                  type: string
+        ```
+      requestBody:
+        content:
+          application/json:
+            schema:
+              nullable: true
+              oneOf:
+                - $ref: "#/components/schemas/CatSubtype"
+                - $ref: "#/components/schemas/DogSubtype"
+      responses:
+        "204":
+          description: Stored
+
 components:
   schemas:
     BaseBasic:
@@ -944,3 +1029,86 @@ components:
               type: string
       required:
         - mode
+
+    Secret:
+      oneOf:
+        - type: string
+        - $ref: "#/components/schemas/StoredSecret"
+
+    StoredSecret:
+      title: StoredSecret
+      type: object
+      required:
+        - store
+      properties:
+        store:
+          type: string
+          enum: [VAULT, AWS]
+      oneOf:
+        - $ref: "#/components/schemas/VaultSecret"
+        - $ref: "#/components/schemas/AwsSecret"
+      discriminator:
+        propertyName: store
+        mapping:
+          VAULT: "#/components/schemas/VaultSecret"
+          AWS: "#/components/schemas/AwsSecret"
+
+    VaultSecret:
+      title: VaultSecret
+      type: object
+      required:
+        - store
+        - path
+      properties:
+        store:
+          type: string
+          const: VAULT
+        path:
+          type: string
+
+    AwsSecret:
+      title: AwsSecret
+      type: object
+      required:
+        - store
+        - arn
+      properties:
+        store:
+          type: string
+          const: AWS
+        arn:
+          type: string
+
+    AnimalBase:
+      title: AnimalBase
+      type: object
+      required:
+        - kind
+      properties:
+        kind:
+          type: string
+        name:
+          type: string
+      discriminator:
+        propertyName: kind
+        mapping:
+          cat: "#/components/schemas/CatSubtype"
+          dog: "#/components/schemas/DogSubtype"
+
+    CatSubtype:
+      title: CatSubtype
+      allOf:
+        - $ref: "#/components/schemas/AnimalBase"
+        - type: object
+          properties:
+            meow:
+              type: string
+
+    DogSubtype:
+      title: DogSubtype
+      allOf:
+        - $ref: "#/components/schemas/AnimalBase"
+        - type: object
+          properties:
+            bark:
+              type: string
