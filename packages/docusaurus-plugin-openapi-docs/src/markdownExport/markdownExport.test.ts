@@ -357,6 +357,48 @@ describe("formatSchema", () => {
     ).toContain("default: `[]`");
   });
 
+  describe("allOf with oneOf choices", () => {
+    const option = (title: string, field: string) => ({
+      title,
+      properties: { [field]: { type: "string" } },
+    });
+    const payment = {
+      oneOf: [option("Card", "number"), option("Bank", "iban")],
+    };
+    const contact = {
+      oneOf: [option("Email", "email"), option("Phone", "phone")],
+    };
+    const cat = { title: "Cat", properties: { meow: { type: "string" } } };
+    const dog = { title: "Dog", properties: { bark: { type: "string" } } };
+    const host = (allOf: any[]) => ({
+      type: "object",
+      discriminator: { propertyName: "kind", mapping: { cat, dog } },
+      properties: { kind: { type: "string" } },
+      allOf,
+    });
+    const lists = (markdown: string) =>
+      markdown.split("Exactly one of these options:").length - 1;
+
+    it("keeps each group next to a discriminator", () => {
+      const markdown = formatSchema(host([payment, contact]));
+      expect(lists(markdown)).toBe(2);
+      expect(markdown).not.toContain("Option 3");
+      expect(markdown).toContain("`meow` (string)");
+      expect(markdown).toContain("`bark` (string)");
+    });
+
+    it("keeps each group without a discriminator", () => {
+      const markdown = formatSchema({ allOf: [payment, contact] });
+      expect(lists(markdown)).toBe(2);
+      expect(markdown).not.toContain("Option 3");
+    });
+
+    it("does not repeat a group that lists the mapped schemas", () => {
+      const markdown = formatSchema(host([{ oneOf: [cat, dog] }]));
+      expect(lists(markdown)).toBe(1);
+    });
+  });
+
   it("lists allOf members that could not be merged", () => {
     const output = formatSchema({
       allOf: [

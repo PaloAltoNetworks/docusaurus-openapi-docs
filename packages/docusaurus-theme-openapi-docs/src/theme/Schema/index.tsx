@@ -177,6 +177,42 @@ function needsDiscriminator(member: any): boolean {
   return Object.keys(member.discriminator.mapping ?? {}).length > 0;
 }
 
+function choiceKey(member: any): "oneOf" | "anyOf" | undefined {
+  if (!member || typeof member !== "object" || getDiscriminator(member)) {
+    return undefined;
+  }
+  if (Array.isArray(member.oneOf)) return "oneOf";
+  if (Array.isArray(member.anyOf)) return "anyOf";
+  return undefined;
+}
+
+/** allOf members whose oneOf/anyOf is a choice next to the discriminator, not its variants. */
+function separateChoices(schema: any, discriminator: any): number[] {
+  const mapped = Object.values(discriminator.mapping ?? {}) as any[];
+  const isMapped = (option: any) =>
+    mapped.some(
+      (value) =>
+        value === option ||
+        (option?.title !== undefined && value?.title === option.title)
+    );
+  let source = mapped.length === 0 && !schema.oneOf && !schema.anyOf;
+  return ((schema.allOf ?? []) as any[]).flatMap((member, index) => {
+    const key = choiceKey(member);
+    if (!key) return [];
+    if (mapped.length > 0 && member[key].every(isMapped)) return [];
+    if (source) {
+      source = false;
+      return [];
+    }
+    return [index];
+  });
+}
+
+function withoutChoice(member: any): any {
+  const { [choiceKey(member)!]: _choice, ...rest } = member;
+  return rest;
+}
+
 const CircularMarker: React.FC<{ marker: string }> = ({ marker }) => (
   <SchemaItem
     collapsible={false}
@@ -1279,14 +1315,24 @@ const SchemaNode: React.FC<SchemaProps> = ({
   // a base still renders discriminator tabs. Cached via getDiscriminator so per-
   // render cost is O(1) amortized (see #1525). The host merges its allOf, so
   // the fields of every member show.
-  const discriminatorHost = useMemo(() => {
+  const discriminatorView = useMemo(() => {
     const discriminator = getDiscriminator(schema);
     if (!discriminator) {
       return undefined;
     }
+    const choices = separateChoices(schema, discriminator);
     let host = { ...schema } as SchemaObject;
     if (schema.allOf) {
-      const merged = mergeAllOf(schema) as SchemaObject;
+      const merged = mergeAllOf(
+        choices.length
+          ? {
+              ...schema,
+              allOf: schema.allOf.map((member: any, index: number) =>
+                choices.includes(index) ? withoutChoice(member) : member
+              ),
+            }
+          : schema
+      ) as SchemaObject;
       const dropped = Object.entries(
         (schema.properties ?? {}) as Record<string, SchemaObject>
       ).filter(([key]) => !merged.properties?.[key]);
@@ -1302,7 +1348,10 @@ const SchemaNode: React.FC<SchemaProps> = ({
           : merged;
       }
     }
-    return { ...host, discriminator: host.discriminator ?? discriminator };
+    return {
+      host: { ...host, discriminator: host.discriminator ?? discriminator },
+      choices,
+    };
   }, [schema]);
 
   if (isCircularMarker(schema)) {
@@ -1316,20 +1365,34 @@ const SchemaNode: React.FC<SchemaProps> = ({
     return null;
   }
 
-  if (discriminatorHost) {
+  if (discriminatorView) {
+    const { host, choices } = discriminatorView;
     if (
-      (schemaType === "request" && discriminatorHost.readOnly) ||
-      (schemaType === "response" && discriminatorHost.writeOnly)
+      (schemaType === "request" && host.readOnly) ||
+      (schemaType === "response" && host.writeOnly)
     ) {
       return null;
     }
     return (
-      <DiscriminatorNode
-        discriminator={discriminatorHost.discriminator}
-        schema={discriminatorHost}
-        schemaType={schemaType}
-        schemaPath={schema.allOf ? undefined : schemaPath}
-      />
+      <>
+        {choices.map((index) => (
+          <div key={index}>
+            <AnyOneOf
+              schema={schema.allOf![index]}
+              schemaType={schemaType}
+              schemaPath={
+                schemaPath ? `${schemaPath}.allOf.${index}` : undefined
+              }
+            />
+          </div>
+        ))}
+        <DiscriminatorNode
+          discriminator={host.discriminator}
+          schema={host}
+          schemaType={schemaType}
+          schemaPath={schema.allOf ? undefined : schemaPath}
+        />
+      </>
     );
   }
 
