@@ -910,6 +910,28 @@ describe("discriminators in oneOf members", () => {
     expect(view).toContain('id="request-meow"');
   });
 
+  it("shows a member that the loader cut to a circular marker", () => {
+    const view = body({ oneOf: ["circular(Dog)", subtype("Cat", "meow")] });
+    expect(tabs(view).slice(0, 2)).toEqual(["Dog", "Cat"]);
+    expect(view).toContain("circular(Dog)");
+  });
+
+  it("renders a member with a discriminator one time", () => {
+    const a = { title: "A", properties: { a: {} } };
+    const view = body({
+      oneOf: [
+        {
+          type: "string",
+          enum: ["CODE_X"],
+          discriminator: { propertyName: "kind", mapping: { a } },
+        },
+        { type: "integer" },
+      ],
+    });
+    expect(view.match(/openapi-discriminator__item/g)).toHaveLength(1);
+    expect(view).not.toContain("CODE_X");
+  });
+
   it("keeps separate polymorphic members apart", () => {
     const polymorphic = (title: string, a: string, b: string) => ({
       title,

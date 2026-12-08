@@ -216,108 +216,102 @@ const AnyOneOf: React.FC<SchemaProps> = ({
                   <MarkdownWrapper text={anyOneSchema.description} />
                 </div>
               )}
-              {/* Handle primitive types directly */}
-              {(isPrimitive(anyOneSchema) || anyOneSchema.const) && (
-                <SchemaItem
-                  collapsible={false}
-                  name={undefined}
-                  schemaName={computedSchemaName}
+              {/* A member with a discriminator, or a cut cycle, renders as a schema */}
+              {anyOneSchema?.discriminator || isCircularMarker(anyOneSchema) ? (
+                <SchemaNode
                   schema={anyOneSchema}
-                  discriminator={false}
-                  children={null}
+                  schemaType={schemaType}
+                  schemaPath={childSchemaPath}
                 />
-              )}
+              ) : (
+                <>
+                  {/* Handle primitive types directly */}
+                  {(isPrimitive(anyOneSchema) || anyOneSchema.const) && (
+                    <SchemaItem
+                      collapsible={false}
+                      name={undefined}
+                      schemaName={computedSchemaName}
+                      schema={anyOneSchema}
+                      discriminator={false}
+                      children={null}
+                    />
+                  )}
 
-              {/* A member with its own discriminator lists its variants */}
-              {anyOneSchema.discriminator &&
-                !(
-                  anyOneSchema.properties &&
-                  (anyOneSchema.type === "object" || !anyOneSchema.type)
-                ) &&
-                !anyOneSchema.allOf &&
-                !anyOneSchema.oneOf &&
-                !anyOneSchema.anyOf && (
-                  <SchemaNode
-                    schema={anyOneSchema}
-                    schemaType={schemaType}
-                    schemaPath={childSchemaPath}
-                  />
-                )}
+                  {/* Handle empty object as a primitive type */}
+                  {anyOneSchema.type === "object" &&
+                    !anyOneSchema.properties &&
+                    !anyOneSchema.additionalProperties &&
+                    !anyOneSchema.allOf &&
+                    !anyOneSchema.oneOf &&
+                    !anyOneSchema.anyOf && (
+                      <SchemaItem
+                        collapsible={false}
+                        name={undefined}
+                        schemaName={computedSchemaName}
+                        schema={anyOneSchema}
+                        discriminator={false}
+                        children={null}
+                      />
+                    )}
 
-              {/* Handle empty object as a primitive type */}
-              {anyOneSchema.type === "object" &&
-                !anyOneSchema.discriminator &&
-                !anyOneSchema.properties &&
-                !anyOneSchema.additionalProperties &&
-                !anyOneSchema.allOf &&
-                !anyOneSchema.oneOf &&
-                !anyOneSchema.anyOf && (
-                  <SchemaItem
-                    collapsible={false}
-                    name={undefined}
-                    schemaName={computedSchemaName}
-                    schema={anyOneSchema}
-                    discriminator={false}
-                    children={null}
-                  />
-                )}
-
-              {/* Handle actual object types with properties or nested schemas */}
-              {/* Note: In OpenAPI, properties implies type: object even if not explicitly set */}
-              {/* When the branch also has a nested oneOf/anyOf/allOf, skip
+                  {/* Handle actual object types with properties or nested schemas */}
+                  {/* Note: In OpenAPI, properties implies type: object even if not explicitly set */}
+                  {/* When the branch also has a nested oneOf/anyOf/allOf, skip
                   Properties here and delegate to SchemaNode below —
                   foldSiblingsIntoBranches will merge these properties into
                   each inner variant, so rendering them inline as well would
                   duplicate them per variant tab. See #1548. */}
-              {(anyOneSchema.type === "object" || !anyOneSchema.type) &&
-                anyOneSchema.properties &&
-                !anyOneSchema.oneOf &&
-                !anyOneSchema.anyOf &&
-                !anyOneSchema.allOf && (
-                  <Properties
-                    schema={anyOneSchema}
-                    schemaType={schemaType}
-                    schemaPath={childSchemaPath}
-                  />
-                )}
-              {/* Render a map variant's `additionalProperties` */}
-              {(anyOneSchema.type === "object" || !anyOneSchema.type) &&
-                anyOneSchema.additionalProperties &&
-                !anyOneSchema.oneOf &&
-                !anyOneSchema.anyOf &&
-                !anyOneSchema.allOf && (
-                  <AdditionalProperties
-                    schema={anyOneSchema}
-                    schemaType={schemaType}
-                  />
-                )}
-              {anyOneSchema.allOf && (
-                <SchemaNode
-                  schema={anyOneSchema}
-                  schemaType={schemaType}
-                  schemaPath={childSchemaPath}
-                />
-              )}
-              {anyOneSchema.oneOf && (
-                <SchemaNode
-                  schema={anyOneSchema}
-                  schemaType={schemaType}
-                  schemaPath={childSchemaPath}
-                />
-              )}
-              {anyOneSchema.anyOf && (
-                <SchemaNode
-                  schema={anyOneSchema}
-                  schemaType={schemaType}
-                  schemaPath={childSchemaPath}
-                />
-              )}
-              {anyOneSchema.items && (
-                <Items
-                  schema={anyOneSchema}
-                  schemaType={schemaType}
-                  schemaPath={childSchemaPath}
-                />
+                  {(anyOneSchema.type === "object" || !anyOneSchema.type) &&
+                    anyOneSchema.properties &&
+                    !anyOneSchema.oneOf &&
+                    !anyOneSchema.anyOf &&
+                    !anyOneSchema.allOf && (
+                      <Properties
+                        schema={anyOneSchema}
+                        schemaType={schemaType}
+                        schemaPath={childSchemaPath}
+                      />
+                    )}
+                  {/* Render a map variant's `additionalProperties` */}
+                  {(anyOneSchema.type === "object" || !anyOneSchema.type) &&
+                    anyOneSchema.additionalProperties &&
+                    !anyOneSchema.oneOf &&
+                    !anyOneSchema.anyOf &&
+                    !anyOneSchema.allOf && (
+                      <AdditionalProperties
+                        schema={anyOneSchema}
+                        schemaType={schemaType}
+                      />
+                    )}
+                  {anyOneSchema.allOf && (
+                    <SchemaNode
+                      schema={anyOneSchema}
+                      schemaType={schemaType}
+                      schemaPath={childSchemaPath}
+                    />
+                  )}
+                  {anyOneSchema.oneOf && (
+                    <SchemaNode
+                      schema={anyOneSchema}
+                      schemaType={schemaType}
+                      schemaPath={childSchemaPath}
+                    />
+                  )}
+                  {anyOneSchema.anyOf && (
+                    <SchemaNode
+                      schema={anyOneSchema}
+                      schemaType={schemaType}
+                      schemaPath={childSchemaPath}
+                    />
+                  )}
+                  {anyOneSchema.items && (
+                    <Items
+                      schema={anyOneSchema}
+                      schemaType={schemaType}
+                      schemaPath={childSchemaPath}
+                    />
+                  )}
+                </>
               )}
             </TabItem>
           );
@@ -452,24 +446,10 @@ const DiscriminatorRow: React.FC<DiscriminatorRowProps> = ({
                   <MarkdownWrapper text={variant.description} />
                 </div>
               )}
-              {isCircularMarker(variant.schema) ? (
-                <SchemaItem
-                  collapsible={false}
-                  name={undefined}
-                  schemaName={variant.schema}
-                  schema={variant.schema}
-                  discriminator={false}
-                  children={null}
-                />
-              ) : (
-                hasVariantFields(variant.schema) && (
-                  <FieldAnchorScope name={variant.key}>
-                    <SchemaNode
-                      schema={variant.schema}
-                      schemaType={schemaType}
-                    />
-                  </FieldAnchorScope>
-                )
+              {hasVariantFields(variant.schema) && (
+                <FieldAnchorScope name={variant.key}>
+                  <SchemaNode schema={variant.schema} schemaType={schemaType} />
+                </FieldAnchorScope>
               )}
             </TabItem>
           ))}
@@ -1278,6 +1258,19 @@ const SchemaNode: React.FC<SchemaProps> = ({
     }
     return { ...host, discriminator: host.discriminator ?? discriminator };
   }, [schema]);
+
+  if (isCircularMarker(schema)) {
+    return (
+      <SchemaItem
+        collapsible={false}
+        name={undefined}
+        schemaName={schema}
+        schema={schema}
+        discriminator={false}
+        children={null}
+      />
+    );
+  }
 
   if (
     (schemaType === "request" && schema.readOnly) ||
