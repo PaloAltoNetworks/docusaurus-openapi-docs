@@ -393,6 +393,48 @@ describe("formatSchema", () => {
       expect(markdown).not.toContain("Option 3");
     });
 
+    it("does not repeat a group that lists mapped schemas and others", () => {
+      const other = option("Other", "other");
+      const markdown = formatSchema(host([{ oneOf: [cat, dog, other] }]));
+      expect(markdown.split("`meow`").length - 1).toBe(1);
+    });
+
+    it("matches a mapping by schema name or circular reference", () => {
+      for (const mapping of [
+        { cat: "Cat", dog: "Dog" },
+        { cat: "circular(Cat)", dog: "circular(Dog)" },
+      ]) {
+        const markdown = formatSchema({
+          ...host([{ oneOf: ["circular(Cat)", "circular(Dog)"] }]),
+          discriminator: { propertyName: "kind", mapping },
+        });
+        expect(lists(markdown)).toBe(1);
+        expect(markdown).not.toContain("The value selects one of these");
+      }
+    });
+
+    it("uses the group that defines the property when there is no mapping", () => {
+      const withKind = (schema: any) => ({
+        ...schema,
+        properties: { ...schema.properties, kind: { type: "string" } },
+      });
+      const markdown = formatSchema({
+        ...host([payment, { oneOf: [withKind(cat), withKind(dog)] }]),
+        discriminator: { propertyName: "kind" },
+      });
+      expect(markdown).toContain("\n  - Option 1: Cat (");
+      expect(markdown).toContain("\n  - Option 1: Card (");
+    });
+
+    it("prints a group one time next to variants of the host", () => {
+      const markdown = formatSchema({
+        ...host([payment]),
+        discriminator: { propertyName: "kind" },
+        oneOf: [cat, dog],
+      });
+      expect(markdown.split("Option 1: Card").length - 1).toBe(1);
+    });
+
     it("does not repeat a group that lists the mapped schemas", () => {
       const markdown = formatSchema(host([{ oneOf: [cat, dog] }]));
       expect(lists(markdown)).toBe(1);

@@ -1130,6 +1130,35 @@ describe("discriminators next to oneOf choices", () => {
     expect(tabs(view)).toEqual(["cat", "dog"]);
   });
 
+  it("does not repeat a oneOf that lists mapped schemas and others", () => {
+    const other = option("Other", "other");
+    const view = body(host([{ oneOf: [cat, dog, other] }], { cat, dog }));
+    expect(tabs(view)).toEqual(["cat", "dog"]);
+  });
+
+  it("matches a mapping by schema name", () => {
+    const view = body(
+      host([{ oneOf: [cat, dog] }], { cat: "Cat", dog: "Dog" })
+    );
+    expect(tabs(view)).not.toContain("Cat");
+  });
+
+  it("uses the oneOf that defines the property when there is no mapping", () => {
+    const view = body(host([payment, { oneOf: [cat, dog] }]));
+    expect(tabs(view)).toEqual(["Card", "Bank", "Cat", "Dog"]);
+  });
+
+  it("keeps a oneOf apart from a base that has its own variants", () => {
+    const base = {
+      type: "object",
+      discriminator: { propertyName: "kind" },
+      properties: { kind: { type: "string" } },
+      oneOf: [cat, dog],
+    };
+    const view = body({ allOf: [base, payment] });
+    expect(tabs(view)).toEqual(["Card", "Bank", "Cat", "Dog"]);
+  });
+
   it("uses a single oneOf as the variants when there is no mapping", () => {
     const view = body(host([{ oneOf: [cat, dog] }]));
     expect(tabs(view)).toEqual(["Cat", "Dog"]);

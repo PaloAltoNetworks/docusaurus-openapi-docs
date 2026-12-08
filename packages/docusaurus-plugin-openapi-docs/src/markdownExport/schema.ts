@@ -283,6 +283,29 @@ function choiceKey(member: any): "oneOf" | "anyOf" | undefined {
   return undefined;
 }
 
+function definesProperty(schema: any, name: string, depth = 0): boolean {
+  if (!schema || typeof schema !== "object" || depth > MAX_DEPTH) {
+    return false;
+  }
+  if (schema.properties?.[name] !== undefined) return true;
+  return ["allOf", "oneOf", "anyOf"].some(
+    (key) =>
+      Array.isArray(schema[key]) &&
+      schema[key].some((member: any) =>
+        definesProperty(member, name, depth + 1)
+      )
+  );
+}
+
+/** The schema name of a mapping value or an option: its title, path or circular name. */
+function refName(value: any): string | undefined {
+  if (typeof value === "string") {
+    return circularName(value) ?? value.split("/").pop();
+  }
+  if (!value || typeof value !== "object") return undefined;
+  return value[CIRCULAR_MARKER] ?? value.title;
+}
+
 /**
  * allOf members whose oneOf/anyOf is a choice of its own, which the theme
  * shows as separate tabs. Merging them would multiply their options.
@@ -292,29 +315,33 @@ function separateChoices(schema: SchemaObject): number[] {
   const groups = members.flatMap((member, index) =>
     choiceKey(member) ? [index] : []
   );
+  const options = (index: number): any[] =>
+    members[index][choiceKey(members[index])!];
   const discriminator = findDiscriminator(schema);
   if (!discriminator) {
     return groups.length > 1 ? groups : [];
   }
-  const mapped = Object.values(discriminator.mapping ?? {}) as any[];
-  const isMapped = (option: any) =>
-    mapped.some(
-      (value) =>
-        value === option ||
-        (option?.title !== undefined && value?.title === option.title)
+  const mapped = Object.values(discriminator.mapping ?? {});
+  if (mapped.length > 0) {
+    const names = new Set(mapped.map(refName).filter(Boolean));
+    const isMapped = (option: any) =>
+      mapped.includes(option) || names.has(refName(option));
+    return groups.filter((index) => !options(index).some(isMapped));
+  }
+  const hasVariants =
+    schema.oneOf ||
+    schema.anyOf ||
+    members.some(
+      (member) => findDiscriminator(member) && (member.oneOf || member.anyOf)
     );
-  let source = mapped.length === 0 && !schema.oneOf && !schema.anyOf;
-  return groups.filter((index) => {
-    const member = members[index];
-    if (mapped.length > 0 && member[choiceKey(member)!].every(isMapped)) {
-      return false;
-    }
-    if (source) {
-      source = false;
-      return false;
-    }
-    return true;
-  });
+  const source = hasVariants
+    ? undefined
+    : (groups.find((index) =>
+        options(index).some((option) =>
+          definesProperty(option, discriminator.propertyName)
+        )
+      ) ?? (groups.length === 1 ? groups[0] : undefined));
+  return groups.filter((index) => index !== source);
 }
 
 function normalize(schema: unknown): SchemaNode {
@@ -374,10 +401,14 @@ function normalize(schema: unknown): SchemaNode {
     (node.properties || node.items) &&
     !branches.some((branch) => circularTarget(branch) !== undefined)
   ) {
-    const { discriminator } = node;
-    node = foldSiblingsIntoBranches(node);
+    const { [CHOICES_MARKER]: choices, ...rest } = node as any;
+    const { discriminator } = rest;
+    node = foldSiblingsIntoBranches(rest);
     if (discriminator) {
       node = { ...node, discriminator };
+    }
+    if (choices) {
+      node = { ...node, [CHOICES_MARKER]: choices } as SchemaObject;
     }
   }
   return node;

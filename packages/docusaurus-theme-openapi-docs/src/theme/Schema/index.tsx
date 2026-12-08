@@ -186,32 +186,69 @@ function choiceKey(member: any): "oneOf" | "anyOf" | undefined {
   return undefined;
 }
 
+/** The schema name of a mapping value or an option: its title, path or circular name. */
+function refName(value: any): string | undefined {
+  if (typeof value === "string") {
+    return circularName(value) ?? value.split("/").pop();
+  }
+  return value && typeof value === "object" ? value.title : undefined;
+}
+
 /** allOf members whose oneOf/anyOf is a choice next to the discriminator, not its variants. */
 function separateChoices(schema: any, discriminator: any): number[] {
-  const mapped = Object.values(discriminator.mapping ?? {}) as any[];
-  const isMapped = (option: any) =>
-    mapped.some(
-      (value) =>
-        value === option ||
-        (option?.title !== undefined && value?.title === option.title)
+  const members = (schema.allOf ?? []) as any[];
+  const groups = members.flatMap((member, index) =>
+    choiceKey(member) ? [index] : []
+  );
+  const options = (index: number): any[] =>
+    members[index][choiceKey(members[index])!];
+  const mapped = Object.values(discriminator.mapping ?? {});
+  if (mapped.length > 0) {
+    const names = new Set(mapped.map(refName).filter(Boolean));
+    const isMapped = (option: any) =>
+      mapped.includes(option) || names.has(refName(option));
+    return groups.filter((index) => !options(index).some(isMapped));
+  }
+  const hasVariants =
+    schema.oneOf ||
+    schema.anyOf ||
+    members.some(
+      (member) => getDiscriminator(member) && (member.oneOf || member.anyOf)
     );
-  let source = mapped.length === 0 && !schema.oneOf && !schema.anyOf;
-  return ((schema.allOf ?? []) as any[]).flatMap((member, index) => {
-    const key = choiceKey(member);
-    if (!key) return [];
-    if (mapped.length > 0 && member[key].every(isMapped)) return [];
-    if (source) {
-      source = false;
-      return [];
-    }
-    return [index];
-  });
+  const source = hasVariants
+    ? undefined
+    : (groups.find((index) =>
+        options(index).some((option) =>
+          findPropertyDeep(option, discriminator.propertyName)
+        )
+      ) ?? (groups.length === 1 ? groups[0] : undefined));
+  return groups.filter((index) => index !== source);
 }
 
 function withoutChoice(member: any): any {
   const { [choiceKey(member)!]: _choice, ...rest } = member;
   return rest;
 }
+
+/** The oneOf/anyOf groups of an allOf at the given indexes, as tabs each. */
+const AllOfChoices: React.FC<SchemaProps & { indexes: number[] }> = ({
+  schema,
+  schemaType,
+  schemaPath,
+  indexes,
+}) => (
+  <>
+    {indexes.map((index) => (
+      <div key={index}>
+        <AnyOneOf
+          schema={schema.allOf![index]}
+          schemaType={schemaType}
+          schemaPath={schemaPath ? `${schemaPath}.allOf.${index}` : undefined}
+        />
+      </div>
+    ))}
+  </>
+);
 
 const CircularMarker: React.FC<{ marker: string }> = ({ marker }) => (
   <SchemaItem
@@ -1375,17 +1412,12 @@ const SchemaNode: React.FC<SchemaProps> = ({
     }
     return (
       <>
-        {choices.map((index) => (
-          <div key={index}>
-            <AnyOneOf
-              schema={schema.allOf![index]}
-              schemaType={schemaType}
-              schemaPath={
-                schemaPath ? `${schemaPath}.allOf.${index}` : undefined
-              }
-            />
-          </div>
-        ))}
+        <AllOfChoices
+          schema={schema}
+          schemaType={schemaType}
+          schemaPath={schemaPath}
+          indexes={choices}
+        />
         <DiscriminatorNode
           discriminator={host.discriminator}
           schema={host}
@@ -1418,23 +1450,14 @@ const SchemaNode: React.FC<SchemaProps> = ({
       return (
         <div>
           {/* Render all oneOf/anyOf constraints first */}
-          {schema.allOf.map((item: any, index: number) => {
-            if (item.oneOf || item.anyOf) {
-              const itemSchemaPath = schemaPath
-                ? `${schemaPath}.allOf.${index}`
-                : undefined;
-              return (
-                <div key={index}>
-                  <AnyOneOf
-                    schema={item}
-                    schemaType={schemaType}
-                    schemaPath={itemSchemaPath}
-                  />
-                </div>
-              );
-            }
-            return null;
-          })}
+          <AllOfChoices
+            schema={schema}
+            schemaType={schemaType}
+            schemaPath={schemaPath}
+            indexes={schema.allOf.flatMap((item: any, index: number) =>
+              item.oneOf || item.anyOf ? [index] : []
+            )}
+          />
           {/* Then render shared properties from the merge */}
           {mergedSchemas.properties && (
             <Properties
