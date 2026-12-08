@@ -855,6 +855,30 @@ describe("discriminators in oneOf members", () => {
     expect(view).toContain("oneOf");
     expect(tabs(view)).toEqual(["Cat", "Dog", "null", "cat", "dog", "lizard"]);
     expect(view).toContain('id="request-name"');
+    expect(view).toContain("circular(Cat)");
+  });
+
+  it("lists the mapping of a member that has no properties", () => {
+    const a = { title: "A", properties: { a: { type: "string" } } };
+    const b = { title: "B", properties: { b: { type: "string" } } };
+    const mapped = (type?: any) => ({
+      ...(type && { type }),
+      discriminator: { propertyName: "kind", mapping: { a, b } },
+    });
+    for (const type of ["object", undefined]) {
+      const view = body({ oneOf: [mapped(type), { type: "string" }] });
+      expect(tabs(view).slice(-2)).toEqual(["a", "b"]);
+    }
+    const nullable = body({
+      oneOf: [
+        {
+          ...mapped(["object", "null"]),
+          properties: { kind: { type: "string" } },
+        },
+        { type: "string" },
+      ],
+    });
+    expect(tabs(nullable).slice(-2)).toEqual(["a", "b"]);
   });
 
   it("keeps the tabs of a member that wraps a polymorphic schema", () => {

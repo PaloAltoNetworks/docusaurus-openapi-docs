@@ -272,6 +272,13 @@ describe("getDiscriminator", () => {
     expect(getDiscriminator(schema)).toEqual({ propertyName: "type" });
   });
 
+  it("ignores a oneOf member's discriminator inside allOf", () => {
+    const schema = {
+      allOf: [{ oneOf: [{ discriminator: { propertyName: "kind" } }] }],
+    };
+    expect(getDiscriminator(schema)).toBeUndefined();
+  });
+
   it("returns undefined when no discriminator exists", () => {
     const schema = {
       type: "object",

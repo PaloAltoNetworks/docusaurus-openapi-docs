@@ -228,8 +228,25 @@ const AnyOneOf: React.FC<SchemaProps> = ({
                 />
               )}
 
+              {/* A member with its own discriminator lists its variants */}
+              {anyOneSchema.discriminator &&
+                !(
+                  anyOneSchema.properties &&
+                  (anyOneSchema.type === "object" || !anyOneSchema.type)
+                ) &&
+                !anyOneSchema.allOf &&
+                !anyOneSchema.oneOf &&
+                !anyOneSchema.anyOf && (
+                  <SchemaNode
+                    schema={anyOneSchema}
+                    schemaType={schemaType}
+                    schemaPath={childSchemaPath}
+                  />
+                )}
+
               {/* Handle empty object as a primitive type */}
               {anyOneSchema.type === "object" &&
+                !anyOneSchema.discriminator &&
                 !anyOneSchema.properties &&
                 !anyOneSchema.additionalProperties &&
                 !anyOneSchema.allOf &&
@@ -435,10 +452,24 @@ const DiscriminatorRow: React.FC<DiscriminatorRowProps> = ({
                   <MarkdownWrapper text={variant.description} />
                 </div>
               )}
-              {hasVariantFields(variant.schema) && (
-                <FieldAnchorScope name={variant.key}>
-                  <SchemaNode schema={variant.schema} schemaType={schemaType} />
-                </FieldAnchorScope>
+              {isCircularMarker(variant.schema) ? (
+                <SchemaItem
+                  collapsible={false}
+                  name={undefined}
+                  schemaName={variant.schema}
+                  schema={variant.schema}
+                  discriminator={false}
+                  children={null}
+                />
+              ) : (
+                hasVariantFields(variant.schema) && (
+                  <FieldAnchorScope name={variant.key}>
+                    <SchemaNode
+                      schema={variant.schema}
+                      schemaType={schemaType}
+                    />
+                  </FieldAnchorScope>
+                )
               )}
             </TabItem>
           ))}
@@ -1223,7 +1254,7 @@ const SchemaNode: React.FC<SchemaProps> = ({
   // render cost is O(1) amortized (see #1525). The host merges its allOf, so
   // the fields of every member show.
   const discriminatorHost = useMemo(() => {
-    const discriminator = schema.discriminator ?? getDiscriminator(schema);
+    const discriminator = getDiscriminator(schema);
     if (!discriminator) {
       return undefined;
     }
