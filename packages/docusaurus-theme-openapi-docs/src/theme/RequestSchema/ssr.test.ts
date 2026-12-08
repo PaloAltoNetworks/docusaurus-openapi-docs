@@ -916,7 +916,7 @@ describe("discriminators in oneOf members", () => {
     expect(view).toContain("circular(Dog)");
   });
 
-  it("renders a member with a discriminator one time", () => {
+  it("keeps the type of a primitive member with a discriminator", () => {
     const a = { title: "A", properties: { a: {} } };
     const view = body({
       oneOf: [
@@ -928,8 +928,40 @@ describe("discriminators in oneOf members", () => {
         { type: "integer" },
       ],
     });
-    expect(view.match(/openapi-discriminator__item/g)).toHaveLength(1);
-    expect(view).not.toContain("CODE_X");
+    expect(view).toContain("CODE_X");
+    expect(view).not.toContain("openapi-discriminator__item");
+  });
+
+  it("keeps the other content of a member with a discriminator", () => {
+    const a = { title: "A", properties: { a: {} } };
+    const view = body({
+      oneOf: [
+        {
+          title: "M",
+          type: "object",
+          readOnly: true,
+          properties: { kind: { type: "string" }, foo: { type: "string" } },
+          additionalProperties: { type: "integer" },
+          discriminator: { propertyName: "kind", mapping: { a } },
+        },
+        { type: "string" },
+      ],
+    });
+    expect(view).toContain('id="request-foo"');
+    expect(view).toContain("property name*");
+  });
+
+  it("renders a member with allOf and oneOf one time", () => {
+    const member = {
+      title: "M",
+      allOf: [{ properties: { x: { type: "string" } } }],
+      oneOf: [
+        { title: "A", properties: { a: {} } },
+        { title: "B", properties: { b: {} } },
+      ],
+    };
+    const view = body({ oneOf: [member, { type: "string" }] });
+    expect(view.match(/id="request-x"/g)).toHaveLength(1);
   });
 
   it("keeps separate polymorphic members apart", () => {

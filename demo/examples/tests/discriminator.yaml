@@ -491,7 +491,7 @@ paths:
       description: |
         A nullable `oneOf` whose members extend one base that declares the
         discriminator and its mapping. The body shows `oneOf` tabs for
-        `CatSubtype`, `DogSubtype` and `null`. As in Redoc, each subtype tab
+        `CatSubtype` and `DogSubtype`. As in Redoc, each subtype tab
         shows the base discriminator, as the subtype's own schema page does.
 
         Schema:
@@ -520,10 +520,10 @@ paths:
         content:
           application/json:
             schema:
+              nullable: true
               oneOf:
                 - $ref: "#/components/schemas/CatSubtype"
                 - $ref: "#/components/schemas/DogSubtype"
-                - type: "null"
       responses:
         "204":
           description: Stored
