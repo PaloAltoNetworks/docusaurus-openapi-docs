@@ -133,27 +133,67 @@ interface SchemaProps {
    * to enable dynamic body example updates.
    */
   schemaPath?: string;
-  /** Set for a direct member of a oneOf/anyOf. */
-  unionMember?: boolean;
 }
 
-/** True for a schema that lists the variants of its discriminator itself. */
-function declaresVariants(schema: any): boolean {
-  return Boolean(schema.oneOf || schema.anyOf || schema.discriminator?.mapping);
+/** The schema that declares the discriminator: itself or an allOf member. */
+function discriminatorOwner(schema: any): any {
+  if (!schema || typeof schema !== "object") return undefined;
+  if (schema.discriminator) return schema;
+  for (const member of Array.isArray(schema.allOf) ? schema.allOf : []) {
+    const owner = discriminatorOwner(member);
+    if (owner) return owner;
+  }
+  return undefined;
+}
+
+/** The mapping values (or variant titles) of the owner that select `title`. */
+function variantValues(owner: any, title: string | undefined): string[] {
+  if (!title) return [];
+  const named = (variant: any) =>
+    (circularName(variant) || variant?.title) === title;
+  const mapping = owner.discriminator.mapping ?? {};
+  const values = Object.keys(mapping).filter((key) => named(mapping[key]));
+  const listed = (owner.oneOf ?? owner.anyOf ?? []) as any[];
+  return values.length > 0 || !listed.some(named) ? values : [title];
+}
+
+function withoutDiscriminator(schema: any): any {
+  if (schema?.discriminator) {
+    const { discriminator: _removed, ...rest } = schema;
+    return rest;
+  }
+  return Array.isArray(schema?.allOf)
+    ? { ...schema, allOf: schema.allOf.map(withoutDiscriminator) }
+    : schema;
 }
 
 /**
- * A union member that only inherits a discriminator, from its allOf or by
- * repeating it, is one subtype: it shows its own fields, without the base
- * tabs. The union's tabs already select it.
+ * A union member that is a subtype of its discriminator's owner (the owner
+ * lists it, or lists no variants at all) shows its own fields without the
+ * owner's tabs, because the union's tabs already select it. Its value of
+ * the discriminator field shows as the field's only allowed value. Any
+ * other member, such as one that wraps a polymorphic schema, is unchanged.
  */
-function asUnionMember(schema: any): any {
-  if (declaresVariants(schema) || !getDiscriminator(schema)) {
-    return schema;
-  }
-  const merged = schema.allOf ? mergeAllOf(schema) : schema;
-  const { discriminator: _inherited, ...rest } = merged;
-  return rest;
+function asUnionMember(member: any): any {
+  const owner = discriminatorOwner(member);
+  if (!owner) return member;
+  const values = variantValues(owner, member.title);
+  const declares = Boolean(
+    owner.oneOf?.length ||
+    owner.anyOf?.length ||
+    Object.keys(owner.discriminator.mapping ?? {}).length
+  );
+  if (declares && values.length === 0) return member;
+  const plain = withoutDiscriminator(member);
+  const name = owner.discriminator.propertyName;
+  if (values.length === 0 || !name) return plain;
+  return {
+    ...plain,
+    properties: {
+      ...plain.properties,
+      [name]: { ...plain.properties?.[name], enum: values },
+    },
+  };
 }
 
 const AnyOneOf: React.FC<SchemaProps> = ({
@@ -163,6 +203,11 @@ const AnyOneOf: React.FC<SchemaProps> = ({
 }) => {
   const key = schema.oneOf ? "oneOf" : "anyOf";
   const schemaArray = schema[key];
+  const members = useMemo(
+    () =>
+      Array.isArray(schemaArray) ? schemaArray.map(asUnionMember) : schemaArray,
+    [schemaArray]
+  );
 
   const type = schema.oneOf
     ? translate({ id: "theme.openapi.schemaItem.oneOf", message: "oneOf" })
@@ -200,7 +245,7 @@ const AnyOneOf: React.FC<SchemaProps> = ({
         {type}
       </span>
       <SchemaTabs lazy onChange={handleTabChange}>
-        {schema[key]?.map((anyOneSchema: any, index: number) => {
+        {members?.map((anyOneSchema: any, index: number) => {
           // Use getSchemaName to include format info (e.g., "string<date-time>")
           const computedSchemaName = getSchemaName(anyOneSchema);
 
@@ -282,7 +327,6 @@ const AnyOneOf: React.FC<SchemaProps> = ({
                     schema={anyOneSchema}
                     schemaType={schemaType}
                     schemaPath={childSchemaPath}
-                    unionMember
                   />
                 )}
               {/* Render a map variant's `additionalProperties` */}
@@ -301,7 +345,6 @@ const AnyOneOf: React.FC<SchemaProps> = ({
                   schema={anyOneSchema}
                   schemaType={schemaType}
                   schemaPath={childSchemaPath}
-                  unionMember
                 />
               )}
               {anyOneSchema.oneOf && (
@@ -334,12 +377,10 @@ const AnyOneOf: React.FC<SchemaProps> = ({
 };
 
 const Properties: React.FC<SchemaProps> = ({
-  schema: rawSchema,
+  schema,
   schemaType,
   schemaPath,
-  unionMember,
 }) => {
-  const schema = unionMember ? asUnionMember(rawSchema) : rawSchema;
   if (schema.discriminator) {
     return (
       <DiscriminatorNode
@@ -1241,12 +1282,8 @@ const SchemaNode: React.FC<SchemaProps> = ({
   schema: rawSchema,
   schemaType,
   schemaPath,
-  unionMember,
 }) => {
-  const schema = useMemo(() => {
-    const normalized = normalizeSchema(rawSchema);
-    return unionMember ? asUnionMember(normalized) : normalized;
-  }, [rawSchema, unionMember]);
+  const schema = useMemo(() => normalizeSchema(rawSchema), [rawSchema]);
   // Resolve the discriminator through allOf members, so a schema that extends
   // a base still renders discriminator tabs. Cached via getDiscriminator so per-
   // render cost is O(1) amortized (see #1525). The host merges its allOf, so
