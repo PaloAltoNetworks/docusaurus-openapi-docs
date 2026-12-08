@@ -156,17 +156,25 @@ function isObjectLike(schema: any): boolean {
  * AnyOneOf block renders as a discriminator.
  */
 function needsDiscriminator(member: any): boolean {
-  return (
-    Boolean(member) &&
-    typeof member === "object" &&
-    isObjectLike(member) &&
-    Object.keys(member.discriminator?.mapping ?? {}).length > 0 &&
-    !(member.properties && (member.type === "object" || !member.type)) &&
-    !member.items &&
-    !member.allOf &&
-    !member.oneOf &&
-    !member.anyOf
-  );
+  if (
+    !member ||
+    typeof member !== "object" ||
+    !member.discriminator ||
+    member.items ||
+    member.allOf ||
+    member.oneOf ||
+    member.anyOf ||
+    member.const !== undefined ||
+    member.enum !== undefined ||
+    isPrimitive(member) ||
+    !isObjectLike(member)
+  ) {
+    return false;
+  }
+  if (member.properties) {
+    return member.type !== undefined && member.type !== "object";
+  }
+  return Object.keys(member.discriminator.mapping ?? {}).length > 0;
 }
 
 const CircularMarker: React.FC<{ marker: string }> = ({ marker }) => (
@@ -252,6 +260,7 @@ const AnyOneOf: React.FC<SchemaProps> = ({
           const childSchemaPath = schemaPath
             ? `${schemaPath}.${index}`
             : undefined;
+          const discriminatorOnly = needsDiscriminator(anyOneSchema);
 
           return (
             // @ts-ignore
@@ -278,8 +287,8 @@ const AnyOneOf: React.FC<SchemaProps> = ({
                 <CircularMarker marker={anyOneSchema} />
               )}
 
-              {/* An object member with only a discriminator mapping lists its variants */}
-              {needsDiscriminator(anyOneSchema) && (
+              {/* An object member that the blocks below cannot show renders its discriminator */}
+              {discriminatorOnly && (
                 <SchemaNode
                   schema={anyOneSchema}
                   schemaType={schemaType}
@@ -289,7 +298,7 @@ const AnyOneOf: React.FC<SchemaProps> = ({
 
               {/* Handle empty object as a primitive type */}
               {anyOneSchema.type === "object" &&
-                !needsDiscriminator(anyOneSchema) &&
+                !discriminatorOnly &&
                 !anyOneSchema.properties &&
                 !anyOneSchema.additionalProperties &&
                 !anyOneSchema.allOf &&
@@ -513,7 +522,13 @@ function hasVariantFields(variant: any): boolean {
   ) {
     return true;
   }
-  return !isObjectLike(variant);
+  const objectLike =
+    variant.type === undefined ||
+    variant.type === "object" ||
+    variant.properties !== undefined;
+  return (
+    !objectLike || variant.enum !== undefined || variant.const !== undefined
+  );
 }
 
 /** A field definition to compare, with its allOf merged when it has one. */

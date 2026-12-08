@@ -968,6 +968,50 @@ describe("discriminators in oneOf members", () => {
     expect(view).toContain("property name*");
   });
 
+  it("shows the fields of a member with a type list and a discriminator", () => {
+    const view = body({
+      oneOf: [
+        {
+          type: ["object", "null"],
+          discriminator: { propertyName: "kind" },
+          properties: { kind: { type: "string" }, size: { type: "integer" } },
+        },
+        { type: "string" },
+      ],
+    });
+    expect(view).toContain('id="request-size"');
+  });
+
+  it("shows an object member with a const and a mapping one time", () => {
+    const a = { title: "A", properties: { a: {} } };
+    const view = body({
+      oneOf: [
+        {
+          type: "object",
+          const: { kind: "fixed" },
+          discriminator: { propertyName: "kind", mapping: { a } },
+        },
+        { type: "string" },
+      ],
+    });
+    expect(view).not.toContain("openapi-discriminator__item");
+  });
+
+  it("shows an enum of an object variant in a discriminator tab", () => {
+    const view = body({
+      type: "object",
+      discriminator: {
+        propertyName: "kind",
+        mapping: {
+          a: { type: "object", enum: ["SENTINEL_A"] },
+          b: { title: "B", properties: { b: {} } },
+        },
+      },
+      properties: { kind: { type: "string" } },
+    });
+    expect(view).toContain("SENTINEL_A");
+  });
+
   it("keeps an enum-only member with a discriminator primitive", () => {
     const a = { title: "A", properties: { a: {} } };
     const view = body({
