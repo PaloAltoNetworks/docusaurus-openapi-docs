@@ -951,6 +951,38 @@ describe("discriminators in oneOf members", () => {
     expect(view).toContain("property name*");
   });
 
+  it("lists the mapping of a member that is a map", () => {
+    const a = { title: "A", properties: { a: {} } };
+    const b = { title: "B", properties: { b: {} } };
+    const view = body({
+      oneOf: [
+        {
+          type: "object",
+          additionalProperties: { type: "integer" },
+          discriminator: { propertyName: "kind", mapping: { a, b } },
+        },
+        { type: "string" },
+      ],
+    });
+    expect(tabs(view).slice(-2)).toEqual(["a", "b"]);
+    expect(view).toContain("property name*");
+  });
+
+  it("keeps an enum-only member with a discriminator primitive", () => {
+    const a = { title: "A", properties: { a: {} } };
+    const view = body({
+      oneOf: [
+        {
+          enum: ["X1"],
+          discriminator: { propertyName: "kind", mapping: { a } },
+        },
+        { type: "integer" },
+      ],
+    });
+    expect(view).toContain("X1");
+    expect(view).not.toContain("openapi-discriminator__item");
+  });
+
   it("renders a member with allOf and oneOf one time", () => {
     const member = {
       title: "M",

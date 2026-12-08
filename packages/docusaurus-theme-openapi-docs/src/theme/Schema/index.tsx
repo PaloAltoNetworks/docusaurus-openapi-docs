@@ -135,27 +135,50 @@ interface SchemaProps {
   schemaPath?: string;
 }
 
-/**
- * True for an object member whose only content is a discriminator mapping,
- * which no other AnyOneOf block renders.
- */
-function hasOnlyMapping(member: any): boolean {
-  const { type } = member ?? {};
-  const objectLike =
-    type === undefined ||
-    type === "object" ||
-    (Array.isArray(type) && type.includes("object"));
+/** True for a schema that describes an object, not a primitive value. */
+function isObjectLike(schema: any): boolean {
+  const { type } = schema;
+  if (type === undefined) {
+    return (
+      schema.properties !== undefined ||
+      (schema.enum === undefined && schema.const === undefined)
+    );
+  }
   return (
-    objectLike &&
-    Object.keys(member?.discriminator?.mapping ?? {}).length > 0 &&
-    !(member.properties && (type === "object" || type === undefined)) &&
-    !member.additionalProperties &&
+    type === "object" ||
+    (Array.isArray(type) && type.includes("object")) ||
+    schema.properties !== undefined
+  );
+}
+
+/**
+ * True for an object member with a discriminator mapping that no other
+ * AnyOneOf block renders as a discriminator.
+ */
+function needsDiscriminator(member: any): boolean {
+  return (
+    Boolean(member) &&
+    typeof member === "object" &&
+    isObjectLike(member) &&
+    Object.keys(member.discriminator?.mapping ?? {}).length > 0 &&
+    !(member.properties && (member.type === "object" || !member.type)) &&
     !member.items &&
     !member.allOf &&
     !member.oneOf &&
     !member.anyOf
   );
 }
+
+const CircularMarker: React.FC<{ marker: string }> = ({ marker }) => (
+  <SchemaItem
+    collapsible={false}
+    name={undefined}
+    schemaName={marker}
+    schema={marker as any}
+    discriminator={false}
+    children={null}
+  />
+);
 
 const AnyOneOf: React.FC<SchemaProps> = ({
   schema,
@@ -252,14 +275,11 @@ const AnyOneOf: React.FC<SchemaProps> = ({
 
               {/* A cut cycle shows its marker */}
               {isCircularMarker(anyOneSchema) && (
-                <SchemaNode
-                  schema={anyOneSchema as any}
-                  schemaType={schemaType}
-                />
+                <CircularMarker marker={anyOneSchema} />
               )}
 
               {/* An object member with only a discriminator mapping lists its variants */}
-              {hasOnlyMapping(anyOneSchema) && (
+              {needsDiscriminator(anyOneSchema) && (
                 <SchemaNode
                   schema={anyOneSchema}
                   schemaType={schemaType}
@@ -269,7 +289,7 @@ const AnyOneOf: React.FC<SchemaProps> = ({
 
               {/* Handle empty object as a primitive type */}
               {anyOneSchema.type === "object" &&
-                !hasOnlyMapping(anyOneSchema) &&
+                !needsDiscriminator(anyOneSchema) &&
                 !anyOneSchema.properties &&
                 !anyOneSchema.additionalProperties &&
                 !anyOneSchema.allOf &&
@@ -493,13 +513,7 @@ function hasVariantFields(variant: any): boolean {
   ) {
     return true;
   }
-  const objectLike =
-    variant.type === undefined ||
-    variant.type === "object" ||
-    variant.properties !== undefined;
-  return (
-    !objectLike || variant.enum !== undefined || variant.const !== undefined
-  );
+  return !isObjectLike(variant);
 }
 
 /** A field definition to compare, with its allOf merged when it has one. */
@@ -1277,16 +1291,7 @@ const SchemaNode: React.FC<SchemaProps> = ({
   }, [schema]);
 
   if (isCircularMarker(schema)) {
-    return (
-      <SchemaItem
-        collapsible={false}
-        name={undefined}
-        schemaName={schema}
-        schema={schema}
-        discriminator={false}
-        children={null}
-      />
-    );
+    return <CircularMarker marker={schema} />;
   }
 
   if (
