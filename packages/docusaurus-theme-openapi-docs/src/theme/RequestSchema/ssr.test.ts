@@ -837,7 +837,7 @@ describe("discriminators in oneOf members", () => {
     ],
   });
 
-  it("shows subtypes of one base as plain members, as the spec loader cuts them", () => {
+  it("shows subtypes as members that keep the base discriminator, as Redoc does", () => {
     const cat = subtype("Cat", "meow", {
       cat: "circular(Cat)",
       dog: {
@@ -853,11 +853,8 @@ describe("discriminators in oneOf members", () => {
     });
     const view = body({ oneOf: [cat, dog, { type: "null" }] });
     expect(view).toContain("oneOf");
-    expect(tabs(view)).toEqual(["Cat", "Dog", "null"]);
-    expect(view).not.toContain("openapi-discriminator__item");
+    expect(tabs(view)).toEqual(["Cat", "Dog", "null", "cat", "dog", "lizard"]);
     expect(view).toContain('id="request-name"');
-    expect(view).toContain('id="request-meow"');
-    expect(view).toContain("[`cat`]");
   });
 
   it("keeps the tabs of a member that wraps a polymorphic schema", () => {
@@ -874,39 +871,6 @@ describe("discriminators in oneOf members", () => {
       oneOf: [{ allOf: [pet], description: "A pet" }, { type: "null" }],
     });
     expect(tabs(view)).toEqual(["object", "null", "cat", "dog"]);
-  });
-
-  it("does not repeat the base tabs in a subtype that copies the mapping", () => {
-    const flat = (title: string, field: string, mapping: any) => ({
-      title,
-      type: "object",
-      discriminator: { propertyName: "kind", mapping },
-      properties: { kind: { type: "string" }, [field]: { type: "string" } },
-    });
-    const view = body({
-      oneOf: [
-        flat("Cat", "meow", { cat: "circular(Cat)", dog: { title: "Dog" } }),
-        flat("Dog", "bark", { cat: { title: "Cat" }, dog: "circular(Dog)" }),
-      ],
-    });
-    expect(tabs(view)).toEqual(["Cat", "Dog"]);
-    expect(view).not.toContain("openapi-discriminator__item");
-  });
-
-  it("keeps separate oneOf groups in a subtype's allOf", () => {
-    const warn = jest.spyOn(console, "warn").mockImplementation(() => {});
-    const option = (title: string) => ({ title, properties: { [title]: {} } });
-    const member = {
-      title: "Member",
-      allOf: [
-        { discriminator: { propertyName: "kind" }, properties: { kind: {} } },
-        { oneOf: [option("A"), option("B")] },
-        { oneOf: [option("C"), option("D")] },
-      ],
-    };
-    const view = body({ oneOf: [member, { type: "null" }] });
-    warn.mockRestore();
-    expect(tabs(view)).toEqual(["Member", "null", "A", "B", "C", "D"]);
   });
 
   it("does not add a PROP tab for a null member without a mapping", () => {

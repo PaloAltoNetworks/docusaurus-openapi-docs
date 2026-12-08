@@ -135,67 +135,6 @@ interface SchemaProps {
   schemaPath?: string;
 }
 
-/** The schema that declares the discriminator: itself or an allOf member. */
-function discriminatorOwner(schema: any): any {
-  if (!schema || typeof schema !== "object") return undefined;
-  if (schema.discriminator) return schema;
-  for (const member of Array.isArray(schema.allOf) ? schema.allOf : []) {
-    const owner = discriminatorOwner(member);
-    if (owner) return owner;
-  }
-  return undefined;
-}
-
-/** The mapping values (or variant titles) of the owner that select `title`. */
-function variantValues(owner: any, title: string | undefined): string[] {
-  if (!title) return [];
-  const named = (variant: any) =>
-    (circularName(variant) || variant?.title) === title;
-  const mapping = owner.discriminator.mapping ?? {};
-  const values = Object.keys(mapping).filter((key) => named(mapping[key]));
-  const listed = (owner.oneOf ?? owner.anyOf ?? []) as any[];
-  return values.length > 0 || !listed.some(named) ? values : [title];
-}
-
-function withoutDiscriminator(schema: any): any {
-  if (schema?.discriminator) {
-    const { discriminator: _removed, ...rest } = schema;
-    return rest;
-  }
-  return Array.isArray(schema?.allOf)
-    ? { ...schema, allOf: schema.allOf.map(withoutDiscriminator) }
-    : schema;
-}
-
-/**
- * A union member that is a subtype of its discriminator's owner (the owner
- * lists it, or lists no variants at all) shows its own fields without the
- * owner's tabs, because the union's tabs already select it. Its value of
- * the discriminator field shows as the field's only allowed value. Any
- * other member, such as one that wraps a polymorphic schema, is unchanged.
- */
-function asUnionMember(member: any): any {
-  const owner = discriminatorOwner(member);
-  if (!owner) return member;
-  const values = variantValues(owner, member.title);
-  const declares = Boolean(
-    owner.oneOf?.length ||
-    owner.anyOf?.length ||
-    Object.keys(owner.discriminator.mapping ?? {}).length
-  );
-  if (declares && values.length === 0) return member;
-  const plain = withoutDiscriminator(member);
-  const name = owner.discriminator.propertyName;
-  if (values.length === 0 || !name) return plain;
-  return {
-    ...plain,
-    properties: {
-      ...plain.properties,
-      [name]: { ...plain.properties?.[name], enum: values },
-    },
-  };
-}
-
 const AnyOneOf: React.FC<SchemaProps> = ({
   schema,
   schemaType,
@@ -203,11 +142,6 @@ const AnyOneOf: React.FC<SchemaProps> = ({
 }) => {
   const key = schema.oneOf ? "oneOf" : "anyOf";
   const schemaArray = schema[key];
-  const members = useMemo(
-    () =>
-      Array.isArray(schemaArray) ? schemaArray.map(asUnionMember) : schemaArray,
-    [schemaArray]
-  );
 
   const type = schema.oneOf
     ? translate({ id: "theme.openapi.schemaItem.oneOf", message: "oneOf" })
@@ -245,7 +179,7 @@ const AnyOneOf: React.FC<SchemaProps> = ({
         {type}
       </span>
       <SchemaTabs lazy onChange={handleTabChange}>
-        {members?.map((anyOneSchema: any, index: number) => {
+        {schema[key]?.map((anyOneSchema: any, index: number) => {
           // Use getSchemaName to include format info (e.g., "string<date-time>")
           const computedSchemaName = getSchemaName(anyOneSchema);
 

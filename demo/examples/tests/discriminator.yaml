@@ -491,8 +491,8 @@ paths:
       description: |
         A nullable `oneOf` whose members extend one base that declares the
         discriminator and its mapping. The body shows `oneOf` tabs for
-        `CatSubtype`, `DogSubtype` and `null`. Each subtype tab shows all its
-        fields, without the base discriminator tabs.
+        `CatSubtype`, `DogSubtype` and `null`. As in Redoc, each subtype tab
+        shows the base discriminator, as the subtype's own schema page does.
 
         Schema:
         ```yaml
