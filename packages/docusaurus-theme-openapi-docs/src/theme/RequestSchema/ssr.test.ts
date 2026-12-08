@@ -1159,6 +1159,36 @@ describe("discriminators next to oneOf choices", () => {
     expect(tabs(view)).toEqual(["Card", "Bank", "Cat", "Dog"]);
   });
 
+  const base = {
+    type: "object",
+    discriminator: { propertyName: "kind", mapping: { cat, dog } },
+    properties: { kind: { type: "string" } },
+  };
+
+  it("keeps a group of constraints in the merge", () => {
+    const view = body({
+      allOf: [base, { anyOf: [{ required: ["kind"] }, { required: ["id"] }] }],
+    });
+    expect(tabs(view)).toEqual(["cat", "dog"]);
+  });
+
+  it("does not repeat wrapped variants without a title", () => {
+    const view = body({
+      allOf: [base, { oneOf: [{ allOf: [cat] }, { allOf: [dog] }] }],
+    });
+    expect(tabs(view)).toEqual(["cat", "dog"]);
+  });
+
+  it("keeps a oneOf group of a property and of array items", () => {
+    const pet = { allOf: [base, payment] };
+    for (const schema of [
+      { type: "object", properties: { pet } },
+      { type: "array", items: pet },
+    ]) {
+      expect(tabs(body(schema))).toEqual(["Card", "Bank", "cat", "dog"]);
+    }
+  });
+
   it("uses a single oneOf as the variants when there is no mapping", () => {
     const view = body(host([{ oneOf: [cat, dog] }]));
     expect(tabs(view)).toEqual(["Cat", "Dog"]);

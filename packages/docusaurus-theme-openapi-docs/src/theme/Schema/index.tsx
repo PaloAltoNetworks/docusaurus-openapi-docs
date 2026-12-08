@@ -194,20 +194,48 @@ function refName(value: any): string | undefined {
   return value && typeof value === "object" ? value.title : undefined;
 }
 
+const SHAPE_KEYS = [
+  "type",
+  "properties",
+  "additionalProperties",
+  "patternProperties",
+  "items",
+  "prefixItems",
+  "allOf",
+  "oneOf",
+  "anyOf",
+  "const",
+  "enum",
+];
+
+/** False for an option that only adds constraints, such as `required`. */
+function hasShape(option: any): boolean {
+  return (
+    typeof option === "string" ||
+    (Boolean(option) &&
+      typeof option === "object" &&
+      SHAPE_KEYS.some((key) => option[key] !== undefined))
+  );
+}
+
 /** allOf members whose oneOf/anyOf is a choice next to the discriminator, not its variants. */
 function separateChoices(schema: any, discriminator: any): number[] {
   const members = (schema.allOf ?? []) as any[];
-  const groups = members.flatMap((member, index) =>
-    choiceKey(member) ? [index] : []
-  );
   const options = (index: number): any[] =>
     members[index][choiceKey(members[index])!];
+  const groups = members.flatMap((member, index) =>
+    choiceKey(member) && options(index).some(hasShape) ? [index] : []
+  );
+  const definesProperty = (option: any) =>
+    Boolean(findPropertyDeep(option, discriminator.propertyName));
   const mapped = Object.values(discriminator.mapping ?? {});
   if (mapped.length > 0) {
     const names = new Set(mapped.map(refName).filter(Boolean));
-    const isMapped = (option: any) =>
-      mapped.includes(option) || names.has(refName(option));
-    return groups.filter((index) => !options(index).some(isMapped));
+    const isVariant = (option: any) =>
+      mapped.includes(option) ||
+      names.has(refName(option)) ||
+      definesProperty(option);
+    return groups.filter((index) => !options(index).some(isVariant));
   }
   const hasVariants =
     schema.oneOf ||
@@ -217,12 +245,16 @@ function separateChoices(schema: any, discriminator: any): number[] {
     );
   const source = hasVariants
     ? undefined
-    : (groups.find((index) =>
-        options(index).some((option) =>
-          findPropertyDeep(option, discriminator.propertyName)
-        )
-      ) ?? (groups.length === 1 ? groups[0] : undefined));
+    : (groups.find((index) => options(index).some(definesProperty)) ??
+      (groups.length === 1 ? groups[0] : undefined));
   return groups.filter((index) => index !== source);
+}
+
+function hasSeparateChoices(schema: any): boolean {
+  const discriminator = getDiscriminator(schema);
+  return (
+    Boolean(discriminator) && separateChoices(schema, discriminator).length > 0
+  );
 }
 
 function withoutChoice(member: any): any {
@@ -966,6 +998,20 @@ const Items: React.FC<{
     );
   }
 
+  if (hasSeparateChoices(schema.items)) {
+    return (
+      <>
+        <OpeningArrayBracket />
+        <SchemaNode
+          schema={schema.items}
+          schemaType={schemaType}
+          schemaPath={schemaPath ? `${schemaPath}.items` : undefined}
+        />
+        <ClosingArrayBracket />
+      </>
+    );
+  }
+
   // Process schema.items to handle allOf merging
   let itemsSchema = schema.items;
   if (schema.items?.allOf) {
@@ -1227,7 +1273,7 @@ const SchemaEdge: React.FC<SchemaEdgeProps> = ({
             Array.isArray(required) ? required.includes(name) : required
           }
           nullable={mergedSchemas.nullable}
-          schema={mergedSchemas}
+          schema={hasSeparateChoices(schema) ? schema : mergedSchemas}
           schemaType={schemaType}
           schemaPath={schemaPath}
         />

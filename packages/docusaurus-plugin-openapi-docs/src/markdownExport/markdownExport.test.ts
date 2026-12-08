@@ -435,6 +435,39 @@ describe("formatSchema", () => {
       expect(markdown.split("Option 1: Card").length - 1).toBe(1);
     });
 
+    it("keeps groups of constraints in the merge", () => {
+      const markdown = formatSchema({
+        type: "object",
+        properties: {
+          a: { type: "string" },
+          b: { type: "string" },
+          c: { type: "string" },
+        },
+        allOf: [
+          { anyOf: [{ required: ["a"] }, { required: ["b"] }] },
+          { oneOf: [{ required: ["c"] }, { not: { required: ["c"] } }] },
+        ],
+      });
+      expect(markdown).toContain("`a` (string, required)");
+      expect(markdown).toContain("`b` (string, required)");
+    });
+
+    it("does not repeat wrapped variants without a title", () => {
+      const withKind = (schema: any) => ({
+        allOf: [
+          {
+            ...schema,
+            title: undefined,
+            properties: { ...schema.properties, kind: { type: "string" } },
+          },
+        ],
+      });
+      const markdown = formatSchema(
+        host([{ oneOf: [withKind(cat), withKind(dog)] }])
+      );
+      expect(markdown.split("`meow`").length - 1).toBe(1);
+    });
+
     it("does not repeat a group that lists the mapped schemas", () => {
       const markdown = formatSchema(host([{ oneOf: [cat, dog] }]));
       expect(lists(markdown)).toBe(1);

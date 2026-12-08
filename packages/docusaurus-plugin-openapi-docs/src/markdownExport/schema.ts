@@ -306,17 +306,42 @@ function refName(value: any): string | undefined {
   return value[CIRCULAR_MARKER] ?? value.title;
 }
 
+const SHAPE_KEYS = [
+  "type",
+  "properties",
+  "additionalProperties",
+  "patternProperties",
+  "items",
+  "prefixItems",
+  "allOf",
+  "oneOf",
+  "anyOf",
+  "const",
+  "enum",
+  CIRCULAR_MARKER,
+];
+
+/** False for an option that only adds constraints, such as `required`. */
+function hasShape(option: any): boolean {
+  return (
+    typeof option === "string" ||
+    (Boolean(option) &&
+      typeof option === "object" &&
+      SHAPE_KEYS.some((key) => option[key] !== undefined))
+  );
+}
+
 /**
  * allOf members whose oneOf/anyOf is a choice of its own, which the theme
  * shows as separate tabs. Merging them would multiply their options.
  */
 function separateChoices(schema: SchemaObject): number[] {
   const members = (schema.allOf ?? []) as any[];
-  const groups = members.flatMap((member, index) =>
-    choiceKey(member) ? [index] : []
-  );
   const options = (index: number): any[] =>
     members[index][choiceKey(members[index])!];
+  const groups = members.flatMap((member, index) =>
+    choiceKey(member) && options(index).some(hasShape) ? [index] : []
+  );
   const discriminator = findDiscriminator(schema);
   if (!discriminator) {
     return groups.length > 1 ? groups : [];
@@ -324,9 +349,11 @@ function separateChoices(schema: SchemaObject): number[] {
   const mapped = Object.values(discriminator.mapping ?? {});
   if (mapped.length > 0) {
     const names = new Set(mapped.map(refName).filter(Boolean));
-    const isMapped = (option: any) =>
-      mapped.includes(option) || names.has(refName(option));
-    return groups.filter((index) => !options(index).some(isMapped));
+    const isVariant = (option: any) =>
+      mapped.includes(option) ||
+      names.has(refName(option)) ||
+      definesProperty(option, discriminator.propertyName);
+    return groups.filter((index) => !options(index).some(isVariant));
   }
   const hasVariants =
     schema.oneOf ||
@@ -358,22 +385,25 @@ function normalize(schema: unknown): SchemaNode {
       return node;
     }
     const members = node.allOf ?? [];
-    const choices = separateChoices(node);
-    if (choices.length > 0) {
-      node = {
-        ...node,
-        allOf: members.map((member: any, index) => {
-          if (!choices.includes(index)) return member;
-          const { [choiceKey(member)!]: _choice, ...rest } = member;
-          return rest;
-        }),
-      };
-    }
+    let choices = separateChoices(node);
     const conflicts: string[] = [];
     try {
-      node = mergeAllOf(node, (message) => conflicts.push(message));
+      node = mergeAllOf(
+        choices.length > 0
+          ? {
+              ...node,
+              allOf: members.map((member: any, index) => {
+                if (!choices.includes(index)) return member;
+                const { [choiceKey(member)!]: _choice, ...rest } = member;
+                return rest;
+              }),
+            }
+          : node,
+        (message) => conflicts.push(message)
+      );
     } catch {
       // fall back to the unmerged schema
+      choices = [];
     }
     if (choices.length > 0) {
       node = {
