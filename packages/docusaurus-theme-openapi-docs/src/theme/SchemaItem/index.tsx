@@ -11,6 +11,7 @@ import { translate } from "@docusaurus/Translate";
 import { Example } from "@theme/Example";
 import Markdown from "@theme/Markdown";
 import { FieldAnchorLink, useFieldAnchor } from "@theme/utils/fieldAnchors";
+import { ParentPrefix } from "@theme/utils/schemaParents";
 import clsx from "clsx";
 
 import { getQualifierMessage } from "../../markdown/schema";
@@ -229,6 +230,7 @@ export default function SchemaItem(props: Props) {
             "openapi-schema__strikethrough": deprecated,
           })}
         >
+          <ParentPrefix />
           {name}
         </strong>
         <FieldAnchorLink id={anchorId} name={name} />

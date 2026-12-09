@@ -813,6 +813,55 @@
     }
   }
 
+  /* A node's children: one bordered box, its toggle as the header */
+  details.openapi-schema__children {
+    margin-top: 0.75rem !important;
+    border: 1px solid var(--openapi-modern-border) !important;
+    border-radius: 0.5rem;
+    overflow: hidden;
+
+    > summary {
+      width: auto;
+      padding: 0.625rem 1rem 0.625rem 2.25rem;
+      color: var(--ifm-font-color-base);
+      font-size: 0.875rem;
+      transition: background-color var(--ifm-transition-fast);
+
+      &::before {
+        top: calc(50% - 0.375rem);
+        left: 1rem;
+        opacity: 0.55;
+      }
+
+      &:hover {
+        background-color: var(--ifm-color-emphasis-100);
+      }
+    }
+
+    &[data-collapsed="false"] > summary {
+      border-bottom: 1px solid var(--openapi-modern-border);
+    }
+
+    > div > div[class^="collapsibleContent"] {
+      margin-top: 0;
+    }
+
+    > div > div > div[style] {
+      border: none;
+      border-radius: 0;
+
+      > div[style] {
+        margin: 0 !important;
+      }
+    }
+  }
+
+  .openapi-schema__parents {
+    display: inline;
+    color: var(--openapi-modern-muted);
+    font-weight: var(--ifm-font-weight-normal);
+  }
+
   :is(
       .openapi-body__fields,
       .openapi-params__list-item,
@@ -941,19 +990,16 @@
     flex-wrap: wrap;
     gap: 0.375rem;
 
-    &:hover .openapi-schema__property {
-      color: inherit;
+    > .hash-link {
+      order: 1;
     }
-  }
-
-  .openapi-params__list-item:hover .openapi-schema__property {
-    color: inherit;
   }
 
   .openapi-schema__property {
     margin-top: 0;
+    color: var(--ifm-color-primary);
     font-size: 0.9375rem;
-    font-weight: var(--ifm-font-weight-semibold);
+    font-weight: var(--ifm-font-weight-normal);
   }
 
   .openapi-schema__type,

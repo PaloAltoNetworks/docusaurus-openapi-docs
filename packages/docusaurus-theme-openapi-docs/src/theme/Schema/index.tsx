@@ -35,6 +35,10 @@ import {
   FieldAnchorScope,
   useFieldAnchor,
 } from "@theme/utils/fieldAnchors";
+import {
+  ParentPrefix,
+  SchemaParentsProvider,
+} from "@theme/utils/schemaParents";
 import clsx from "clsx";
 import isEqual from "lodash/isEqual";
 
@@ -86,6 +90,7 @@ const NodeHeader: React.FC<NodeHeaderProps> = ({
           "openapi-schema__strikethrough": deprecated,
         })}
       >
+        <ParentPrefix />
         {name}
       </strong>
       <FieldAnchorLink id={anchorId} name={name} />
@@ -950,13 +955,11 @@ const AdditionalProperties: React.FC<SchemaProps> = ({
   return null;
 };
 
-type ChildrenKind = "properties" | "itemProperties" | "options" | "details";
-
-/** What a collapsed node holds, for its "Show ..." label. */
-function nodeChildren(
+/** How many fields or options a collapsed node holds. */
+function nodeChildCount(
   schema: any,
   schemaType: "request" | "response"
-): { kind: ChildrenKind; count: number } {
+): number {
   const resolve = (node: any) =>
     node && typeof node === "object" && node.allOf ? mergeAllOf(node) : node;
   const visible = (node: any) =>
@@ -965,49 +968,37 @@ function nodeChildren(
         !(schemaType === "request" && property?.readOnly) &&
         !(schemaType === "response" && property?.writeOnly)
     ).length;
-  const host = resolve(schema) ?? {};
   const options = (node: any) => (node?.oneOf ?? node?.anyOf)?.length ?? 0;
-  if (visible(host) > 0) {
-    return { kind: "properties", count: visible(host) };
-  }
+  const host = resolve(schema) ?? {};
   const items = resolve(host.items);
-  if (visible(items) > 0) {
-    return { kind: "itemProperties", count: visible(items) };
-  }
-  if (options(host) > 0 || options(items) > 0) {
-    return { kind: "options", count: options(host) || options(items) };
-  }
-  return { kind: "details", count: 0 };
+  return visible(host) || visible(items) || options(host) || options(items);
 }
 
-function childrenLabel(
-  { kind, count }: { kind: ChildrenKind; count: number },
-  expanded: boolean
-): string {
-  const verb = expanded ? "hide" : "show";
-  const labels: Record<string, string> = {
-    "show.properties.one": "Show 1 property",
-    "show.properties.many": "Show {count} properties",
-    "show.itemProperties.one": "Show 1 array item property",
-    "show.itemProperties.many": "Show {count} array item properties",
-    "show.options.one": "Show 1 option",
-    "show.options.many": "Show {count} options",
-    "show.details": "Show details",
-    "hide.properties.one": "Hide 1 property",
-    "hide.properties.many": "Hide {count} properties",
-    "hide.itemProperties.one": "Hide 1 array item property",
-    "hide.itemProperties.many": "Hide {count} array item properties",
-    "hide.options.one": "Hide 1 option",
-    "hide.options.many": "Hide {count} options",
-    "hide.details": "Hide details",
-  };
-  const key =
-    kind === "details"
-      ? `${verb}.details`
-      : `${verb}.${kind}.${count === 1 ? "one" : "many"}`;
+function showChildrenLabel(count: number): string {
+  if (count === 0) {
+    return translate({
+      id: "theme.openapi.schemaItem.children.showDetails",
+      message: "Show details",
+    });
+  }
+  return count === 1
+    ? translate({
+        id: "theme.openapi.schemaItem.children.showOne",
+        message: "Show 1 child",
+      })
+    : translate(
+        {
+          id: "theme.openapi.schemaItem.children.showMany",
+          message: "Show {count} children",
+        },
+        { count }
+      );
+}
+
+function hideChildrenLabel(name: string): string {
   return translate(
-    { id: `theme.openapi.schemaItem.children.${key}`, message: labels[key] },
-    { count }
+    { id: "theme.openapi.schemaItem.children.hide", message: "Hide {name}" },
+    { name }
   );
 }
 
@@ -1024,8 +1015,8 @@ const SchemaNodeDetails: React.FC<SchemaEdgeProps> = ({
   const defaultOpen = depth < level;
   const anchorId = useFieldAnchor(name);
   const qualifierMessage = getQualifierMessage(schema);
-  const children = useMemo(
-    () => nodeChildren(schema, schemaType),
+  const childCount = useMemo(
+    () => nodeChildCount(schema, schemaType),
     [schema, schemaType]
   );
   return (
@@ -1047,10 +1038,10 @@ const SchemaNodeDetails: React.FC<SchemaEdgeProps> = ({
           summary={
             <summary>
               <span className="openapi-schema__children-show">
-                {childrenLabel(children, false)}
+                {showChildrenLabel(childCount)}
               </span>
               <span className="openapi-schema__children-hide">
-                {childrenLabel(children, true)}
+                {hideChildrenLabel(name)}
               </span>
             </summary>
           }
@@ -1058,11 +1049,13 @@ const SchemaNodeDetails: React.FC<SchemaEdgeProps> = ({
           <div style={{ marginLeft: "1rem" }}>
             <SchemaDepthProvider depth={depth + 1}>
               <FieldAnchorScope name={name}>
-                <SchemaNode
-                  schema={schema}
-                  schemaType={schemaType}
-                  schemaPath={schemaPath}
-                />
+                <SchemaParentsProvider name={name}>
+                  <SchemaNode
+                    schema={schema}
+                    schemaType={schemaType}
+                    schemaPath={schemaPath}
+                  />
+                </SchemaParentsProvider>
               </FieldAnchorScope>
             </SchemaDepthProvider>
           </div>

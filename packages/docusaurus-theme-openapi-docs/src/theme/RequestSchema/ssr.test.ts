@@ -1387,7 +1387,7 @@ describe("collapsible schema nodes", () => {
   it("keeps the name row out of the summary", () => {
     const view = body(object({ pet: object({ a: { type: "string" } }) }));
     const [details] = childDetails(view);
-    expect(details.summary).toBe("Show 1 property Hide 1 property");
+    expect(details.summary).toBe("Show 1 child Hide pet");
     expect(view.indexOf("pet")).toBeLessThan(view.indexOf(details.tag));
   });
 
@@ -1404,9 +1404,18 @@ describe("collapsible schema nodes", () => {
       })
     );
     expect(childDetails(view).map(({ summary }) => summary)).toEqual([
-      "Show 2 properties Hide 2 properties",
-      "Show 1 array item property Hide 1 array item property",
-      "Show 2 options Hide 2 options",
+      "Show 2 children Hide pet",
+      "Show 1 child Hide tags",
+      "Show 2 children Hide choice",
     ]);
+  });
+
+  it("prefixes a nested field with its parent names", () => {
+    const view = body(
+      object({ pet: object({ owner: object({ name: { type: "string" } }) }) })
+    );
+    expect(view).toContain('openapi-schema__parents">pet.</span>owner');
+    expect(view).toContain('openapi-schema__parents">pet.owner.</span>name');
+    expect(view).not.toContain('openapi-schema__parents">pet.</span>pet');
   });
 });
