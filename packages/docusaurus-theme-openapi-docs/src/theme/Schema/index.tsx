@@ -38,8 +38,8 @@ import {
   useFieldAnchor,
 } from "@theme/utils/fieldAnchors";
 import {
-  NoParentPrefix,
   ParentPrefix,
+  SchemaFieldRows,
   SchemaParentsProvider,
 } from "@theme/utils/schemaParents";
 import clsx from "clsx";
@@ -530,7 +530,7 @@ const Properties: React.FC<SchemaProps> = ({
   }
 
   return (
-    <>
+    <SchemaFieldRows>
       {Object.entries(schema.properties as {}).map(
         ([key, val]: [string, any]) => (
           <SchemaEdge
@@ -547,7 +547,7 @@ const Properties: React.FC<SchemaProps> = ({
           />
         )
       )}
-    </>
+    </SchemaFieldRows>
   );
 };
 
@@ -630,7 +630,12 @@ const DiscriminatorRow: React.FC<DiscriminatorRowProps> = ({
               )}
               {hasVariantFields(variant.schema) && (
                 <FieldAnchorScope name={variant.key}>
-                  <SchemaNode schema={variant.schema} schemaType={schemaType} />
+                  <SchemaFieldRows field={false}>
+                    <SchemaNode
+                      schema={variant.schema}
+                      schemaType={schemaType}
+                    />
+                  </SchemaFieldRows>
                 </FieldAnchorScope>
               )}
             </TabItem>
@@ -849,7 +854,7 @@ const DiscriminatorNode: React.FC<DiscriminatorNodeProps> = ({
   );
 
   return (
-    <>
+    <SchemaFieldRows>
       {!schema.properties?.[name] && row}
       {Object.entries(schema.properties ?? {}).map(
         ([key, value]: [string, any]) =>
@@ -866,11 +871,17 @@ const DiscriminatorNode: React.FC<DiscriminatorNodeProps> = ({
             />
           )
       )}
-    </>
+    </SchemaFieldRows>
   );
 };
 
-const AdditionalProperties: React.FC<SchemaProps> = ({
+const AdditionalProperties: React.FC<SchemaProps> = (props) => (
+  <SchemaFieldRows>
+    <AdditionalPropertiesRow {...props} />
+  </SchemaFieldRows>
+);
+
+const AdditionalPropertiesRow: React.FC<SchemaProps> = ({
   schema,
   schemaType,
 }) => {
@@ -1054,7 +1065,8 @@ function nodeChildCount(
   const host = schema?.allOf ? mergeAllOf(schema) : schema;
   if (hiddenFor(schema, schemaType) || hiddenFor(host, schemaType)) return 0;
   const own = rows(schema, false);
-  return own === 0 ? rows(host?.items, true) : own;
+  if (own !== 0 || !host?.items) return own;
+  return rows(host.items, true) || undefined;
 }
 
 /** The Details that hold the children of a node, labeled by its state. */
@@ -1082,7 +1094,7 @@ const ChildrenDetails: React.FC<{
           ) : (
             <>
               {showLabel}
-              <span className="openapi-schema__sr-only">{` (${name})`}</span>
+              <span className="openapi-explorer__sr-only">{` (${name})`}</span>
             </>
           )}
         </summary>
@@ -1289,21 +1301,19 @@ const Items: React.FC<{
   return (
     <>
       <OpeningArrayBracket />
-      <NoParentPrefix>
-        {Object.entries(itemsSchema || {}).map(([key, val]: [string, any]) => (
-          <SchemaEdge
-            key={key}
-            name={key}
-            schema={val}
-            schemaType={schemaType}
-            required={
-              Array.isArray(schema.required)
-                ? schema.required.includes(key)
-                : false
-            }
-          />
-        ))}
-      </NoParentPrefix>
+      {Object.entries(itemsSchema || {}).map(([key, val]: [string, any]) => (
+        <SchemaEdge
+          key={key}
+          name={key}
+          schema={val}
+          schemaType={schemaType}
+          required={
+            Array.isArray(schema.required)
+              ? schema.required.includes(key)
+              : false
+          }
+        />
+      ))}
       <ClosingArrayBracket />
     </>
   );
@@ -1783,17 +1793,15 @@ const SchemaNode: React.FC<SchemaProps> = ({
     const schemaName = getSchemaName(schema);
     return (
       <FieldAnchorScope disabled>
-        <NoParentPrefix>
-          <SchemaItem
-            collapsible={false}
-            name={schema.type}
-            required={Boolean(schema.required)}
-            schemaName={schemaName}
-            schema={schema}
-            discriminator={false}
-            children={null}
-          />
-        </NoParentPrefix>
+        <SchemaItem
+          collapsible={false}
+          name={schema.type}
+          required={Boolean(schema.required)}
+          schemaName={schemaName}
+          schema={schema}
+          discriminator={false}
+          children={null}
+        />
       </FieldAnchorScope>
     );
   }

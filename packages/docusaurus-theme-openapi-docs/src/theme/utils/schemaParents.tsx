@@ -9,11 +9,34 @@ import React, { createContext, useContext, useMemo } from "react";
 
 import { PLACEHOLDER_NAME } from "./fieldAnchors";
 
-const NO_PARENTS: string[] = [];
+interface SchemaParents {
+  parents: string[];
+  field: boolean;
+}
 
-const SchemaParentsContext = createContext<string[]>(NO_PARENTS);
+const SchemaParentsContext = createContext<SchemaParents>({
+  parents: [],
+  field: false,
+});
 
-/** Adds `name` to the parent names of the fields below it. */
+/** Marks the rows below it as fields of the parents, or not when `field` is false. */
+export function SchemaFieldRows({
+  field = true,
+  children,
+}: {
+  field?: boolean;
+  children: React.ReactNode;
+}): React.JSX.Element {
+  const { parents } = useContext(SchemaParentsContext);
+  const value = useMemo(() => ({ parents, field }), [parents, field]);
+  return (
+    <SchemaParentsContext.Provider value={value}>
+      {children}
+    </SchemaParentsContext.Provider>
+  );
+}
+
+/** Adds the field `name` to the parent names of the fields below it. */
 export function SchemaParentsProvider({
   name,
   children,
@@ -21,10 +44,15 @@ export function SchemaParentsProvider({
   name: string;
   children: React.ReactNode;
 }): React.JSX.Element {
-  const parents = useContext(SchemaParentsContext);
+  const { parents, field } = useContext(SchemaParentsContext);
   const value = useMemo(
-    () => [...parents, name === PLACEHOLDER_NAME ? "*" : name],
-    [parents, name]
+    () => ({
+      parents: field
+        ? [...parents, name === PLACEHOLDER_NAME ? "*" : name]
+        : parents,
+      field: false,
+    }),
+    [parents, field, name]
   );
   return (
     <SchemaParentsContext.Provider value={value}>
@@ -33,27 +61,14 @@ export function SchemaParentsProvider({
   );
 }
 
-/** Leaves the parent prefix off the fields below it. */
-export function NoParentPrefix({
-  children,
-}: {
-  children: React.ReactNode;
-}): React.JSX.Element {
-  return (
-    <SchemaParentsContext.Provider value={NO_PARENTS}>
-      {children}
-    </SchemaParentsContext.Provider>
-  );
-}
-
-/** The parent names of the nested field `name`, as a `parent.` prefix. */
+/** The parent names of the field `name`, as a `parent.` prefix. */
 export function ParentPrefix({
   name,
 }: {
   name: string | undefined;
 }): React.JSX.Element | null {
-  const parents = useContext(SchemaParentsContext);
-  if (parents.length === 0 || !name?.trim()) {
+  const { parents, field } = useContext(SchemaParentsContext);
+  if (!field || parents.length === 0 || !name?.trim()) {
     return null;
   }
   return (

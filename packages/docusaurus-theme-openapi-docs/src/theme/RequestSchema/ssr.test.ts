@@ -1570,7 +1570,63 @@ describe("collapsible schema nodes", () => {
         },
       })
     );
+    expect(childDetails(view)[0].summary).toBe("Show details (matrix)");
     expect(view).not.toContain('openapi-schema__parents">matrix.</span>');
+  });
+
+  it("keeps the item rows of an array node", () => {
+    const view = body(
+      object({
+        meta: {
+          type: "object",
+          additionalProperties: {
+            type: "array",
+            items: { type: "string", description: "ITEMDESC" },
+          },
+        },
+        grid: {
+          type: "object",
+          additionalProperties: {
+            type: "array",
+            items: {
+              type: "array",
+              items: object({ DEEPFIELD: { type: "string" } }),
+            },
+          },
+        },
+        ids: {
+          type: "array",
+          items: { allOf: [{ type: "string", description: "ITEMDESC2" }] },
+        },
+      })
+    );
+    expect(view).toContain("ITEMDESC");
+    expect(view).toContain("DEEPFIELD");
+    expect(view).toContain("ITEMDESC2");
+  });
+
+  it("does not prefix a field with a schema keyword", () => {
+    const view = serverMarkup(
+      React.createElement(RequestSchema, {
+        title: "Body",
+        body: {
+          content: {
+            "application/json": {
+              schema: {
+                type: "array",
+                items: {
+                  type: "array",
+                  items: object({ DEEP: { type: "string" } }),
+                },
+              },
+            },
+          },
+        },
+      }),
+      "classic"
+    );
+    expect(view).toContain("DEEP");
+    expect(view).not.toContain('openapi-schema__parents">items.</span>');
   });
 
   it("prefixes a nested field with its parent names", () => {
