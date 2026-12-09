@@ -1394,7 +1394,7 @@ describe("collapsible schema nodes", () => {
   it("keeps the name row out of the summary", () => {
     const view = body(object({ pet: object({ a: { type: "string" } }) }));
     const [details] = childDetails(view);
-    expect(details.summary).toBe("Show 1 child (pet) Hide pet");
+    expect(details.summary).toBe("Show 1 child (pet)");
     expect(view.indexOf("pet")).toBeLessThan(view.indexOf(details.tag));
   });
 
@@ -1411,9 +1411,9 @@ describe("collapsible schema nodes", () => {
       })
     );
     expect(childDetails(view).map(({ summary }) => summary)).toEqual([
-      "Show 2 children (pet) Hide pet",
-      "Show 1 child (tags) Hide tags",
-      "Show 2 children (choice) Hide choice",
+      "Show 2 children (pet)",
+      "Show 1 child (tags)",
+      "Show 2 children (choice)",
     ]);
   });
 
@@ -1443,12 +1443,67 @@ describe("collapsible schema nodes", () => {
       })
     );
     expect(childDetails(view).map(({ summary }) => summary)).toEqual([
-      "Show 2 children (map) Hide map",
-      "Show 2 children (folded) Hide folded",
-      "Show 2 children (tagged) Hide tagged",
-      "Show 1 child (hidden) Hide hidden",
-      "Show 1 child (unknownMap) Hide unknownMap",
+      "Show 2 children (map)",
+      "Show 2 children (folded)",
+      "Show 2 children (tagged)",
+      "Show 1 child (hidden)",
+      "Show 1 child (unknownMap)",
     ]);
+  });
+
+  it("counts the rows that the render rules show", () => {
+    const view = body(
+      object({
+        readOnlyKey: object(
+          { kind: { type: "string", readOnly: true }, a: { type: "string" } },
+          { discriminator: { propertyName: "kind" } }
+        ),
+        taggedMap: object(
+          { a: { type: "string" } },
+          {
+            discriminator: { propertyName: "kind" },
+            additionalProperties: { type: "string" },
+          }
+        ),
+        shown: object({
+          a: { type: "string" },
+          b: {
+            properties: { x: { type: "string" } },
+            allOf: [{ readOnly: true }],
+          },
+        }),
+        groups: {
+          allOf: [
+            { oneOf: [object({ x: {} }), object({ y: {} })] },
+            { oneOf: [object({ p: {} }), object({ q: {} })] },
+          ],
+        },
+      })
+    );
+    expect(childDetails(view).map(({ summary }) => summary)).toEqual([
+      "Show 2 children (readOnlyKey)",
+      "Show 2 children (taggedMap)",
+      "Show 2 children (shown)",
+      "Show 1 child (b)",
+      "Show details (groups)",
+    ]);
+  });
+
+  it("puts only the label of the current state in the markup", () => {
+    const view = body(object({ pet: object({ a: { type: "string" } }) }));
+    expect(text(view)).not.toContain("Hide pet");
+  });
+
+  it("does not prefix the type row of a primitive variant", () => {
+    const view = body(
+      object({
+        pet: {
+          oneOf: [{ type: "string" }, object({ a: { type: "string" } })],
+          discriminator: { propertyName: "kind" },
+        },
+      })
+    );
+    expect(view).not.toMatch(/openapi-schema__parents">[^<]*<\/span>string/);
   });
 
   it("prefixes a nested field with its parent names", () => {

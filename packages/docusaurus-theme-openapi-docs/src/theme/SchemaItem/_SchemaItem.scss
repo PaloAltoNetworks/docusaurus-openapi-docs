@@ -50,11 +50,6 @@ details.openapi-schema__children {
     color: var(--ifm-color-primary);
     font-size: 0.875em;
   }
-
-  &[open] > summary .openapi-schema__children-show,
-  &:not([open]) > summary .openapi-schema__children-hide {
-    display: none;
-  }
 }
 
 .openapi-schema__name {

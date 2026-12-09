@@ -9,7 +9,9 @@ import React, { createContext, useContext, useMemo } from "react";
 
 import { PLACEHOLDER_NAME } from "./fieldAnchors";
 
-const SchemaParentsContext = createContext<string[]>([]);
+const NO_PARENTS: string[] = [];
+
+const SchemaParentsContext = createContext<string[]>(NO_PARENTS);
 
 /** Adds `name` to the parent names of the fields below it. */
 export function SchemaParentsProvider({
@@ -26,6 +28,19 @@ export function SchemaParentsProvider({
   );
   return (
     <SchemaParentsContext.Provider value={value}>
+      {children}
+    </SchemaParentsContext.Provider>
+  );
+}
+
+/** Leaves the parent prefix off the fields below it. */
+export function NoParentPrefix({
+  children,
+}: {
+  children: React.ReactNode;
+}): React.JSX.Element {
+  return (
+    <SchemaParentsContext.Provider value={NO_PARENTS}>
       {children}
     </SchemaParentsContext.Provider>
   );
