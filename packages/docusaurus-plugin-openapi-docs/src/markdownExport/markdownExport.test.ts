@@ -495,6 +495,20 @@ describe("formatSchema", () => {
     });
   });
 
+  it("shows an empty string value as quotes", () => {
+    const markdown = formatSchema({
+      type: "object",
+      properties: {
+        suffix: { type: "string", enum: ["", "x"], default: "" },
+        parent: { oneOf: [{ const: "" }, { type: "string" }] },
+      },
+    });
+    expect(markdown).toContain('possible values: `""`, `x`');
+    expect(markdown).toContain('default: `""`');
+    expect(markdown).toContain('value: `""`');
+    expect(markdown).not.toContain("``");
+  });
+
   it("lists allOf members that could not be merged", () => {
     const output = formatSchema({
       allOf: [

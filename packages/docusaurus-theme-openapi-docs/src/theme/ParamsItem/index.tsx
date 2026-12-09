@@ -128,7 +128,7 @@ function ParamsItem({ param, ...rest }: Props) {
         <strong>{label} </strong>
         <span>
           <code>
-            {typeof constValue === "string"
+            {typeof constValue === "string" && constValue !== ""
               ? constValue
               : JSON.stringify(constValue)}
           </code>
@@ -154,7 +154,7 @@ function ParamsItem({ param, ...rest }: Props) {
 
   function renderDefaultValue() {
     if (defaultValue !== undefined) {
-      if (typeof defaultValue === "string") {
+      if (typeof defaultValue === "string" && defaultValue !== "") {
         return (
           <div>
             <strong>

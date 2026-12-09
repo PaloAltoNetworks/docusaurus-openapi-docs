@@ -47,7 +47,7 @@ export function indentLines(text: string, indent: string): string[] {
 
 export function formatValue(value: unknown): string {
   if (typeof value === "string") {
-    return value;
+    return value === "" ? '""' : value;
   }
   return JSON.stringify(value);
 }
