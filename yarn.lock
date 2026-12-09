@@ -13572,9 +13572,9 @@ open@^8.4.0:
     is-wsl "^2.2.0"
 
 openapi-to-postmanv2@^6.4.0:
-  version "6.4.2"
-  resolved "https://registry.yarnpkg.com/openapi-to-postmanv2/-/openapi-to-postmanv2-6.4.2.tgz#a8bb09327197a155a271347a8d7084236aba1e86"
-  integrity sha512-g83aqNVQ2wLrNGs6JpRmtvzDfDPiq8n+tlxsJEMrAzBd5cp4nB9I87N24ac2YQ01BPAWBP+mEIyiBzV01VgCEw==
+  version "6.4.5"
+  resolved "https://registry.yarnpkg.com/openapi-to-postmanv2/-/openapi-to-postmanv2-6.4.5.tgz#db8484dfe2a93b39e2dea3dfc90a1a20be2357d1"
+  integrity sha512-hPuXVc8a62DLt5DZxFmURrzC5F1uaK51NGDfpuJY0os5bGfA9Vo39YG5ewD5zE57M6k4s9LUsUn2Pj8TswkJ+A==
   dependencies:
     ajv "^8.11.0"
     ajv-draft-04 "1.0.0"
