@@ -957,7 +957,6 @@ const AdditionalProperties: React.FC<SchemaProps> = ({
   return null;
 };
 
-/** How many fields or options a collapsed node holds. */
 /** How many rows or options a collapsed node shows when it opens. */
 function nodeChildCount(
   schema: any,
@@ -966,13 +965,29 @@ function nodeChildCount(
   const resolve = (node: any) =>
     node && typeof node === "object" && node.allOf ? mergeAllOf(node) : node;
   const hidden = (property: any) => {
-    const flags = [property, ...(property?.allOf ?? [])];
-    return flags.some(
-      (flag: any) =>
-        (schemaType === "request" && flag?.readOnly) ||
-        (schemaType === "response" && flag?.writeOnly)
+    const merged = resolve(property);
+    return (
+      (schemaType === "request" && merged?.readOnly) ||
+      (schemaType === "response" && merged?.writeOnly)
     );
   };
+  const mapRow = (value: any) =>
+    value === true ||
+    isCircularMarker(value) ||
+    (Boolean(value) &&
+      typeof value === "object" &&
+      (Object.keys(value).length === 0 ||
+        [
+          "properties",
+          "items",
+          "allOf",
+          "additionalProperties",
+          "oneOf",
+          "anyOf",
+        ].some((key) => value[key]) ||
+        ["string", "boolean", "integer", "number", "object"].includes(
+          value.type
+        )));
   const options = (node: any) => (node?.oneOf ?? node?.anyOf)?.length ?? 0;
   const rows = (node: any) => {
     if (!node || typeof node !== "object") return 0;
@@ -981,7 +996,7 @@ function nodeChildCount(
     const name = node.discriminator?.propertyName;
     return (
       Object.values(properties).filter((property) => !hidden(property)).length +
-      (node.additionalProperties ? 1 : 0) +
+      (mapRow(node.additionalProperties) ? 1 : 0) +
       (name && !properties[name] ? 1 : 0)
     );
   };

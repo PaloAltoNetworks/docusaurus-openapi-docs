@@ -9,8 +9,13 @@
 // eslint-disable-next-line import/no-extraneous-dependencies -- Provided by the workspace.
 const React = require("react");
 
-function Details({ summary, children, className }) {
-  return React.createElement("details", { className }, summary, children);
+function Details({ summary, children, className, open }) {
+  return React.createElement(
+    "details",
+    { className, open, "data-collapsed": !open },
+    summary,
+    children
+  );
 }
 
 module.exports = { __esModule: true, default: Details };

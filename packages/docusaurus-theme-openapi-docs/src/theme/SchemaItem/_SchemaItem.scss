@@ -51,8 +51,8 @@ details.openapi-schema__children {
     font-size: 0.875em;
   }
 
-  &[data-collapsed="false"] > summary .openapi-schema__children-show,
-  &:not([data-collapsed="false"]) > summary .openapi-schema__children-hide {
+  &[open] > summary .openapi-schema__children-show,
+  &:not([open]) > summary .openapi-schema__children-hide {
     display: none;
   }
 }

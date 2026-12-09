@@ -838,7 +838,7 @@
       }
     }
 
-    &[data-collapsed="false"] > summary {
+    &[open] > summary {
       border-bottom: 1px solid var(--openapi-modern-border);
       border-radius: calc(0.5rem - 1px) calc(0.5rem - 1px) 0 0;
     }

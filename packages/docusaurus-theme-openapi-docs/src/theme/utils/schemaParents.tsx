@@ -7,9 +7,9 @@
 
 import React, { createContext, useContext, useMemo } from "react";
 
-const SchemaParentsContext = createContext<string[]>([]);
+import { PLACEHOLDER_NAME } from "./fieldAnchors";
 
-const PLACEHOLDER_NAME = "property name*";
+const SchemaParentsContext = createContext<string[]>([]);
 
 /** Adds `name` to the parent names of the fields below it. */
 export function SchemaParentsProvider({

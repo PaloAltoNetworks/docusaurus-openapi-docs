@@ -1388,6 +1388,7 @@ describe("collapsible schema nodes", () => {
     expect(view.indexOf("PET DESCRIPTION")).toBeLessThan(start);
     expect(view.indexOf("&gt;= 1 properties")).toBeLessThan(start);
     expect(details.tag).not.toMatch(/\sopen(=|\s|>)/);
+    expect(details.tag).toContain('data-collapsed="true"');
   });
 
   it("keeps the name row out of the summary", () => {
@@ -1435,6 +1436,10 @@ describe("collapsible schema nodes", () => {
           a: { type: "string" },
           id: { allOf: [{ type: "string", readOnly: true }] },
         }),
+        unknownMap: object(
+          { a: { type: "string" } },
+          { additionalProperties: { nullable: true } }
+        ),
       })
     );
     expect(childDetails(view).map(({ summary }) => summary)).toEqual([
@@ -1442,6 +1447,7 @@ describe("collapsible schema nodes", () => {
       "Show 2 children (folded) Hide folded",
       "Show 2 children (tagged) Hide tagged",
       "Show 1 child (hidden) Hide hidden",
+      "Show 1 child (unknownMap) Hide unknownMap",
     ]);
   });
 
