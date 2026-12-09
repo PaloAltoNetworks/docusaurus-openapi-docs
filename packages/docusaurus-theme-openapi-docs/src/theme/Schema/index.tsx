@@ -55,7 +55,7 @@ const MarkdownWrapper: React.FC<MarkdownProps> = ({ text }) => {
   );
 };
 
-interface SummaryProps {
+interface NodeHeaderProps {
   name: string;
   schemaName: string | undefined;
   schema: {
@@ -66,7 +66,7 @@ interface SummaryProps {
   anchorId?: string;
 }
 
-const Summary: React.FC<SummaryProps> = ({
+const NodeHeader: React.FC<NodeHeaderProps> = ({
   name,
   schemaName,
   schema,
@@ -80,46 +80,44 @@ const Summary: React.FC<SummaryProps> = ({
     : required === true;
 
   return (
-    <summary>
-      <span className="openapi-schema__container">
-        <strong
-          className={clsx("openapi-schema__property", {
-            "openapi-schema__strikethrough": deprecated,
+    <span className="openapi-schema__container">
+      <strong
+        className={clsx("openapi-schema__property", {
+          "openapi-schema__strikethrough": deprecated,
+        })}
+      >
+        {name}
+      </strong>
+      <FieldAnchorLink id={anchorId} name={name} />
+      <span className="openapi-schema__name"> {schemaName}</span>
+      {(isRequired || deprecated || nullable) && (
+        <span className="openapi-schema__divider" />
+      )}
+      {nullable && (
+        <span className="openapi-schema__nullable">
+          {translate({
+            id: "theme.openapi.schemaItem.nullable",
+            message: "nullable",
           })}
-        >
-          {name}
-        </strong>
-        <FieldAnchorLink id={anchorId} name={name} />
-        <span className="openapi-schema__name"> {schemaName}</span>
-        {(isRequired || deprecated || nullable) && (
-          <span className="openapi-schema__divider" />
-        )}
-        {nullable && (
-          <span className="openapi-schema__nullable">
-            {translate({
-              id: "theme.openapi.schemaItem.nullable",
-              message: "nullable",
-            })}
-          </span>
-        )}
-        {isRequired && (
-          <span className="openapi-schema__required">
-            {translate({
-              id: "theme.openapi.schemaItem.required",
-              message: "required",
-            })}
-          </span>
-        )}
-        {deprecated && (
-          <span className="openapi-schema__deprecated">
-            {translate({
-              id: "theme.openapi.schemaItem.deprecated",
-              message: "deprecated",
-            })}
-          </span>
-        )}
-      </span>
-    </summary>
+        </span>
+      )}
+      {isRequired && (
+        <span className="openapi-schema__required">
+          {translate({
+            id: "theme.openapi.schemaItem.required",
+            message: "required",
+          })}
+        </span>
+      )}
+      {deprecated && (
+        <span className="openapi-schema__deprecated">
+          {translate({
+            id: "theme.openapi.schemaItem.deprecated",
+            message: "deprecated",
+          })}
+        </span>
+      )}
+    </span>
   );
 };
 
@@ -952,6 +950,67 @@ const AdditionalProperties: React.FC<SchemaProps> = ({
   return null;
 };
 
+type ChildrenKind = "properties" | "itemProperties" | "options" | "details";
+
+/** What a collapsed node holds, for its "Show ..." label. */
+function nodeChildren(
+  schema: any,
+  schemaType: "request" | "response"
+): { kind: ChildrenKind; count: number } {
+  const resolve = (node: any) =>
+    node && typeof node === "object" && node.allOf ? mergeAllOf(node) : node;
+  const visible = (node: any) =>
+    Object.values(node?.properties ?? {}).filter(
+      (property: any) =>
+        !(schemaType === "request" && property?.readOnly) &&
+        !(schemaType === "response" && property?.writeOnly)
+    ).length;
+  const host = resolve(schema) ?? {};
+  const options = (node: any) => (node?.oneOf ?? node?.anyOf)?.length ?? 0;
+  if (visible(host) > 0) {
+    return { kind: "properties", count: visible(host) };
+  }
+  const items = resolve(host.items);
+  if (visible(items) > 0) {
+    return { kind: "itemProperties", count: visible(items) };
+  }
+  if (options(host) > 0 || options(items) > 0) {
+    return { kind: "options", count: options(host) || options(items) };
+  }
+  return { kind: "details", count: 0 };
+}
+
+function childrenLabel(
+  { kind, count }: { kind: ChildrenKind; count: number },
+  expanded: boolean
+): string {
+  const verb = expanded ? "hide" : "show";
+  const labels: Record<string, string> = {
+    "show.properties.one": "Show 1 property",
+    "show.properties.many": "Show {count} properties",
+    "show.itemProperties.one": "Show 1 array item property",
+    "show.itemProperties.many": "Show {count} array item properties",
+    "show.options.one": "Show 1 option",
+    "show.options.many": "Show {count} options",
+    "show.details": "Show details",
+    "hide.properties.one": "Hide 1 property",
+    "hide.properties.many": "Hide {count} properties",
+    "hide.itemProperties.one": "Hide 1 array item property",
+    "hide.itemProperties.many": "Hide {count} array item properties",
+    "hide.options.one": "Hide 1 option",
+    "hide.options.many": "Hide {count} options",
+    "hide.details": "Hide details",
+  };
+  const key =
+    kind === "details"
+      ? `${verb}.details`
+      : `${verb}.${kind}.${count === 1 ? "one" : "many"}`;
+  return translate(
+    { id: `theme.openapi.schemaItem.children.${key}`, message: labels[key] },
+    { count }
+  );
+}
+
 const SchemaNodeDetails: React.FC<SchemaEdgeProps> = ({
   name,
   schemaName,
@@ -964,38 +1023,51 @@ const SchemaNodeDetails: React.FC<SchemaEdgeProps> = ({
   const { level } = useSchemaExpansion();
   const defaultOpen = depth < level;
   const anchorId = useFieldAnchor(name);
+  const qualifierMessage = getQualifierMessage(schema);
+  const children = useMemo(
+    () => nodeChildren(schema, schemaType),
+    [schema, schemaType]
+  );
   return (
     <SchemaItem collapsible={true} anchorId={anchorId}>
-      <Details
-        key={`level-${level}`}
-        className="openapi-markdown__details"
-        open={defaultOpen}
-        summary={
-          <Summary
-            name={name}
-            schemaName={schemaName}
-            schema={schema}
-            required={required}
-            anchorId={anchorId}
-          />
-        }
-      >
-        <div style={{ marginLeft: "1rem" }}>
-          {schema.description && <MarkdownWrapper text={schema.description} />}
-          {getQualifierMessage(schema) && (
-            <MarkdownWrapper text={getQualifierMessage(schema)} />
-          )}
-          <SchemaDepthProvider depth={depth + 1}>
-            <FieldAnchorScope name={name}>
-              <SchemaNode
-                schema={schema}
-                schemaType={schemaType}
-                schemaPath={schemaPath}
-              />
-            </FieldAnchorScope>
-          </SchemaDepthProvider>
-        </div>
-      </Details>
+      <div className="openapi-schema__node">
+        <NodeHeader
+          name={name}
+          schemaName={schemaName}
+          schema={schema}
+          required={required}
+          anchorId={anchorId}
+        />
+        {schema.description && <Markdown>{schema.description}</Markdown>}
+        {qualifierMessage && <Markdown>{qualifierMessage}</Markdown>}
+        <Details
+          key={`level-${level}`}
+          className="openapi-markdown__details openapi-schema__children"
+          open={defaultOpen}
+          summary={
+            <summary>
+              <span className="openapi-schema__children-show">
+                {childrenLabel(children, false)}
+              </span>
+              <span className="openapi-schema__children-hide">
+                {childrenLabel(children, true)}
+              </span>
+            </summary>
+          }
+        >
+          <div style={{ marginLeft: "1rem" }}>
+            <SchemaDepthProvider depth={depth + 1}>
+              <FieldAnchorScope name={name}>
+                <SchemaNode
+                  schema={schema}
+                  schemaType={schemaType}
+                  schemaPath={schemaPath}
+                />
+              </FieldAnchorScope>
+            </SchemaDepthProvider>
+          </div>
+        </Details>
+      </div>
     </SchemaItem>
   );
 };

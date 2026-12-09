@@ -33,7 +33,13 @@ jest.mock(
   () => ({
     __esModule: true,
     default: ({ children }: { children?: React.ReactNode }) => children,
-    translate: ({ message }: { message: string }) => message,
+    translate: (
+      { message }: { message: string },
+      values?: Record<string, unknown>
+    ) =>
+      message.replace(/{(\w+)}/g, (match, key) =>
+        values && key in values ? String(values[key]) : match
+      ),
   }),
   { virtual: true }
 );
@@ -1333,5 +1339,74 @@ describe("discriminators next to oneOf choices", () => {
   it("uses a single oneOf as the variants when there is no mapping", () => {
     const view = body(host([{ oneOf: [cat, dog] }]));
     expect(tabs(view)).toEqual(["Cat", "Dog"]);
+  });
+});
+
+describe("collapsible schema nodes", () => {
+  const body = (schema: any) =>
+    serverMarkup(
+      React.createElement(RequestSchema, {
+        title: "Body",
+        body: { content: { "application/json": { schema } } },
+      }),
+      "classic"
+    );
+  const text = (html: string) =>
+    html
+      .replace(/<[^>]+>/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+  const childDetails = (view: string) =>
+    [
+      ...view.matchAll(
+        /(<details[^>]*openapi-schema__children[^>]*>)\s*<summary[^>]*>([\s\S]*?)<\/summary>/g
+      ),
+    ].map(([, tag, summary]) => ({ tag, summary: text(summary) }));
+  const object = (properties: any, extra: any = {}) => ({
+    type: "object",
+    properties,
+    ...extra,
+  });
+
+  it("shows the description of a collapsed node outside its details", () => {
+    const view = body(
+      object({
+        pet: object(
+          { a: { type: "string" }, b: { type: "string" } },
+          { description: "PET DESCRIPTION", minProperties: 1 }
+        ),
+      })
+    );
+    const [details] = childDetails(view);
+    const start = view.indexOf(details.tag);
+    expect(view.indexOf("PET DESCRIPTION")).toBeLessThan(start);
+    expect(view.indexOf("&gt;= 1 properties")).toBeLessThan(start);
+    expect(details.tag).not.toMatch(/\sopen(=|\s|>)/);
+  });
+
+  it("keeps the name row out of the summary", () => {
+    const view = body(object({ pet: object({ a: { type: "string" } }) }));
+    const [details] = childDetails(view);
+    expect(details.summary).toBe("Show 1 property Hide 1 property");
+    expect(view.indexOf("pet")).toBeLessThan(view.indexOf(details.tag));
+  });
+
+  it("labels what a node holds", () => {
+    const view = body(
+      object({
+        pet: object({
+          a: { type: "string" },
+          b: { type: "string" },
+          id: { type: "string", readOnly: true },
+        }),
+        tags: { type: "array", items: object({ name: { type: "string" } }) },
+        choice: { oneOf: [object({ x: {} }), object({ y: {} })] },
+      })
+    );
+    expect(childDetails(view).map(({ summary }) => summary)).toEqual([
+      "Show 2 properties Hide 2 properties",
+      "Show 1 array item property Hide 1 array item property",
+      "Show 2 options Hide 2 options",
+    ]);
   });
 });

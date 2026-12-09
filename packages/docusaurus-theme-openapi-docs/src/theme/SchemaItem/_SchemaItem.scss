@@ -29,6 +29,21 @@
   }
 }
 
+.openapi-schema__children {
+  margin-top: 0.25rem !important;
+
+  > summary {
+    width: fit-content;
+    color: var(--ifm-color-primary);
+    font-size: 0.875em;
+  }
+
+  &[data-collapsed="false"] > summary .openapi-schema__children-show,
+  &:not([data-collapsed="false"]) > summary .openapi-schema__children-hide {
+    display: none;
+  }
+}
+
 .openapi-schema__name {
   opacity: 0.6;
   padding-left: 0.3rem;
@@ -166,9 +181,11 @@
 }
 
 :is(.openapi-schema__list-item, .openapi-params__list-item):target:not(
-    :has(> details)
+    :has(.openapi-schema__node)
   ),
-.openapi-schema__list-item:target > details > summary {
+.openapi-schema__list-item:target
+  > .openapi-schema__node
+  > .openapi-schema__container {
   border-radius: var(--ifm-global-radius);
   background-color: color-mix(
     in srgb,
