@@ -34,6 +34,7 @@ import TabItem from "@theme/TabItem";
 import {
   FieldAnchorLink,
   FieldAnchorScope,
+  PLACEHOLDER_NAME,
   useFieldAnchor,
 } from "@theme/utils/fieldAnchors";
 import {
@@ -880,7 +881,7 @@ const AdditionalProperties: React.FC<SchemaProps> = ({
   if (isCircularMarker(additionalProperties)) {
     return (
       <SchemaItem
-        name="property name*"
+        name={PLACEHOLDER_NAME}
         required={false}
         schemaName={additionalProperties}
         schema={additionalProperties}
@@ -898,7 +899,7 @@ const AdditionalProperties: React.FC<SchemaProps> = ({
   ) {
     return (
       <SchemaItem
-        name="property name*"
+        name={PLACEHOLDER_NAME}
         required={false}
         schemaName="any"
         schema={schema}
@@ -922,7 +923,7 @@ const AdditionalProperties: React.FC<SchemaProps> = ({
     const required = schema.required || false;
     return (
       <SchemaNodeDetails
-        name="property name*"
+        name={PLACEHOLDER_NAME}
         schemaName={title}
         required={required}
         nullable={schema.nullable}
@@ -943,7 +944,7 @@ const AdditionalProperties: React.FC<SchemaProps> = ({
     const schemaName = getSchemaName(additionalProperties);
     return (
       <SchemaItem
-        name="property name*"
+        name={PLACEHOLDER_NAME}
         required={false}
         schemaName={schemaName}
         schema={additionalProperties}
@@ -959,7 +960,11 @@ const AdditionalProperties: React.FC<SchemaProps> = ({
 };
 
 /** True when SchemaEdge renders nothing for the field `schema`. */
-function edgeHidden(schema: any, schemaType: "request" | "response"): boolean {
+function edgeHidden(
+  schema: any,
+  schemaType: "request" | "response",
+  merge: () => any = () => mergeAllOf(schema)
+): boolean {
   const hides = (node: any) =>
     (schemaType === "request" && node?.readOnly) ||
     (schemaType === "response" && node?.writeOnly);
@@ -980,12 +985,12 @@ function edgeHidden(schema: any, schemaType: "request" | "response"): boolean {
   ) {
     return false;
   }
-  return Boolean(hides(mergeAllOf(schema)));
+  return Boolean(hides(merge()));
 }
 
 /**
  * How many rows or options a collapsed node shows when it opens, or 0 when
- * its allOf choices render as separate groups.
+ * it mixes option groups with other rows.
  */
 function nodeChildCount(
   schema: any,
@@ -1026,16 +1031,56 @@ function nodeChildCount(
     if (discriminator) {
       return visible(node.properties, discriminator.propertyName) + 1;
     }
-    const options = (node.oneOf ?? node.anyOf)?.length ?? 0;
-    if (options > 0) return options;
-    return (
-      visible(node.properties) +
-      (withMap && mapRow(node.additionalProperties) ? 1 : 0)
-    );
+    const map = withMap && mapRow(node.additionalProperties) ? 1 : 0;
+    if (node.oneOf || node.anyOf) {
+      return (node.oneOf && node.anyOf) || map
+        ? 0
+        : (node.oneOf ?? node.anyOf).length;
+    }
+    if (node.properties && Object.keys(node.properties).length === 0) {
+      return 0;
+    }
+    return visible(node.properties) + map;
   };
   const host = schema?.allOf ? mergeAllOf(schema) : schema;
   return rows(schema, !schema?.allOf) || rows(host?.items, true);
 }
+
+/** The Details that hold the children of a node, labeled by its state. */
+const ChildrenDetails: React.FC<{
+  name: string;
+  defaultOpen: boolean;
+  showLabel: string;
+  hideLabel: string;
+  children: React.ReactNode;
+}> = ({ name, defaultOpen, showLabel, hideLabel, children }) => {
+  const [open, setOpen] = useState(defaultOpen);
+  return (
+    <Details
+      className="openapi-markdown__details openapi-schema__children"
+      open={defaultOpen}
+      onToggle={(event: React.SyntheticEvent<HTMLDetailsElement>) => {
+        if (event.target === event.currentTarget) {
+          setOpen(event.currentTarget.open);
+        }
+      }}
+      summary={
+        <summary>
+          {open ? (
+            hideLabel
+          ) : (
+            <>
+              {showLabel}
+              <span className="openapi-explorer__sr-only">{` (${name})`}</span>
+            </>
+          )}
+        </summary>
+      }
+    >
+      {children}
+    </Details>
+  );
+};
 
 const SchemaNodeDetails: React.FC<SchemaEdgeProps> = ({
   name,
@@ -1048,8 +1093,6 @@ const SchemaNodeDetails: React.FC<SchemaEdgeProps> = ({
   const depth = useSchemaDepth();
   const { level } = useSchemaExpansion();
   const defaultOpen = depth < level;
-  const [toggled, setToggled] = useState({ level, open: defaultOpen });
-  const open = toggled.level === level ? toggled.open : defaultOpen;
   const anchorId = useFieldAnchor(name);
   const qualifierMessage = getQualifierMessage(schema);
   const { selectMessage } = usePluralForm();
@@ -1091,27 +1134,12 @@ const SchemaNodeDetails: React.FC<SchemaEdgeProps> = ({
         />
         {schema.description && <Markdown>{schema.description}</Markdown>}
         {qualifierMessage && <Markdown>{qualifierMessage}</Markdown>}
-        <Details
+        <ChildrenDetails
           key={`level-${level}`}
-          className="openapi-markdown__details openapi-schema__children"
-          open={defaultOpen}
-          onToggle={(event: React.SyntheticEvent<HTMLDetailsElement>) =>
-            setToggled({ level, open: event.currentTarget.open })
-          }
-          summary={
-            <summary>
-              {open ? (
-                hideLabel
-              ) : (
-                <>
-                  {showLabel}
-                  <span className="openapi-schema__visually-hidden">
-                    {` (${name})`}
-                  </span>
-                </>
-              )}
-            </summary>
-          }
+          name={name}
+          defaultOpen={defaultOpen}
+          showLabel={showLabel}
+          hideLabel={hideLabel}
         >
           <div style={{ marginLeft: "1rem" }}>
             <SchemaDepthProvider depth={depth + 1}>
@@ -1126,7 +1154,7 @@ const SchemaNodeDetails: React.FC<SchemaEdgeProps> = ({
               </FieldAnchorScope>
             </SchemaDepthProvider>
           </div>
-        </Details>
+        </ChildrenDetails>
       </div>
     </SchemaItem>
   );
@@ -1286,7 +1314,9 @@ const SchemaEdge: React.FC<SchemaEdgeProps> = ({
   schemaType,
   schemaPath,
 }) => {
-  if (edgeHidden(schema, schemaType)) {
+  let merged: SchemaObject | undefined;
+  const mergeOnce = () => (merged ??= mergeAllOf(schema) as SchemaObject);
+  if (edgeHidden(schema, schemaType, mergeOnce)) {
     return null;
   }
 
@@ -1413,7 +1443,7 @@ const SchemaEdge: React.FC<SchemaEdgeProps> = ({
         />
       );
     }
-    const mergedSchemas = mergeAllOf(schema) as SchemaObject;
+    const mergedSchemas = mergeOnce();
     const mergedSchemaName = getSchemaName(mergedSchemas);
 
     if (mergedSchemas.oneOf || mergedSchemas.anyOf) {

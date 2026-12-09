@@ -1472,6 +1472,15 @@ describe("collapsible schema nodes", () => {
             allOf: [{ readOnly: true }],
           },
         }),
+        mixedMap: {
+          oneOf: [object({ x: {} }), object({ y: {} })],
+          additionalProperties: { type: "string" },
+        },
+        mixedGroups: {
+          oneOf: [object({ x: {} }), object({ y: {} })],
+          anyOf: [object({ p: {} }), object({ q: {} }), object({ r: {} })],
+        },
+        emptyMap: object({}, { additionalProperties: { type: "string" } }),
         groups: {
           allOf: [
             { oneOf: [object({ x: {} }), object({ y: {} })] },
@@ -1485,6 +1494,9 @@ describe("collapsible schema nodes", () => {
       "Show 2 children (taggedMap)",
       "Show 2 children (shown)",
       "Show 1 child (b)",
+      "Show details (mixedMap)",
+      "Show details (mixedGroups)",
+      "Show details (emptyMap)",
       "Show details (groups)",
     ]);
   });
