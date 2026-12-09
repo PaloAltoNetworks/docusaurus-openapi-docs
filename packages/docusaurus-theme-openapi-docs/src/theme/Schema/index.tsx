@@ -959,16 +959,21 @@ const AdditionalProperties: React.FC<SchemaProps> = ({
   return null;
 };
 
+/** True when `node` is read-only in a request or write-only in a response. */
+function hiddenFor(node: any, schemaType: "request" | "response"): boolean {
+  return Boolean(
+    (schemaType === "request" && node?.readOnly) ||
+    (schemaType === "response" && node?.writeOnly)
+  );
+}
+
 /** True when SchemaEdge renders nothing for the field `schema`. */
 function edgeHidden(
   schema: any,
   schemaType: "request" | "response",
   merge: () => any = () => mergeAllOf(schema)
 ): boolean {
-  const hides = (node: any) =>
-    (schemaType === "request" && node?.readOnly) ||
-    (schemaType === "response" && node?.writeOnly);
-  if (hides(schema)) return true;
+  if (hiddenFor(schema, schemaType)) return true;
   if (
     isCircularMarker(schema) ||
     schema.oneOf ||
@@ -985,7 +990,7 @@ function edgeHidden(
   ) {
     return false;
   }
-  return Boolean(hides(merge()));
+  return hiddenFor(merge(), schemaType);
 }
 
 /**
@@ -1017,7 +1022,7 @@ function nodeChildCount(
         ["string", "boolean", "integer", "number", "object"].includes(
           value.type
         )));
-  const rows = (raw: any, withMap: boolean): number => {
+  const rows = (raw: any, items: boolean): number => {
     if (
       !raw ||
       typeof raw !== "object" ||
@@ -1027,15 +1032,19 @@ function nodeChildCount(
       return 0;
     }
     const node = raw.allOf ? mergeAllOf(raw) : raw;
-    const discriminator = getDiscriminator(raw);
-    if (discriminator) {
+    const discriminator = items ? node.discriminator : getDiscriminator(raw);
+    if (discriminator && !items) {
       return visible(node.properties, discriminator.propertyName) + 1;
     }
-    const map = withMap && mapRow(node.additionalProperties) ? 1 : 0;
+    const map =
+      (items || !raw.allOf) && mapRow(node.additionalProperties) ? 1 : 0;
     if (node.oneOf || node.anyOf) {
       return (node.oneOf && node.anyOf) || map
         ? 0
         : (node.oneOf ?? node.anyOf).length;
+    }
+    if (discriminator) {
+      return visible(node.properties, discriminator.propertyName) + 1 + map;
     }
     if (node.properties && Object.keys(node.properties).length === 0) {
       return 0;
@@ -1043,7 +1052,7 @@ function nodeChildCount(
     return visible(node.properties) + map;
   };
   const host = schema?.allOf ? mergeAllOf(schema) : schema;
-  return rows(schema, !schema?.allOf) || rows(host?.items, true);
+  return rows(schema, false) || rows(host?.items, true);
 }
 
 /** The Details that hold the children of a node, labeled by its state. */
@@ -1184,10 +1193,7 @@ const Items: React.FC<{
 
   if (hasSeparateChoices(schema.items)) {
     const host = mergeAllOf(schema.items) as SchemaObject;
-    if (
-      (schemaType === "request" && (schema.items.readOnly || host.readOnly)) ||
-      (schemaType === "response" && (schema.items.writeOnly || host.writeOnly))
-    ) {
+    if (hiddenFor(schema.items, schemaType) || hiddenFor(host, schemaType)) {
       return null;
     }
     return (
@@ -1279,19 +1285,21 @@ const Items: React.FC<{
   return (
     <>
       <OpeningArrayBracket />
-      {Object.entries(itemsSchema || {}).map(([key, val]: [string, any]) => (
-        <SchemaEdge
-          key={key}
-          name={key}
-          schema={val}
-          schemaType={schemaType}
-          required={
-            Array.isArray(schema.required)
-              ? schema.required.includes(key)
-              : false
-          }
-        />
-      ))}
+      <NoParentPrefix>
+        {Object.entries(itemsSchema || {}).map(([key, val]: [string, any]) => (
+          <SchemaEdge
+            key={key}
+            name={key}
+            schema={val}
+            schemaType={schemaType}
+            required={
+              Array.isArray(schema.required)
+                ? schema.required.includes(key)
+                : false
+            }
+          />
+        ))}
+      </NoParentPrefix>
       <ClosingArrayBracket />
     </>
   );
@@ -1627,19 +1635,13 @@ const SchemaNode: React.FC<SchemaProps> = ({
     return <CircularMarker marker={schema} />;
   }
 
-  if (
-    (schemaType === "request" && schema.readOnly) ||
-    (schemaType === "response" && schema.writeOnly)
-  ) {
+  if (hiddenFor(schema, schemaType)) {
     return null;
   }
 
   if (discriminatorView) {
     const { host, choices } = discriminatorView;
-    if (
-      (schemaType === "request" && host.readOnly) ||
-      (schemaType === "response" && host.writeOnly)
-    ) {
+    if (hiddenFor(host, schemaType)) {
       return null;
     }
     return (
@@ -1672,10 +1674,7 @@ const SchemaNode: React.FC<SchemaProps> = ({
       // Render each oneOf/anyOf constraint first, then shared properties
       const mergedSchemas = mergeAllOf(schema) as SchemaObject;
 
-      if (
-        (schemaType === "request" && mergedSchemas.readOnly) ||
-        (schemaType === "response" && mergedSchemas.writeOnly)
-      ) {
+      if (hiddenFor(mergedSchemas, schemaType)) {
         return null;
       }
 
@@ -1718,10 +1717,7 @@ const SchemaNode: React.FC<SchemaProps> = ({
     // For other allOf cases, use standard merge behavior
     const mergedSchemas = mergeAllOf(schema) as SchemaObject;
 
-    if (
-      (schemaType === "request" && mergedSchemas.readOnly) ||
-      (schemaType === "response" && mergedSchemas.writeOnly)
-    ) {
+    if (hiddenFor(mergedSchemas, schemaType)) {
       return null;
     }
 

@@ -1481,6 +1481,13 @@ describe("collapsible schema nodes", () => {
           anyOf: [object({ p: {} }), object({ q: {} }), object({ r: {} })],
         },
         emptyMap: object({}, { additionalProperties: { type: "string" } }),
+        pets: {
+          type: "array",
+          items: {
+            oneOf: [object({ x: {} }), object({ y: {} }), object({ z: {} })],
+            discriminator: { propertyName: "kind" },
+          },
+        },
         groups: {
           allOf: [
             { oneOf: [object({ x: {} }), object({ y: {} })] },
@@ -1497,6 +1504,7 @@ describe("collapsible schema nodes", () => {
       "Show details (mixedMap)",
       "Show details (mixedGroups)",
       "Show details (emptyMap)",
+      "Show 3 children (pets)",
       "Show details (groups)",
     ]);
   });
@@ -1516,6 +1524,18 @@ describe("collapsible schema nodes", () => {
       })
     );
     expect(view).not.toMatch(/openapi-schema__parents">[^<]*<\/span>string/);
+  });
+
+  it("does not prefix the schema keywords of the items fallback", () => {
+    const view = body(
+      object({
+        matrix: {
+          type: "array",
+          items: { allOf: [{ type: "array", items: { type: "string" } }] },
+        },
+      })
+    );
+    expect(view).not.toContain('openapi-schema__parents">matrix.</span>');
   });
 
   it("prefixes a nested field with its parent names", () => {
