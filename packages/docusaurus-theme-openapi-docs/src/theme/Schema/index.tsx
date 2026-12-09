@@ -7,6 +7,7 @@
 
 import React, { useCallback, useMemo } from "react";
 
+import { usePluralForm } from "@docusaurus/theme-common";
 import { translate } from "@docusaurus/Translate";
 import { setSchemaSelection } from "@theme/ApiExplorer/SchemaSelection/slice";
 import { useTypedDispatch } from "@theme/ApiItem/hooks";
@@ -90,7 +91,7 @@ const NodeHeader: React.FC<NodeHeaderProps> = ({
           "openapi-schema__strikethrough": deprecated,
         })}
       >
-        <ParentPrefix />
+        <ParentPrefix name={name} />
         {name}
       </strong>
       <FieldAnchorLink id={anchorId} name={name} />
@@ -591,6 +592,7 @@ const DiscriminatorRow: React.FC<DiscriminatorRowProps> = ({
       <div>
         <span className="openapi-schema__container">
           <strong className="openapi-discriminator__name openapi-schema__property">
+            <ParentPrefix name={name} />
             {name}
           </strong>
           <FieldAnchorLink id={anchorId} name={name} />
@@ -956,50 +958,35 @@ const AdditionalProperties: React.FC<SchemaProps> = ({
 };
 
 /** How many fields or options a collapsed node holds. */
+/** How many rows or options a collapsed node shows when it opens. */
 function nodeChildCount(
   schema: any,
   schemaType: "request" | "response"
 ): number {
   const resolve = (node: any) =>
     node && typeof node === "object" && node.allOf ? mergeAllOf(node) : node;
-  const visible = (node: any) =>
-    Object.values(node?.properties ?? {}).filter(
-      (property: any) =>
-        !(schemaType === "request" && property?.readOnly) &&
-        !(schemaType === "response" && property?.writeOnly)
-    ).length;
+  const hidden = (property: any) => {
+    const flags = [property, ...(property?.allOf ?? [])];
+    return flags.some(
+      (flag: any) =>
+        (schemaType === "request" && flag?.readOnly) ||
+        (schemaType === "response" && flag?.writeOnly)
+    );
+  };
   const options = (node: any) => (node?.oneOf ?? node?.anyOf)?.length ?? 0;
+  const rows = (node: any) => {
+    if (!node || typeof node !== "object") return 0;
+    if (options(node) > 0 && !node.discriminator) return options(node);
+    const properties = node.properties ?? {};
+    const name = node.discriminator?.propertyName;
+    return (
+      Object.values(properties).filter((property) => !hidden(property)).length +
+      (node.additionalProperties ? 1 : 0) +
+      (name && !properties[name] ? 1 : 0)
+    );
+  };
   const host = resolve(schema) ?? {};
-  const items = resolve(host.items);
-  return visible(host) || visible(items) || options(host) || options(items);
-}
-
-function showChildrenLabel(count: number): string {
-  if (count === 0) {
-    return translate({
-      id: "theme.openapi.schemaItem.children.showDetails",
-      message: "Show details",
-    });
-  }
-  return count === 1
-    ? translate({
-        id: "theme.openapi.schemaItem.children.showOne",
-        message: "Show 1 child",
-      })
-    : translate(
-        {
-          id: "theme.openapi.schemaItem.children.showMany",
-          message: "Show {count} children",
-        },
-        { count }
-      );
-}
-
-function hideChildrenLabel(name: string): string {
-  return translate(
-    { id: "theme.openapi.schemaItem.children.hide", message: "Hide {name}" },
-    { name }
-  );
+  return rows(host) || rows(resolve(host.items));
 }
 
 const SchemaNodeDetails: React.FC<SchemaEdgeProps> = ({
@@ -1015,9 +1002,32 @@ const SchemaNodeDetails: React.FC<SchemaEdgeProps> = ({
   const defaultOpen = depth < level;
   const anchorId = useFieldAnchor(name);
   const qualifierMessage = getQualifierMessage(schema);
+  const { selectMessage } = usePluralForm();
   const childCount = useMemo(
     () => nodeChildCount(schema, schemaType),
     [schema, schemaType]
+  );
+  const showLabel =
+    childCount === 0
+      ? translate({
+          id: "theme.openapi.schemaItem.children.showDetails",
+          message: "Show details",
+        })
+      : selectMessage(
+          childCount,
+          translate(
+            {
+              id: "theme.openapi.schemaItem.children.show",
+              message: "Show 1 child|Show {count} children",
+              description:
+                "Toggle that opens the fields of a collapsed schema node (pluralized: one|many)",
+            },
+            { count: childCount }
+          )
+        );
+  const hideLabel = translate(
+    { id: "theme.openapi.schemaItem.children.hide", message: "Hide {name}" },
+    { name }
   );
   return (
     <SchemaItem collapsible={true} anchorId={anchorId}>
@@ -1038,11 +1048,12 @@ const SchemaNodeDetails: React.FC<SchemaEdgeProps> = ({
           summary={
             <summary>
               <span className="openapi-schema__children-show">
-                {showChildrenLabel(childCount)}
+                {showLabel}
+                <span className="openapi-schema__visually-hidden">
+                  {` (${name})`}
+                </span>
               </span>
-              <span className="openapi-schema__children-hide">
-                {hideChildrenLabel(name)}
-              </span>
+              <span className="openapi-schema__children-hide">{hideLabel}</span>
             </summary>
           }
         >

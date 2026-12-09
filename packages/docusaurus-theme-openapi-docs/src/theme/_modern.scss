@@ -818,10 +818,10 @@
     margin-top: 0.75rem !important;
     border: 1px solid var(--openapi-modern-border) !important;
     border-radius: 0.5rem;
-    overflow: hidden;
 
     > summary {
       width: auto;
+      border-radius: calc(0.5rem - 1px);
       padding: 0.625rem 1rem 0.625rem 2.25rem;
       color: var(--ifm-font-color-base);
       font-size: 0.875rem;
@@ -840,6 +840,7 @@
 
     &[data-collapsed="false"] > summary {
       border-bottom: 1px solid var(--openapi-modern-border);
+      border-radius: calc(0.5rem - 1px) calc(0.5rem - 1px) 0 0;
     }
 
     > div > div[class^="collapsibleContent"] {

@@ -230,7 +230,7 @@ export default function SchemaItem(props: Props) {
             "openapi-schema__strikethrough": deprecated,
           })}
         >
-          <ParentPrefix />
+          <ParentPrefix name={name} />
           {name}
         </strong>
         <FieldAnchorLink id={anchorId} name={name} />

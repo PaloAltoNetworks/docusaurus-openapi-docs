@@ -10,6 +10,15 @@
   display: none;
 }
 
+.openapi-schema__visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
 .openapi-schema__list-item {
   list-style: none;
   position: relative;
@@ -33,7 +42,7 @@
   }
 }
 
-.openapi-schema__children {
+details.openapi-schema__children {
   margin-top: 0.25rem !important;
 
   > summary {
@@ -185,7 +194,7 @@
 }
 
 :is(.openapi-schema__list-item, .openapi-params__list-item):target:not(
-    :has(.openapi-schema__node)
+    :has(> .openapi-schema__node)
   ),
 .openapi-schema__list-item:target
   > .openapi-schema__node

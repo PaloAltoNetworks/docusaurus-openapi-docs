@@ -9,6 +9,8 @@ import React, { createContext, useContext, useMemo } from "react";
 
 const SchemaParentsContext = createContext<string[]>([]);
 
+const PLACEHOLDER_NAME = "property name*";
+
 /** Adds `name` to the parent names of the fields below it. */
 export function SchemaParentsProvider({
   name,
@@ -18,7 +20,10 @@ export function SchemaParentsProvider({
   children: React.ReactNode;
 }): React.JSX.Element {
   const parents = useContext(SchemaParentsContext);
-  const value = useMemo(() => [...parents, name], [parents, name]);
+  const value = useMemo(
+    () => [...parents, name === PLACEHOLDER_NAME ? "*" : name],
+    [parents, name]
+  );
   return (
     <SchemaParentsContext.Provider value={value}>
       {children}
@@ -26,10 +31,14 @@ export function SchemaParentsProvider({
   );
 }
 
-/** The parent names of a nested field, as a `parent.` prefix. */
-export function ParentPrefix(): React.JSX.Element | null {
+/** The parent names of the nested field `name`, as a `parent.` prefix. */
+export function ParentPrefix({
+  name,
+}: {
+  name: string | undefined;
+}): React.JSX.Element | null {
   const parents = useContext(SchemaParentsContext);
-  if (parents.length === 0) {
+  if (parents.length === 0 || !name?.trim()) {
     return null;
   }
   return (

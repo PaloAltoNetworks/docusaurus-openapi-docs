@@ -62,6 +62,12 @@ jest.mock(
       values.filter((v, i) => values.findIndex((o) => same(v, o)) !== i),
     useEvent: <T>(fn: T) => fn,
     useStorageSlot: () => [null, { set: () => {}, del: () => {} }],
+    usePluralForm: () => ({
+      selectMessage: (count: number, messages: string) => {
+        const [one, many = one] = messages.split("|");
+        return count === 1 ? one : many;
+      },
+    }),
   }),
   { virtual: true }
 );
@@ -1387,7 +1393,7 @@ describe("collapsible schema nodes", () => {
   it("keeps the name row out of the summary", () => {
     const view = body(object({ pet: object({ a: { type: "string" } }) }));
     const [details] = childDetails(view);
-    expect(details.summary).toBe("Show 1 child Hide pet");
+    expect(details.summary).toBe("Show 1 child (pet) Hide pet");
     expect(view.indexOf("pet")).toBeLessThan(view.indexOf(details.tag));
   });
 
@@ -1404,9 +1410,38 @@ describe("collapsible schema nodes", () => {
       })
     );
     expect(childDetails(view).map(({ summary }) => summary)).toEqual([
-      "Show 2 children Hide pet",
-      "Show 1 child Hide tags",
-      "Show 2 children Hide choice",
+      "Show 2 children (pet) Hide pet",
+      "Show 1 child (tags) Hide tags",
+      "Show 2 children (choice) Hide choice",
+    ]);
+  });
+
+  it("counts the rows that a node shows", () => {
+    const view = body(
+      object({
+        map: object(
+          { a: { type: "string" } },
+          { additionalProperties: { type: "string" } }
+        ),
+        folded: object(
+          { a: { type: "string" }, b: { type: "string" } },
+          { oneOf: [object({ x: {} }), object({ y: {} })] }
+        ),
+        tagged: object(
+          { a: { type: "string" } },
+          { discriminator: { propertyName: "kind" } }
+        ),
+        hidden: object({
+          a: { type: "string" },
+          id: { allOf: [{ type: "string", readOnly: true }] },
+        }),
+      })
+    );
+    expect(childDetails(view).map(({ summary }) => summary)).toEqual([
+      "Show 2 children (map) Hide map",
+      "Show 2 children (folded) Hide folded",
+      "Show 2 children (tagged) Hide tagged",
+      "Show 1 child (hidden) Hide hidden",
     ]);
   });
 
@@ -1417,5 +1452,24 @@ describe("collapsible schema nodes", () => {
     expect(view).toContain('openapi-schema__parents">pet.</span>owner');
     expect(view).toContain('openapi-schema__parents">pet.owner.</span>name');
     expect(view).not.toContain('openapi-schema__parents">pet.</span>pet');
+  });
+
+  it("prefixes only named rows, and maps a key placeholder to *", () => {
+    const view = body(
+      object({
+        choice: { oneOf: [{ type: "string" }, { type: "integer" }] },
+        meta: object(
+          {},
+          { additionalProperties: object({ id: { type: "string" } }) }
+        ),
+        pet: object(
+          { kind: { type: "string" } },
+          { discriminator: { propertyName: "kind", mapping: { a: {} } } }
+        ),
+      })
+    );
+    expect(view).not.toMatch(/openapi-schema__parents">choice\.<\/span><\//);
+    expect(view).toContain('openapi-schema__parents">meta.*.</span>id');
+    expect(view).toContain('openapi-schema__parents">pet.</span>kind');
   });
 });
