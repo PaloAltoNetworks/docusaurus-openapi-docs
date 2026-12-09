@@ -271,7 +271,8 @@ const AnyOneOf: React.FC<SchemaProps> = ({
                 </div>
               )}
               {/* Handle primitive types directly */}
-              {(isPrimitive(anyOneSchema) || anyOneSchema.const) && (
+              {(isPrimitive(anyOneSchema) ||
+                anyOneSchema.const !== undefined) && (
                 <SchemaItem
                   collapsible={false}
                   name={undefined}
@@ -298,6 +299,7 @@ const AnyOneOf: React.FC<SchemaProps> = ({
 
               {/* Handle empty object as a primitive type */}
               {anyOneSchema.type === "object" &&
+                anyOneSchema.const === undefined &&
                 !discriminatorOnly &&
                 !anyOneSchema.properties &&
                 !anyOneSchema.additionalProperties &&

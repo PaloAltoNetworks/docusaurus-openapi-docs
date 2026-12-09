@@ -155,7 +155,7 @@ export default function SchemaItem(props: Props) {
 
   function renderDefaultValue() {
     if (defaultValue !== undefined) {
-      if (typeof defaultValue === "string") {
+      if (typeof defaultValue === "string" && defaultValue !== "") {
         return (
           <div>
             <strong>
@@ -189,7 +189,7 @@ export default function SchemaItem(props: Props) {
 
   function renderConstValue() {
     if (constValue !== undefined) {
-      if (typeof constValue === "string") {
+      if (typeof constValue === "string" && constValue !== "") {
         return (
           <div>
             <strong>

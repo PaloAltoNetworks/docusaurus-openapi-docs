@@ -91,3 +91,77 @@ paths:
                 required:
                   - type
                   - quality
+  /const-falsy:
+    get:
+      tags:
+        - const
+      summary: const with falsy values in a oneOf
+      description: |
+        Each `oneOf` member has a `const` that is `0`, `false`, an empty string or `null`.
+        Each tab shows its constant value.
+
+        Schema:
+        ```yaml
+        type: object
+        properties:
+          retries:
+            oneOf:
+              - const: 0
+                title: No retries
+              - type: integer
+                minimum: 1
+                title: Retry count
+          enabled:
+            oneOf:
+              - const: false
+                title: Disabled
+              - const: true
+                title: Enabled
+          suffix:
+            oneOf:
+              - const: ""
+                title: No suffix
+              - type: string
+                minLength: 1
+                title: Suffix
+          parent:
+            oneOf:
+              - const: null
+                title: No parent
+              - type: string
+                title: Parent ID
+        ```
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  retries:
+                    oneOf:
+                      - const: 0
+                        title: No retries
+                      - type: integer
+                        minimum: 1
+                        title: Retry count
+                  enabled:
+                    oneOf:
+                      - const: false
+                        title: Disabled
+                      - const: true
+                        title: Enabled
+                  suffix:
+                    oneOf:
+                      - const: ""
+                        title: No suffix
+                      - type: string
+                        minLength: 1
+                        title: Suffix
+                  parent:
+                    oneOf:
+                      - const: null
+                        title: No parent
+                      - type: string
+                        title: Parent ID
