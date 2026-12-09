@@ -994,13 +994,13 @@ function edgeHidden(
 }
 
 /**
- * How many rows or options a collapsed node shows when it opens, or 0 when
- * it mixes option groups with other rows.
+ * How many rows or options a collapsed node shows when it opens, or
+ * undefined when it mixes option groups with other rows.
  */
 function nodeChildCount(
   schema: any,
   schemaType: "request" | "response"
-): number {
+): number | undefined {
   const visible = (properties: Record<string, any> = {}, skip?: string) =>
     Object.entries(properties).filter(
       ([key, value]) => key !== skip && !edgeHidden(value, schemaType)
@@ -1022,14 +1022,14 @@ function nodeChildCount(
         ["string", "boolean", "integer", "number", "object"].includes(
           value.type
         )));
-  const rows = (raw: any, items: boolean): number => {
+  const rows = (raw: any, items: boolean): number | undefined => {
+    if (!raw) return 0;
     if (
-      !raw ||
       typeof raw !== "object" ||
       isCircularMarker(raw) ||
       hasSeparateChoices(raw)
     ) {
-      return 0;
+      return undefined;
     }
     const node = raw.allOf ? mergeAllOf(raw) : raw;
     const discriminator = items ? node.discriminator : getDiscriminator(raw);
@@ -1040,19 +1040,21 @@ function nodeChildCount(
       (items || !raw.allOf) && mapRow(node.additionalProperties) ? 1 : 0;
     if (node.oneOf || node.anyOf) {
       return (node.oneOf && node.anyOf) || map
-        ? 0
+        ? undefined
         : (node.oneOf ?? node.anyOf).length;
     }
-    if (discriminator) {
+    if (discriminator && node.properties) {
       return visible(node.properties, discriminator.propertyName) + 1 + map;
     }
     if (node.properties && Object.keys(node.properties).length === 0) {
-      return 0;
+      return undefined;
     }
     return visible(node.properties) + map;
   };
   const host = schema?.allOf ? mergeAllOf(schema) : schema;
-  return rows(schema, false) || rows(host?.items, true);
+  if (hiddenFor(schema, schemaType) || hiddenFor(host, schemaType)) return 0;
+  const own = rows(schema, false);
+  return own === 0 ? rows(host?.items, true) : own;
 }
 
 /** The Details that hold the children of a node, labeled by its state. */
@@ -1080,7 +1082,7 @@ const ChildrenDetails: React.FC<{
           ) : (
             <>
               {showLabel}
-              <span className="openapi-explorer__sr-only">{` (${name})`}</span>
+              <span className="openapi-schema__sr-only">{` (${name})`}</span>
             </>
           )}
         </summary>
@@ -1110,7 +1112,7 @@ const SchemaNodeDetails: React.FC<SchemaEdgeProps> = ({
     [schema, schemaType]
   );
   const showLabel =
-    childCount === 0
+    childCount === undefined
       ? translate({
           id: "theme.openapi.schemaItem.children.showDetails",
           message: "Show details",
@@ -1143,27 +1145,29 @@ const SchemaNodeDetails: React.FC<SchemaEdgeProps> = ({
         />
         {schema.description && <Markdown>{schema.description}</Markdown>}
         {qualifierMessage && <Markdown>{qualifierMessage}</Markdown>}
-        <ChildrenDetails
-          key={`level-${level}`}
-          name={name}
-          defaultOpen={defaultOpen}
-          showLabel={showLabel}
-          hideLabel={hideLabel}
-        >
-          <div style={{ marginLeft: "1rem" }}>
-            <SchemaDepthProvider depth={depth + 1}>
-              <FieldAnchorScope name={name}>
-                <SchemaParentsProvider name={name}>
-                  <SchemaNode
-                    schema={schema}
-                    schemaType={schemaType}
-                    schemaPath={schemaPath}
-                  />
-                </SchemaParentsProvider>
-              </FieldAnchorScope>
-            </SchemaDepthProvider>
-          </div>
-        </ChildrenDetails>
+        {childCount !== 0 && (
+          <ChildrenDetails
+            key={`level-${level}`}
+            name={name}
+            defaultOpen={defaultOpen}
+            showLabel={showLabel}
+            hideLabel={hideLabel}
+          >
+            <div style={{ marginLeft: "1rem" }}>
+              <SchemaDepthProvider depth={depth + 1}>
+                <FieldAnchorScope name={name}>
+                  <SchemaParentsProvider name={name}>
+                    <SchemaNode
+                      schema={schema}
+                      schemaType={schemaType}
+                      schemaPath={schemaPath}
+                    />
+                  </SchemaParentsProvider>
+                </FieldAnchorScope>
+              </SchemaDepthProvider>
+            </div>
+          </ChildrenDetails>
+        )}
       </div>
     </SchemaItem>
   );

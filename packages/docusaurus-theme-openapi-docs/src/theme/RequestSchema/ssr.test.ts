@@ -1481,6 +1481,18 @@ describe("collapsible schema nodes", () => {
           anyOf: [object({ p: {} }), object({ q: {} }), object({ r: {} })],
         },
         emptyMap: object({}, { additionalProperties: { type: "string" } }),
+        itemsMap: {
+          type: "array",
+          items: {
+            allOf: [
+              {
+                type: "object",
+                discriminator: { propertyName: "kind" },
+                additionalProperties: { type: "string" },
+              },
+            ],
+          },
+        },
         pets: {
           type: "array",
           items: {
@@ -1500,13 +1512,36 @@ describe("collapsible schema nodes", () => {
       "Show 2 children (readOnlyKey)",
       "Show 2 children (taggedMap)",
       "Show 2 children (shown)",
-      "Show 1 child (b)",
       "Show details (mixedMap)",
       "Show details (mixedGroups)",
       "Show details (emptyMap)",
+      "Show 1 child (itemsMap)",
       "Show 3 children (pets)",
       "Show details (groups)",
     ]);
+  });
+
+  it("has no toggle for a node that shows nothing", () => {
+    const view = body(
+      object({
+        b: {
+          properties: { x: { type: "string" } },
+          allOf: [{ readOnly: true }],
+        },
+        meta: {
+          type: "object",
+          additionalProperties: {
+            readOnly: true,
+            properties: { a: { type: "string" } },
+          },
+        },
+        ids: object({ id: { type: "string", readOnly: true } }),
+      })
+    );
+    expect(childDetails(view).map(({ summary }) => summary)).toEqual([
+      "Show 1 child (meta)",
+    ]);
+    expect(text(view)).toContain("ids");
   });
 
   it("puts only the label of the current state in the markup", () => {
