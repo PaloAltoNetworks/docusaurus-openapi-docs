@@ -5,6 +5,8 @@
  * LICENSE file in the root directory of this source tree.
  * ========================================================================== */
 
+import isEqual from "lodash/isEqual";
+
 import { code, fence, formatValue, indentLines } from "./utils";
 import { foldSiblingsIntoBranches, mergeAllOf } from "../markdown/createSchema";
 import { circularName, getSchemaName } from "../markdown/schema";
@@ -113,6 +115,7 @@ const CIRCULAR_MARKER = "x-markdown-export-circular";
 const INHERITS_MARKER = "x-markdown-export-inherits";
 const UNTITLED_TARGET = "parent schema";
 const CONFLICT_MARKER = "x-markdown-export-conflict";
+const CHOICES_MARKER = "x-markdown-export-choices";
 
 function markerName(schema: unknown): string | undefined {
   if (schema && typeof schema === "object") {
@@ -261,6 +264,117 @@ function withoutProperty(schema: SchemaObject, name: string): SchemaObject {
   };
 }
 
+function findDiscriminator(schema: any, depth = 0): any {
+  if (!schema || typeof schema !== "object" || depth > MAX_DEPTH) {
+    return undefined;
+  }
+  if (schema.discriminator) return schema.discriminator;
+  for (const member of Array.isArray(schema.allOf) ? schema.allOf : []) {
+    const found = findDiscriminator(member, depth + 1);
+    if (found) return found;
+  }
+  return undefined;
+}
+
+function choiceKey(member: any): "oneOf" | "anyOf" | undefined {
+  if (!member || typeof member !== "object" || findDiscriminator(member)) {
+    return undefined;
+  }
+  if (Array.isArray(member.oneOf)) return "oneOf";
+  if (Array.isArray(member.anyOf)) return "anyOf";
+  return undefined;
+}
+
+function definesProperty(schema: any, name: string, depth = 0): boolean {
+  if (!schema || typeof schema !== "object" || depth > MAX_DEPTH) {
+    return false;
+  }
+  if (schema.properties?.[name] !== undefined) return true;
+  return ["allOf", "oneOf", "anyOf"].some(
+    (key) =>
+      Array.isArray(schema[key]) &&
+      schema[key].some((member: any) =>
+        definesProperty(member, name, depth + 1)
+      )
+  );
+}
+
+/** The schema name of a mapping value or an option: its title, path or circular name. */
+function refName(value: any): string | undefined {
+  if (typeof value === "string") {
+    return circularName(value) ?? value.split("/").pop();
+  }
+  if (!value || typeof value !== "object") return undefined;
+  return value[CIRCULAR_MARKER] ?? value.title;
+}
+
+const SHAPE_KEYS = [
+  "type",
+  "properties",
+  "additionalProperties",
+  "patternProperties",
+  "items",
+  "prefixItems",
+  "allOf",
+  "oneOf",
+  "anyOf",
+  "const",
+  "enum",
+  CIRCULAR_MARKER,
+];
+
+/** False for an option that only adds constraints, such as `required`. */
+function hasShape(option: any): boolean {
+  return (
+    typeof option === "string" ||
+    (Boolean(option) &&
+      typeof option === "object" &&
+      SHAPE_KEYS.some((key) => option[key] !== undefined))
+  );
+}
+
+/**
+ * allOf members whose oneOf/anyOf is a choice of its own, which the theme
+ * shows as separate tabs. Merging them would multiply their options.
+ */
+function separateChoices(schema: SchemaObject): number[] {
+  const members = (schema.allOf ?? []) as any[];
+  const options = (index: number): any[] =>
+    members[index][choiceKey(members[index])!];
+  const groups = members.flatMap((member, index) =>
+    choiceKey(member) && options(index).some(hasShape) ? [index] : []
+  );
+  const discriminator = findDiscriminator(schema);
+  if (!discriminator) {
+    return groups.length > 1 ? groups : [];
+  }
+  const mapped = Object.values(discriminator.mapping ?? {});
+  if (mapped.length > 0) {
+    const names = new Set(mapped.map(refName).filter(Boolean));
+    const isVariant = (option: any, depth = 0): boolean =>
+      mapped.some((value) => value === option || isEqual(value, option)) ||
+      names.has(refName(option)) ||
+      (depth < 3 &&
+        Array.isArray(option?.allOf) &&
+        option.allOf.some((member: any) => isVariant(member, depth + 1)));
+    return groups.filter((index) => !options(index).some((o) => isVariant(o)));
+  }
+  const hasVariants =
+    schema.oneOf ||
+    schema.anyOf ||
+    members.some(
+      (member) => findDiscriminator(member) && (member.oneOf || member.anyOf)
+    );
+  const source = hasVariants
+    ? undefined
+    : (groups.find((index) =>
+        options(index).some((option) =>
+          definesProperty(option, discriminator.propertyName)
+        )
+      ) ?? (groups.length === 1 ? groups[0] : undefined));
+  return groups.filter((index) => index !== source);
+}
+
 function normalize(schema: unknown): SchemaNode {
   if (schema === undefined || schema === null || schema === true) {
     return {};
@@ -275,11 +389,31 @@ function normalize(schema: unknown): SchemaNode {
       return node;
     }
     const members = node.allOf ?? [];
+    let choices = separateChoices(node);
     const conflicts: string[] = [];
     try {
-      node = mergeAllOf(node, (message) => conflicts.push(message));
+      node = mergeAllOf(
+        choices.length > 0
+          ? {
+              ...node,
+              allOf: members.map((member: any, index) => {
+                if (!choices.includes(index)) return member;
+                const { [choiceKey(member)!]: _choice, ...rest } = member;
+                return rest;
+              }),
+            }
+          : node,
+        (message) => conflicts.push(message)
+      );
     } catch {
       // fall back to the unmerged schema
+      choices = [];
+    }
+    if (choices.length > 0) {
+      node = {
+        ...node,
+        [CHOICES_MARKER]: choices.map((index) => members[index]),
+      } as SchemaObject;
     }
     if (conflicts.length > 0) {
       const labels = members
@@ -301,10 +435,14 @@ function normalize(schema: unknown): SchemaNode {
     (node.properties || node.items) &&
     !branches.some((branch) => circularTarget(branch) !== undefined)
   ) {
-    const { discriminator } = node;
-    node = foldSiblingsIntoBranches(node);
+    const { [CHOICES_MARKER]: choices, ...rest } = node as any;
+    const { discriminator } = rest;
+    node = foldSiblingsIntoBranches(rest);
     if (discriminator) {
       node = { ...node, discriminator };
+    }
+    if (choices) {
+      node = { ...node, [CHOICES_MARKER]: choices } as SchemaObject;
     }
   }
   return node;
@@ -320,6 +458,7 @@ function typeLabel(schema: SchemaObject): string {
   const name = schemaName(schema);
   if (name) return name;
   if (schema.properties || schema.additionalProperties) return "object";
+  if ((schema as any)[CHOICES_MARKER]) return "all of";
   return "any";
 }
 
@@ -587,21 +726,35 @@ function baseChildLines(
   if (hasFields(schema)) {
     return propertyLines(schema, path, indent, depth);
   }
-  if (schema.items !== undefined) {
-    const items = normalize(schema.items);
-    const target = circularTarget(items);
-    if (target !== undefined) {
-      return [
-        `${indent}- ${code(`${path}[]`)} (circular reference to ${target})`,
-      ];
-    }
-    const itemSchema = items as SchemaObject;
-    if (hasFields(itemSchema) || itemSchema.items !== undefined) {
-      return childLines(itemSchema, `${path}[]`, indent, depth + 1);
-    }
-    return scalarItemLines(itemSchema, `${path}[]`, indent);
+  return [
+    ...itemLines(schema, path, indent, depth),
+    ...choiceLines(schema, path, indent, depth),
+  ];
+}
+
+function itemLines(
+  schema: SchemaObject,
+  path: string,
+  indent: string,
+  depth: number
+): string[] {
+  if (schema.items === undefined) return [];
+  const items = normalize(schema.items);
+  const target = circularTarget(items);
+  if (target !== undefined) {
+    return [
+      `${indent}- ${code(`${path}[]`)} (circular reference to ${target})`,
+    ];
   }
-  return [];
+  const itemSchema = items as SchemaObject;
+  if (
+    hasFields(itemSchema) ||
+    itemSchema.items !== undefined ||
+    (itemSchema as any)[CHOICES_MARKER]
+  ) {
+    return childLines(itemSchema, `${path}[]`, indent, depth + 1);
+  }
+  return scalarItemLines(itemSchema, `${path}[]`, indent);
 }
 
 /**
@@ -861,7 +1014,32 @@ function discriminatorPropertyLines(
   return [...field, ...mappingLines(entries, name, path, indent, depth)];
 }
 
+/** The allOf choices that normalize kept apart, one option list each. */
+function choiceLines(
+  schema: SchemaObject,
+  path: string,
+  indent: string,
+  depth: number
+): string[] {
+  const groups = ((schema as any)[CHOICES_MARKER] ?? []) as SchemaObject[];
+  return groups.flatMap((group) =>
+    variantLines(group, path, indent, depth, choiceKey(group)!)
+  );
+}
+
 function propertyLines(
+  schema: SchemaObject,
+  path: string,
+  indent: string,
+  depth: number
+): string[] {
+  return [
+    ...ownPropertyLines(schema, path, indent, depth),
+    ...choiceLines(schema, path, indent, depth),
+  ];
+}
+
+function ownPropertyLines(
   schema: SchemaObject,
   path: string,
   indent: string,

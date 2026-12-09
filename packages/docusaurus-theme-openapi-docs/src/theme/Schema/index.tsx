@@ -177,6 +177,133 @@ function needsDiscriminator(member: any): boolean {
   return Object.keys(member.discriminator.mapping ?? {}).length > 0;
 }
 
+function choiceKey(member: any): "oneOf" | "anyOf" | undefined {
+  if (!member || typeof member !== "object" || getDiscriminator(member)) {
+    return undefined;
+  }
+  if (Array.isArray(member.oneOf)) return "oneOf";
+  if (Array.isArray(member.anyOf)) return "anyOf";
+  return undefined;
+}
+
+/** The schema name of a mapping value or an option: its title, path or circular name. */
+function refName(value: any): string | undefined {
+  if (typeof value === "string") {
+    return circularName(value) ?? value.split("/").pop();
+  }
+  return value && typeof value === "object" ? value.title : undefined;
+}
+
+const SHAPE_KEYS = [
+  "type",
+  "properties",
+  "additionalProperties",
+  "patternProperties",
+  "items",
+  "prefixItems",
+  "allOf",
+  "oneOf",
+  "anyOf",
+  "const",
+  "enum",
+];
+
+/** False for an option that only adds constraints, such as `required`. */
+function hasShape(option: any): boolean {
+  return (
+    typeof option === "string" ||
+    (Boolean(option) &&
+      typeof option === "object" &&
+      SHAPE_KEYS.some((key) => option[key] !== undefined))
+  );
+}
+
+/** allOf members whose oneOf/anyOf is a choice next to the discriminator, not its variants. */
+function separateChoices(schema: any, discriminator: any): number[] {
+  const members = (schema.allOf ?? []) as any[];
+  const options = (index: number): any[] =>
+    members[index][choiceKey(members[index])!];
+  const groups = members.flatMap((member, index) =>
+    choiceKey(member) && options(index).some(hasShape) ? [index] : []
+  );
+  const definesProperty = (option: any) =>
+    Boolean(findPropertyDeep(option, discriminator.propertyName));
+  const mapped = Object.values(discriminator.mapping ?? {});
+  if (mapped.length > 0) {
+    const names = new Set(mapped.map(refName).filter(Boolean));
+    const isVariant = (option: any, depth = 0): boolean =>
+      mapped.some((value) => value === option || isEqual(value, option)) ||
+      names.has(refName(option)) ||
+      (depth < 3 &&
+        Array.isArray(option?.allOf) &&
+        option.allOf.some((member: any) => isVariant(member, depth + 1)));
+    return groups.filter((index) => !options(index).some((o) => isVariant(o)));
+  }
+  const hasVariants =
+    schema.oneOf ||
+    schema.anyOf ||
+    members.some(
+      (member) => getDiscriminator(member) && (member.oneOf || member.anyOf)
+    );
+  const source = hasVariants
+    ? undefined
+    : (groups.find((index) => options(index).some(definesProperty)) ??
+      (groups.length === 1 ? groups[0] : undefined));
+  return groups.filter((index) => index !== source);
+}
+
+/** True when SchemaNode, not a merge, must render the allOf choices. */
+function hasSeparateChoices(schema: any): boolean {
+  if (!schema || typeof schema !== "object" || !Array.isArray(schema.allOf)) {
+    return false;
+  }
+  const discriminator = getDiscriminator(schema);
+  if (!discriminator) {
+    return (
+      schema.allOf.filter((item: any) => item?.oneOf || item?.anyOf).length > 1
+    );
+  }
+  return separateChoices(schema, discriminator).length > 0;
+}
+
+/** The merged header of a schema whose allOf choices SchemaNode renders. */
+function withSeparateChoices(schema: any, merged: any): any {
+  const {
+    oneOf: _oneOf,
+    anyOf: _anyOf,
+    properties: _properties,
+    required: _required,
+    discriminator: _discriminator,
+    ...header
+  } = merged;
+  return { ...header, ...schema };
+}
+
+function withoutChoice(member: any): any {
+  const { [choiceKey(member)!]: _choice, ...rest } = member;
+  return rest;
+}
+
+/** The oneOf/anyOf groups of an allOf at the given indexes, as tabs each. */
+const AllOfChoices: React.FC<SchemaProps & { indexes: number[] }> = ({
+  schema,
+  schemaType,
+  schemaPath,
+  indexes,
+}) => (
+  <>
+    {indexes.map((index) => (
+      <div key={index}>
+        <AnyOneOf
+          schema={schema.allOf![index]}
+          schemaType={schemaType}
+          schemaPath={schemaPath ? `${schemaPath}.allOf.${index}` : undefined}
+        />
+      </div>
+    ))}
+  </>
+);
+
 const CircularMarker: React.FC<{ marker: string }> = ({ marker }) => (
   <SchemaItem
     collapsible={false}
@@ -895,6 +1022,27 @@ const Items: React.FC<{
     );
   }
 
+  if (hasSeparateChoices(schema.items)) {
+    const host = mergeAllOf(schema.items) as SchemaObject;
+    if (
+      (schemaType === "request" && (schema.items.readOnly || host.readOnly)) ||
+      (schemaType === "response" && (schema.items.writeOnly || host.writeOnly))
+    ) {
+      return null;
+    }
+    return (
+      <>
+        <OpeningArrayBracket />
+        <SchemaNode
+          schema={schema.items}
+          schemaType={schemaType}
+          schemaPath={schemaPath ? `${schemaPath}.items` : undefined}
+        />
+        <ClosingArrayBracket />
+      </>
+    );
+  }
+
   // Process schema.items to handle allOf merging
   let itemsSchema = schema.items;
   if (schema.items?.allOf) {
@@ -1156,7 +1304,11 @@ const SchemaEdge: React.FC<SchemaEdgeProps> = ({
             Array.isArray(required) ? required.includes(name) : required
           }
           nullable={mergedSchemas.nullable}
-          schema={mergedSchemas}
+          schema={
+            hasSeparateChoices(schema)
+              ? withSeparateChoices(schema, mergedSchemas)
+              : mergedSchemas
+          }
           schemaType={schemaType}
           schemaPath={schemaPath}
         />
@@ -1281,14 +1433,24 @@ const SchemaNode: React.FC<SchemaProps> = ({
   // a base still renders discriminator tabs. Cached via getDiscriminator so per-
   // render cost is O(1) amortized (see #1525). The host merges its allOf, so
   // the fields of every member show.
-  const discriminatorHost = useMemo(() => {
+  const discriminatorView = useMemo(() => {
     const discriminator = getDiscriminator(schema);
     if (!discriminator) {
       return undefined;
     }
+    const choices = separateChoices(schema, discriminator);
     let host = { ...schema } as SchemaObject;
     if (schema.allOf) {
-      const merged = mergeAllOf(schema) as SchemaObject;
+      const merged = mergeAllOf(
+        choices.length
+          ? {
+              ...schema,
+              allOf: schema.allOf.map((member: any, index: number) =>
+                choices.includes(index) ? withoutChoice(member) : member
+              ),
+            }
+          : schema
+      ) as SchemaObject;
       const dropped = Object.entries(
         (schema.properties ?? {}) as Record<string, SchemaObject>
       ).filter(([key]) => !merged.properties?.[key]);
@@ -1304,7 +1466,10 @@ const SchemaNode: React.FC<SchemaProps> = ({
           : merged;
       }
     }
-    return { ...host, discriminator: host.discriminator ?? discriminator };
+    return {
+      host: { ...host, discriminator: host.discriminator ?? discriminator },
+      choices,
+    };
   }, [schema]);
 
   if (isCircularMarker(schema)) {
@@ -1318,20 +1483,29 @@ const SchemaNode: React.FC<SchemaProps> = ({
     return null;
   }
 
-  if (discriminatorHost) {
+  if (discriminatorView) {
+    const { host, choices } = discriminatorView;
     if (
-      (schemaType === "request" && discriminatorHost.readOnly) ||
-      (schemaType === "response" && discriminatorHost.writeOnly)
+      (schemaType === "request" && host.readOnly) ||
+      (schemaType === "response" && host.writeOnly)
     ) {
       return null;
     }
     return (
-      <DiscriminatorNode
-        discriminator={discriminatorHost.discriminator}
-        schema={discriminatorHost}
-        schemaType={schemaType}
-        schemaPath={schema.allOf ? undefined : schemaPath}
-      />
+      <>
+        <AllOfChoices
+          schema={schema}
+          schemaType={schemaType}
+          schemaPath={schemaPath}
+          indexes={choices}
+        />
+        <DiscriminatorNode
+          discriminator={host.discriminator}
+          schema={host}
+          schemaType={schemaType}
+          schemaPath={schema.allOf ? undefined : schemaPath}
+        />
+      </>
     );
   }
 
@@ -1357,29 +1531,26 @@ const SchemaNode: React.FC<SchemaProps> = ({
       return (
         <div>
           {/* Render all oneOf/anyOf constraints first */}
-          {schema.allOf.map((item: any, index: number) => {
-            if (item.oneOf || item.anyOf) {
-              const itemSchemaPath = schemaPath
-                ? `${schemaPath}.allOf.${index}`
-                : undefined;
-              return (
-                <div key={index}>
-                  <AnyOneOf
-                    schema={item}
-                    schemaType={schemaType}
-                    schemaPath={itemSchemaPath}
-                  />
-                </div>
-              );
-            }
-            return null;
-          })}
+          <AllOfChoices
+            schema={schema}
+            schemaType={schemaType}
+            schemaPath={schemaPath}
+            indexes={schema.allOf.flatMap((item: any, index: number) =>
+              item.oneOf || item.anyOf ? [index] : []
+            )}
+          />
           {/* Then render shared properties from the merge */}
           {mergedSchemas.properties && (
             <Properties
               schema={mergedSchemas}
               schemaType={schemaType}
               schemaPath={schemaPath}
+            />
+          )}
+          {mergedSchemas.additionalProperties && (
+            <AdditionalProperties
+              schema={mergedSchemas}
+              schemaType={schemaType}
             />
           )}
           {mergedSchemas.items && (

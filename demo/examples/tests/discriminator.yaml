@@ -528,6 +528,60 @@ paths:
         "204":
           description: Stored
 
+  /discriminator-with-oneof-choices:
+    put:
+      tags:
+        - discriminator
+      summary: Discriminator with oneOf Choices
+      description: |
+        A pet order whose `allOf` holds two `oneOf` groups (payment and
+        contact), next to a discriminator on `kind`. The body shows the
+        payment tabs (`Card`, `Bank`), the contact tabs (`Email`, `Phone`)
+        and the discriminator tabs (`cat`, `dog`).
+
+        Schema:
+        ```yaml
+        PetOrder:
+          type: object
+          required:
+            - kind
+          properties:
+            kind:
+              type: string
+          discriminator:
+            propertyName: kind
+            mapping:
+              cat: "#/components/schemas/CatSubtype"
+              dog: "#/components/schemas/DogSubtype"
+          allOf:
+            - oneOf:
+                - title: Card
+                  properties:
+                    number:
+                      type: string
+                - title: Bank
+                  properties:
+                    iban:
+                      type: string
+            - oneOf:
+                - title: Email
+                  properties:
+                    email:
+                      type: string
+                - title: Phone
+                  properties:
+                    phone:
+                      type: string
+        ```
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PetOrder"
+      responses:
+        "200":
+          description: Successful response
+
 components:
   schemas:
     BaseBasic:
@@ -1079,6 +1133,38 @@ components:
         arn:
           type: string
 
+    PetOrder:
+      title: PetOrder
+      type: object
+      required:
+        - kind
+      properties:
+        kind:
+          type: string
+      discriminator:
+        propertyName: kind
+        mapping:
+          cat: "#/components/schemas/CatSubtype"
+          dog: "#/components/schemas/DogSubtype"
+      allOf:
+        - oneOf:
+            - title: Card
+              properties:
+                number:
+                  type: string
+            - title: Bank
+              properties:
+                iban:
+                  type: string
+        - oneOf:
+            - title: Email
+              properties:
+                email:
+                  type: string
+            - title: Phone
+              properties:
+                phone:
+                  type: string
     AnimalBase:
       title: AnimalBase
       type: object
