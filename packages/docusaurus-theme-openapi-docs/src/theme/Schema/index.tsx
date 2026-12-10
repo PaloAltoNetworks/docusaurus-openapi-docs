@@ -1071,7 +1071,11 @@ const SchemaNodeDetails: React.FC<SchemaEdgeProps> = ({
   const { level } = useSchemaExpansion();
   const defaultOpen = depth < level;
   const anchorId = useFieldAnchor(name);
-  const qualifierMessage = useQualifierMessage()(schema);
+  const buildQualifierMessage = useQualifierMessage();
+  const qualifierMessage = useMemo(
+    () => buildQualifierMessage(schema),
+    [buildQualifierMessage, schema]
+  );
   const count = useMemo(
     () => propertyCount(schema, schemaType),
     [schema, schemaType]

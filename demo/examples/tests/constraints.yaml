@@ -57,6 +57,25 @@ paths:
                   items:
                     type: string
                     maxLength: 64
+                limit:
+                  type: number
+                  description: An exclusive and a stricter inclusive minimum.
+                  exclusiveMinimum: 0
+                  minimum: 10
+                note:
+                  type: string
+                  description: A lower bound of 0, which adds nothing.
+                  minLength: 0
+                coords:
+                  type: array
+                  description: An array of fixed-size arrays.
+                  minItems: 1
+                  items:
+                    type: array
+                    minItems: 2
+                    maxItems: 2
+                    items:
+                      type: number
                 labels:
                   type: object
                   description: A map with a property count.

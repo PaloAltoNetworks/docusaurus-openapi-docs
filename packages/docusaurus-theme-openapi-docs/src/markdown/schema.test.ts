@@ -229,6 +229,73 @@ describe("getConstraintMessage", () => {
     ).toBeUndefined();
   });
 
+  it("skips lower bounds of 0 for lengths and counts", () => {
+    expect(
+      getConstraintMessage({
+        type: "array",
+        minItems: 0,
+        minProperties: 0,
+        items: { type: "string", minLength: 0 },
+      } as SchemaObject)
+    ).toBeUndefined();
+    expect(lines({ type: "integer", minimum: 0 })).toEqual([
+      "**Range:** at least 0",
+    ]);
+  });
+
+  it("adds item lines only for items without a row of their own", () => {
+    expect(
+      lines({
+        type: "array",
+        minItems: 1,
+        items: {
+          type: "array",
+          minItems: 2,
+          maxItems: 2,
+          items: { type: "number" },
+        },
+      })
+    ).toEqual(["**Array length:** at least 1"]);
+    expect(
+      lines({
+        type: "array",
+        maxItems: 5,
+        items: { type: "object", minProperties: 1 },
+      })
+    ).toEqual(["**Array length:** at most 5"]);
+    expect(
+      lines({
+        type: "array",
+        minItems: 1,
+        items: { allOf: [{ enum: ["a", "b"] }], maxLength: 64 },
+      })
+    ).toEqual(["**Array length:** at least 1"]);
+  });
+
+  it("shows the stricter of an inclusive and an exclusive bound", () => {
+    expect(lines({ type: "number", exclusiveMinimum: 0, minimum: 10 })).toEqual(
+      ["**Range:** at least 10"]
+    );
+    expect(
+      lines({ type: "number", exclusiveMaximum: 100, maximum: 50 })
+    ).toEqual(["**Range:** at most 50"]);
+    expect(
+      lines({ type: "number", exclusiveMinimum: 5, minimum: 1, maximum: 9 })
+    ).toEqual(["**Range:** greater than 5, at most 9"]);
+    expect(
+      lines({ type: "number", minimum: 1, exclusiveMinimum: true })
+    ).toEqual(["**Range:** greater than 1"]);
+  });
+
+  it("keeps a backtick inside a code span", () => {
+    expect(lines({ type: "string", pattern: "^[^`]*$" })).toEqual([
+      "**Pattern:** `` ^[^`]*$ ``",
+    ]);
+    expect(lines({ type: "string", enum: ["a``b"] })).toEqual([
+      "**Possible values:** ``` a``b ```",
+    ]);
+  });
+
   it("leaves the classic message as it was", () => {
     expect(
       getQualifierMessage({

@@ -146,6 +146,33 @@ function enumValue(value: unknown): string {
   return value === "" ? '`""`' : `\`${value}\``;
 }
 
+function codeSpan(value: unknown): string {
+  const text = value === "" ? '""' : String(value);
+  const longestRun = Math.max(
+    0,
+    ...(text.match(/`+/g) ?? []).map((run) => run.length)
+  );
+  if (longestRun === 0) {
+    return `\`${text}\``;
+  }
+  const marker = "`".repeat(longestRun + 1);
+  return `${marker} ${text} ${marker}`;
+}
+
+function atLeast(min: number): string {
+  return translate(
+    { id: "theme.openapi.schemaItem.atLeast", message: "at least {min}" },
+    { min }
+  );
+}
+
+function atMost(max: number): string {
+  return translate(
+    { id: "theme.openapi.schemaItem.atMost", message: "at most {max}" },
+    { max }
+  );
+}
+
 function rangeText(min?: number, max?: number): string | undefined {
   if (min != null && max != null) {
     return min === max
@@ -161,68 +188,102 @@ function rangeText(min?: number, max?: number): string | undefined {
           { min, max }
         );
   }
-  if (min != null) {
-    return translate(
-      { id: "theme.openapi.schemaItem.atLeast", message: "at least {min}" },
-      { min }
-    );
-  }
-  if (max != null) {
-    return translate(
-      { id: "theme.openapi.schemaItem.atMost", message: "at most {max}" },
-      { max }
-    );
-  }
+  if (min != null) return atLeast(min);
+  if (max != null) return atMost(max);
   return undefined;
 }
 
-function numberRangeText(schema: SchemaObject): string | undefined {
-  const exclusiveMinimum =
-    typeof schema.exclusiveMinimum === "number"
-      ? schema.exclusiveMinimum
-      : schema.exclusiveMinimum === true
-        ? schema.minimum
-        : undefined;
-  const exclusiveMaximum =
-    typeof schema.exclusiveMaximum === "number"
-      ? schema.exclusiveMaximum
-      : schema.exclusiveMaximum === true
-        ? schema.maximum
-        : undefined;
-  if (exclusiveMinimum == null && exclusiveMaximum == null) {
-    return rangeText(schema.minimum, schema.maximum);
+/** A length or count lower bound; 0 adds nothing. */
+function countMin(min?: number): number | undefined {
+  return min ? min : undefined;
+}
+
+interface Bound {
+  value: number;
+  exclusive: boolean;
+}
+
+/** The stricter of an inclusive and an exclusive bound. */
+function stricterBound(
+  inclusive: number | undefined,
+  exclusive: number | boolean | undefined,
+  lower: boolean
+): Bound | undefined {
+  if (exclusive === true) {
+    return inclusive != null
+      ? { value: inclusive, exclusive: true }
+      : undefined;
   }
-  const lower =
-    exclusiveMinimum != null
+  if (typeof exclusive !== "number") {
+    return inclusive != null
+      ? { value: inclusive, exclusive: false }
+      : undefined;
+  }
+  const inclusiveIsStricter =
+    inclusive != null &&
+    (lower ? inclusive > exclusive : inclusive < exclusive);
+  return inclusiveIsStricter
+    ? { value: inclusive, exclusive: false }
+    : { value: exclusive, exclusive: true };
+}
+
+function numberRangeText(schema: SchemaObject): string | undefined {
+  const lower = stricterBound(schema.minimum, schema.exclusiveMinimum, true);
+  const upper = stricterBound(schema.maximum, schema.exclusiveMaximum, false);
+  if (!lower?.exclusive && !upper?.exclusive) {
+    return rangeText(lower?.value, upper?.value);
+  }
+  const lowerText = lower
+    ? lower.exclusive
       ? translate(
           {
             id: "theme.openapi.schemaItem.greaterThan",
             message: "greater than {min}",
           },
-          { min: exclusiveMinimum }
+          { min: lower.value }
         )
-      : rangeText(schema.minimum, undefined);
-  const upper =
-    exclusiveMaximum != null
+      : atLeast(lower.value)
+    : undefined;
+  const upperText = upper
+    ? upper.exclusive
       ? translate(
           {
             id: "theme.openapi.schemaItem.lessThan",
             message: "less than {max}",
           },
-          { max: exclusiveMaximum }
+          { max: upper.value }
         )
-      : rangeText(undefined, schema.maximum);
-  return [lower, upper].filter(Boolean).join(", ");
+      : atMost(upper.value)
+    : undefined;
+  return [lowerText, upperText].filter(Boolean).join(", ");
 }
 
-function constraintLines(schema: SchemaObject, depth = 0): string[] {
-  if (!schema || typeof schema !== "object" || depth > 5) {
+/** True for array items that render on the array row, not as their own. */
+function isPlainItem(items: unknown): items is SchemaObject {
+  if (!items || typeof items !== "object") {
+    return false;
+  }
+  const item = items as SchemaObject;
+  return (
+    !item.properties &&
+    !item.items &&
+    !item.additionalProperties &&
+    !item.allOf &&
+    !item.oneOf &&
+    !item.anyOf &&
+    item.type !== "object" &&
+    item.type !== "array"
+  );
+}
+
+function constraintLines(schema: SchemaObject | undefined): string[] {
+  if (!schema || typeof schema !== "object") {
     return [];
   }
   const lines: string[] = [];
-  const line = (id: string, message: string, value: string | undefined) => {
+  const line = (label: string, value: string | undefined) => {
     if (value) {
-      lines.push(`**${translate({ id, message })}** ${value}`);
+      lines.push(`**${label}** ${value}`);
     }
   };
 
@@ -230,28 +291,36 @@ function constraintLines(schema: SchemaObject, depth = 0): string[] {
   const values =
     getEnumFromSchema(schema) ?? (mapping ? Object.keys(mapping) : undefined);
   line(
-    "theme.openapi.schemaItem.possibleValues",
-    "Possible values:",
-    values?.map(enumValue).join(", ")
+    translate({
+      id: "theme.openapi.schemaItem.possibleValues",
+      message: "Possible values:",
+    }),
+    values?.map(codeSpan).join(", ")
   );
   line(
-    "theme.openapi.schemaItem.stringLength",
-    "String length:",
-    rangeText(schema.minLength, schema.maxLength)
+    translate({
+      id: "theme.openapi.schemaItem.stringLength",
+      message: "String length:",
+    }),
+    rangeText(countMin(schema.minLength), schema.maxLength)
   );
-  line("theme.openapi.schemaItem.range", "Range:", numberRangeText(schema));
   line(
-    "theme.openapi.schemaItem.multipleOf",
-    "Multiple of:",
+    translate({ id: "theme.openapi.schemaItem.range", message: "Range:" }),
+    numberRangeText(schema)
+  );
+  line(
+    translate({
+      id: "theme.openapi.schemaItem.multipleOf",
+      message: "Multiple of:",
+    }),
     schema.multipleOf != null ? `${schema.multipleOf}` : undefined
   );
   line(
-    "theme.openapi.schemaItem.pattern",
-    "Pattern:",
-    schema.pattern ? `\`${schema.pattern}\`` : undefined
+    translate({ id: "theme.openapi.schemaItem.pattern", message: "Pattern:" }),
+    schema.pattern ? codeSpan(schema.pattern) : undefined
   );
 
-  const arrayLength = rangeText(schema.minItems, schema.maxItems);
+  const arrayLength = rangeText(countMin(schema.minItems), schema.maxItems);
   if (arrayLength) {
     const unique = schema.uniqueItems
       ? translate({
@@ -260,38 +329,44 @@ function constraintLines(schema: SchemaObject, depth = 0): string[] {
         })
       : undefined;
     line(
-      "theme.openapi.schemaItem.arrayLength",
-      "Array length:",
+      translate({
+        id: "theme.openapi.schemaItem.arrayLength",
+        message: "Array length:",
+      }),
       [arrayLength, unique].filter(Boolean).join(", ")
     );
   } else if (schema.uniqueItems) {
     line(
-      "theme.openapi.schemaItem.arrayItems",
-      "Array items:",
+      translate({
+        id: "theme.openapi.schemaItem.arrayItems",
+        message: "Array items:",
+      }),
       translate({ id: "theme.openapi.schemaItem.unique", message: "unique" })
     );
   }
   line(
-    "theme.openapi.schemaItem.propertyCount",
-    "Number of properties:",
-    rangeText(schema.minProperties, schema.maxProperties)
+    translate({
+      id: "theme.openapi.schemaItem.propertyCount",
+      message: "Number of properties:",
+    }),
+    rangeText(countMin(schema.minProperties), schema.maxProperties)
   );
 
-  if (schema.items && typeof schema.items === "object") {
-    lines.push(...constraintLines(schema.items as SchemaObject, depth + 1));
+  if (isPlainItem(schema.items)) {
+    lines.push(...constraintLines(schema.items));
   }
   return lines;
 }
 
 /**
  * The constraints of `schema` for the modern layout: one labeled line per
- * kind, with plain ranges. Array rows also show the constraints of their
- * items.
+ * kind, with plain ranges. Array rows also show the constraints of plain
+ * items, which have no row of their own.
  */
 export function getConstraintMessage(
   schema?: SchemaObject
 ): string | undefined {
-  const lines = schema ? constraintLines(schema) : [];
+  const lines = constraintLines(schema);
   return lines.length > 0 ? lines.join("  \n") : undefined;
 }
 
