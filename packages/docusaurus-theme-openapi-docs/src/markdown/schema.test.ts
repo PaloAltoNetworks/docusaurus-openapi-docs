@@ -5,13 +5,23 @@
  * LICENSE file in the root directory of this source tree.
  * ========================================================================== */
 
-import { getSchemaName } from "./schema";
+import {
+  getConstraintMessage,
+  getQualifierMessage,
+  getSchemaName,
+} from "./schema";
 import { SchemaObject } from "../types";
 
 jest.mock(
   "@docusaurus/Translate",
   () => ({
-    translate: ({ message }: { message: string }) => message,
+    translate: (
+      { message }: { message: string },
+      values?: Record<string, unknown>
+    ) =>
+      message.replace(/{(\w+)}/g, (match, key) =>
+        values && key in values ? String(values[key]) : match
+      ),
   }),
   { virtual: true }
 );
@@ -151,5 +161,178 @@ describe("getSchemaName", () => {
       items: "string",
     } as unknown as SchemaObject;
     expect(getSchemaName(schema)).toBe("[]");
+  });
+});
+
+describe("getConstraintMessage", () => {
+  const lines = (schema: object) =>
+    getConstraintMessage(schema as SchemaObject)?.split("  \n");
+
+  it("gives array counts their own line, with unique items", () => {
+    expect(
+      lines({
+        type: "array",
+        minItems: 1,
+        maxItems: 2000,
+        uniqueItems: true,
+        items: { type: "string", pattern: "^0AP[0-9A-Z]{26}$" },
+      })
+    ).toEqual([
+      "**Array length:** 1 to 2000, unique items",
+      "**Pattern:** `^0AP[0-9A-Z]{26}$`",
+    ]);
+  });
+
+  it("shows unique items and item constraints of an unbounded array", () => {
+    expect(
+      lines({
+        type: "array",
+        uniqueItems: true,
+        items: { type: "string", enum: ["a", ""], maxLength: 64 },
+      })
+    ).toEqual([
+      "**Array items:** unique",
+      '**Possible values:** `a`, `""`',
+      "**String length:** at most 64",
+    ]);
+  });
+
+  it("shows string, number and property counts as plain ranges", () => {
+    expect(lines({ type: "string", minLength: 1, maxLength: 100 })).toEqual([
+      "**String length:** 1 to 100",
+    ]);
+    expect(lines({ type: "integer", minimum: 0, maximum: 0 })).toEqual([
+      "**Range:** exactly 0",
+    ]);
+    expect(
+      lines({
+        type: "number",
+        exclusiveMinimum: 0,
+        maximum: 1,
+        multipleOf: 0.5,
+      })
+    ).toEqual(["**Range:** greater than 0, at most 1", "**Multiple of:** 0.5"]);
+    expect(lines({ type: "object", minProperties: 2 })).toEqual([
+      "**Number of properties:** at least 2",
+    ]);
+  });
+
+  it("lists discriminator mapping values", () => {
+    expect(
+      lines({ propertyName: "kind", mapping: { cat: {}, dog: {} } })
+    ).toEqual(["**Possible values:** `cat`, `dog`"]);
+  });
+
+  it("returns undefined without constraints", () => {
+    expect(
+      getConstraintMessage({ type: "string" } as SchemaObject)
+    ).toBeUndefined();
+  });
+
+  it("skips lower bounds of 0 for lengths and counts", () => {
+    expect(
+      getConstraintMessage({
+        type: "array",
+        minItems: 0,
+        minProperties: 0,
+        items: { type: "string", minLength: 0 },
+      } as SchemaObject)
+    ).toBeUndefined();
+    expect(lines({ type: "integer", minimum: 0 })).toEqual([
+      "**Range:** at least 0",
+    ]);
+  });
+
+  it("labels the constraints of array and object items", () => {
+    expect(
+      lines({
+        type: "array",
+        minItems: 1,
+        items: {
+          type: "array",
+          minItems: 2,
+          maxItems: 2,
+          items: { type: "number", minimum: 0 },
+        },
+      })
+    ).toEqual([
+      "**Array length:** at least 1",
+      "**Item array length:** exactly 2",
+    ]);
+    expect(
+      lines({
+        type: "array",
+        maxItems: 5,
+        items: { type: "object", minProperties: 1 },
+      })
+    ).toEqual([
+      "**Array length:** at most 5",
+      "**Item properties:** at least 1",
+    ]);
+  });
+
+  it("leaves out item lines when the items get a row of their own", () => {
+    const schema = {
+      type: "array",
+      minItems: 1,
+      items: { allOf: [{ enum: ["a", "b"] }], maxLength: 64 },
+    } as SchemaObject;
+    expect(getConstraintMessage(schema, { includeItems: false })).toBe(
+      "**Array length:** at least 1"
+    );
+    expect(getConstraintMessage(schema)?.split("  \n")).toEqual([
+      "**Array length:** at least 1",
+      "**Possible values:** `a`, `b`",
+      "**String length:** at most 64",
+    ]);
+  });
+
+  it("formats values of every type unambiguously", () => {
+    expect(
+      lines({ enum: [{ a: 1 }, ["a", "b"], null, "null", "7", " a ", "x\ny"] })
+    ).toEqual([
+      '**Possible values:** `{"a":1}`, `["a","b"]`, `null`, `"null"`, `"7"`, `  a  `, `x\\ny`',
+    ]);
+  });
+
+  it("writes a range with negative bounds clearly", () => {
+    expect(lines({ type: "integer", minimum: -10, maximum: -5 })).toEqual([
+      "**Range:** -10 to -5",
+    ]);
+  });
+
+  it("shows the stricter of an inclusive and an exclusive bound", () => {
+    expect(lines({ type: "number", exclusiveMinimum: 0, minimum: 10 })).toEqual(
+      ["**Range:** at least 10"]
+    );
+    expect(
+      lines({ type: "number", exclusiveMaximum: 100, maximum: 50 })
+    ).toEqual(["**Range:** at most 50"]);
+    expect(
+      lines({ type: "number", exclusiveMinimum: 5, minimum: 1, maximum: 9 })
+    ).toEqual(["**Range:** greater than 5, at most 9"]);
+    expect(
+      lines({ type: "number", minimum: 1, exclusiveMinimum: true })
+    ).toEqual(["**Range:** greater than 1"]);
+  });
+
+  it("keeps a backtick inside a code span", () => {
+    expect(lines({ type: "string", pattern: "^[^`]*$" })).toEqual([
+      "**Pattern:** `` ^[^`]*$ ``",
+    ]);
+    expect(lines({ type: "string", enum: ["a``b"] })).toEqual([
+      "**Possible values:** ``` a``b ```",
+    ]);
+  });
+
+  it("leaves the classic message as it was", () => {
+    expect(
+      getQualifierMessage({
+        type: "array",
+        minItems: 1,
+        maxItems: 2000,
+        items: { type: "string" },
+      } as SchemaObject)
+    ).toBe("**Possible values:** `>= 1`, `<= 2000`");
   });
 });

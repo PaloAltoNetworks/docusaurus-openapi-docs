@@ -41,11 +41,12 @@ import {
   PLACEHOLDER_NAME,
   useFieldAnchor,
 } from "@theme/utils/fieldAnchors";
+import { useQualifierMessage } from "@theme/utils/qualifierMessage";
 import { FieldName, SchemaParents } from "@theme/utils/schemaParents";
 import isEqual from "lodash/isEqual";
 
 import { circularName } from "../../markdown/circular";
-import { getQualifierMessage, getSchemaName } from "../../markdown/schema";
+import { getSchemaName } from "../../markdown/schema";
 import type { SchemaObject } from "../../types.d";
 
 interface MarkdownProps {
@@ -568,14 +569,19 @@ const DiscriminatorRow: React.FC<DiscriminatorRowProps> = ({
   required,
 }) => {
   const anchorId = useFieldAnchor(name);
-  const qualifier = getQualifierMessage({
-    ...discriminator,
-    mapping: variants.length
-      ? Object.fromEntries(
-          variants.map((variant) => [variant.key, variant.schema])
-        )
-      : undefined,
-  });
+  const buildQualifierMessage = useQualifierMessage();
+  const qualifier = useMemo(
+    () =>
+      buildQualifierMessage({
+        ...discriminator,
+        mapping: variants.length
+          ? Object.fromEntries(
+              variants.map((variant) => [variant.key, variant.schema])
+            )
+          : undefined,
+      }),
+    [buildQualifierMessage, discriminator, variants]
+  );
 
   return (
     <div
@@ -1069,7 +1075,11 @@ const SchemaNodeDetails: React.FC<SchemaEdgeProps> = ({
   const { level } = useSchemaExpansion();
   const defaultOpen = depth < level;
   const anchorId = useFieldAnchor(name);
-  const qualifierMessage = getQualifierMessage(schema);
+  const buildQualifierMessage = useQualifierMessage();
+  const qualifierMessage = useMemo(
+    () => buildQualifierMessage(schema, { includeItems: false }),
+    [buildQualifierMessage, schema]
+  );
   const count = useMemo(
     () => propertyCount(schema, schemaType),
     [schema, schemaType]

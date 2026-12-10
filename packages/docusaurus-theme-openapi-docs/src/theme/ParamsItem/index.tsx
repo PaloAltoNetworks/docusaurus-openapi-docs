@@ -8,13 +8,15 @@
 import React from "react";
 
 import { translate } from "@docusaurus/Translate";
+import useApiLayout from "@theme/ApiExplorer/useApiLayout";
 import { Example } from "@theme/Example";
 import Markdown from "@theme/Markdown";
 import { FieldAnchorLink, useFieldAnchor } from "@theme/utils/fieldAnchors";
+import { qualifierMessageFor } from "@theme/utils/qualifierMessage";
 /* eslint-disable import/no-extraneous-dependencies*/
 import clsx from "clsx";
 
-import { getQualifierMessage, getSchemaName } from "../../markdown/schema";
+import { getSchemaName } from "../../markdown/schema";
 import { guard } from "../../markdown/utils";
 
 export interface ExampleObject {
@@ -111,7 +113,10 @@ function ParamsItem({ param, ...rest }: Props) {
 
   const constValue = schema?.const;
 
-  const renderQualifier = guard(getQualifierMessage(schema), (qualifier) => (
+  const layout = useApiLayout();
+  const isModern = layout === "modern";
+  const buildQualifierMessage = qualifierMessageFor(layout);
+  const renderQualifier = guard(buildQualifierMessage(schema), (qualifier) => (
     <Markdown>{qualifier}</Markdown>
   ));
 
@@ -204,10 +209,12 @@ function ParamsItem({ param, ...rest }: Props) {
         {renderSchemaRequired}
         {renderDeprecated}
       </span>
-      {renderQualifier}
-      {renderConstValue()}
+      {!isModern && renderQualifier}
+      {!isModern && renderConstValue()}
       {renderDescription}
       {renderEnumDescriptions}
+      {isModern && renderQualifier}
+      {isModern && renderConstValue()}
       {renderDefaultValue()}
       <Example example={example} />
       <Example examples={examples} />
