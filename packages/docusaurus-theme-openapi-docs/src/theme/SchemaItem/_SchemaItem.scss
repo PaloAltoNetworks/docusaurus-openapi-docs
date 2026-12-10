@@ -40,6 +40,10 @@ details.openapi-schema__children {
     width: fit-content;
     color: var(--ifm-color-primary);
     font-size: 0.875em;
+
+    &::before {
+      top: calc(50% - 0.375rem);
+    }
   }
 }
 
