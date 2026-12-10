@@ -5,13 +5,23 @@
  * LICENSE file in the root directory of this source tree.
  * ========================================================================== */
 
-import { getSchemaName } from "./schema";
+import {
+  getConstraintMessage,
+  getQualifierMessage,
+  getSchemaName,
+} from "./schema";
 import { SchemaObject } from "../types";
 
 jest.mock(
   "@docusaurus/Translate",
   () => ({
-    translate: ({ message }: { message: string }) => message,
+    translate: (
+      { message }: { message: string },
+      values?: Record<string, unknown>
+    ) =>
+      message.replace(/{(\w+)}/g, (match, key) =>
+        values && key in values ? String(values[key]) : match
+      ),
   }),
   { virtual: true }
 );
@@ -151,5 +161,82 @@ describe("getSchemaName", () => {
       items: "string",
     } as unknown as SchemaObject;
     expect(getSchemaName(schema)).toBe("[]");
+  });
+});
+
+describe("getConstraintMessage", () => {
+  const lines = (schema: object) =>
+    getConstraintMessage(schema as SchemaObject)?.split("  \n");
+
+  it("gives array counts their own line, with unique items", () => {
+    expect(
+      lines({
+        type: "array",
+        minItems: 1,
+        maxItems: 2000,
+        uniqueItems: true,
+        items: { type: "string", pattern: "^0AP[0-9A-Z]{26}$" },
+      })
+    ).toEqual([
+      "**Array length:** 1 - 2000, unique items",
+      "**Pattern:** `^0AP[0-9A-Z]{26}$`",
+    ]);
+  });
+
+  it("shows unique items and item constraints of an unbounded array", () => {
+    expect(
+      lines({
+        type: "array",
+        uniqueItems: true,
+        items: { type: "string", enum: ["a", ""], maxLength: 64 },
+      })
+    ).toEqual([
+      "**Array items:** unique",
+      '**Possible values:** `a`, `""`',
+      "**String length:** at most 64",
+    ]);
+  });
+
+  it("shows string, number and property counts as plain ranges", () => {
+    expect(lines({ type: "string", minLength: 1, maxLength: 100 })).toEqual([
+      "**String length:** 1 - 100",
+    ]);
+    expect(lines({ type: "integer", minimum: 0, maximum: 0 })).toEqual([
+      "**Range:** exactly 0",
+    ]);
+    expect(
+      lines({
+        type: "number",
+        exclusiveMinimum: 0,
+        maximum: 1,
+        multipleOf: 0.5,
+      })
+    ).toEqual(["**Range:** greater than 0, at most 1", "**Multiple of:** 0.5"]);
+    expect(lines({ type: "object", minProperties: 2 })).toEqual([
+      "**Number of properties:** at least 2",
+    ]);
+  });
+
+  it("lists discriminator mapping values", () => {
+    expect(
+      lines({ propertyName: "kind", mapping: { cat: {}, dog: {} } })
+    ).toEqual(["**Possible values:** `cat`, `dog`"]);
+  });
+
+  it("returns undefined without constraints", () => {
+    expect(
+      getConstraintMessage({ type: "string" } as SchemaObject)
+    ).toBeUndefined();
+  });
+
+  it("leaves the classic message as it was", () => {
+    expect(
+      getQualifierMessage({
+        type: "array",
+        minItems: 1,
+        maxItems: 2000,
+        items: { type: "string" },
+      } as SchemaObject)
+    ).toBe("**Possible values:** `>= 1`, `<= 2000`");
   });
 });

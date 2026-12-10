@@ -1,0 +1,69 @@
+openapi: 3.1.1
+info:
+  title: Constraints
+  description: Demonstrates how schema constraints are labeled.
+  version: 1.0.0
+tags:
+  - name: constraints
+    description: constraint tests
+paths:
+  /constraints:
+    post:
+      tags:
+        - constraints
+      summary: Constraint labels
+      description: |
+        Strings, numbers, arrays, and objects with length, range, count,
+        uniqueness, and pattern constraints.
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              minProperties: 1
+              properties:
+                name:
+                  type: string
+                  description: A bounded string.
+                  minLength: 1
+                  maxLength: 100
+                code:
+                  type: string
+                  description: A string with a pattern.
+                  pattern: "^[A-Z]{3}$"
+                status:
+                  type: string
+                  description: An enum.
+                  enum: [active, inactive]
+                score:
+                  type: number
+                  description: A number with an exclusive minimum.
+                  exclusiveMinimum: 0
+                  maximum: 100
+                  multipleOf: 0.5
+                ids:
+                  type: array
+                  description: A bounded array of unique, patterned strings.
+                  minItems: 1
+                  maxItems: 2000
+                  uniqueItems: true
+                  items:
+                    type: string
+                    pattern: "^0AP[0-9A-HJKMNP-TV-Z]{26}$"
+                tags:
+                  type: array
+                  description: An unbounded array of unique strings.
+                  uniqueItems: true
+                  items:
+                    type: string
+                    maxLength: 64
+                labels:
+                  type: object
+                  description: A map with a property count.
+                  minProperties: 1
+                  maxProperties: 10
+                  additionalProperties:
+                    type: string
+      responses:
+        "204":
+          description: No content.

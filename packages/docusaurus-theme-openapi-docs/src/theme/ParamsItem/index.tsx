@@ -11,10 +11,11 @@ import { translate } from "@docusaurus/Translate";
 import { Example } from "@theme/Example";
 import Markdown from "@theme/Markdown";
 import { FieldAnchorLink, useFieldAnchor } from "@theme/utils/fieldAnchors";
+import { useQualifierMessage } from "@theme/utils/qualifierMessage";
 /* eslint-disable import/no-extraneous-dependencies*/
 import clsx from "clsx";
 
-import { getQualifierMessage, getSchemaName } from "../../markdown/schema";
+import { getSchemaName } from "../../markdown/schema";
 import { guard } from "../../markdown/utils";
 
 export interface ExampleObject {
@@ -111,7 +112,8 @@ function ParamsItem({ param, ...rest }: Props) {
 
   const constValue = schema?.const;
 
-  const renderQualifier = guard(getQualifierMessage(schema), (qualifier) => (
+  const buildQualifierMessage = useQualifierMessage();
+  const renderQualifier = guard(buildQualifierMessage(schema), (qualifier) => (
     <Markdown>{qualifier}</Markdown>
   ));
 

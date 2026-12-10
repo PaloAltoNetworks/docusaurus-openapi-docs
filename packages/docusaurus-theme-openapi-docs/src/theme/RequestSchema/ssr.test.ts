@@ -1589,3 +1589,43 @@ describe("collapsible schema nodes", () => {
     expect(view).toContain('openapi-schema__parents">pet.</span>kind');
   });
 });
+
+describe("constraint labels", () => {
+  const view = (layout: "classic" | "modern") =>
+    serverMarkup(
+      React.createElement(RequestSchema, {
+        title: "Body",
+        body: {
+          content: {
+            "application/json": {
+              schema: {
+                type: "object",
+                properties: {
+                  ids: {
+                    type: "array",
+                    minItems: 1,
+                    maxItems: 2000,
+                    uniqueItems: true,
+                    items: { type: "string" },
+                  },
+                },
+              },
+            },
+          },
+        },
+      }),
+      layout
+    );
+
+  it("shows labeled lines in the modern layout", () => {
+    const html = view("modern");
+    expect(html).toContain("**Array length:** 1 - 2000, unique items");
+    expect(html).not.toContain("Possible values:");
+  });
+
+  it("keeps the classic message in the classic layout", () => {
+    const html = view("classic");
+    expect(html).toContain("**Possible values:** `&gt;= 1`, `&lt;= 2000`");
+    expect(html).not.toContain("Array length:");
+  });
+});

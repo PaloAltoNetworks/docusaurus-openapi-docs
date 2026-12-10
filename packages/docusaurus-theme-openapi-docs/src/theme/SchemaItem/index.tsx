@@ -11,9 +11,9 @@ import { translate } from "@docusaurus/Translate";
 import { Example } from "@theme/Example";
 import Markdown from "@theme/Markdown";
 import { useFieldAnchor } from "@theme/utils/fieldAnchors";
+import { useQualifierMessage } from "@theme/utils/qualifierMessage";
 import { FieldName } from "@theme/utils/schemaParents";
 
-import { getQualifierMessage } from "../../markdown/schema";
 import { guard } from "../../markdown/utils";
 
 export interface Props {
@@ -144,8 +144,9 @@ export default function SchemaItem(props: Props) {
   ));
 
   // Generate qualifierMessage from schema if not provided
+  const buildQualifierMessage = useQualifierMessage();
   const effectiveQualifierMessage =
-    qualifierMessage ?? (schema ? getQualifierMessage(schema) : undefined);
+    qualifierMessage ?? (schema ? buildQualifierMessage(schema) : undefined);
 
   const renderQualifierMessage = guard(effectiveQualifierMessage, (message) => (
     <>
