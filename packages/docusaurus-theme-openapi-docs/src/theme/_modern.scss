@@ -816,6 +816,10 @@
         top: calc(50% - 0.375rem);
         left: 1rem;
         opacity: 0.55;
+
+        @supports (top: 1lh) {
+          top: calc(0.625rem + 0.5lh);
+        }
       }
 
       &:hover {

@@ -41,8 +41,11 @@ details.openapi-schema__children {
     color: var(--ifm-color-primary);
     font-size: 0.875em;
 
-    &::before {
-      top: calc(50% - 0.375rem);
+    @supports (top: 1lh) {
+      &::before {
+        top: 0.5lh;
+        translate: 0 -50%;
+      }
     }
   }
 }
