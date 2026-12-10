@@ -1623,6 +1623,35 @@ describe("constraint labels", () => {
     expect(html).not.toContain("Possible values:");
   });
 
+  const parameter = (layout: "classic" | "modern") =>
+    serverMarkup(
+      React.createElement(ParamsDetails, {
+        parameters: [
+          {
+            name: "limit",
+            in: "query",
+            description: "PARAM DESCRIPTION",
+            schema: { type: "integer", minimum: 1, maximum: 50 },
+          },
+        ],
+      }),
+      layout
+    );
+
+  it("puts the constraints of a parameter after its description in the modern layout", () => {
+    const html = parameter("modern");
+    expect(html.indexOf("PARAM DESCRIPTION")).toBeLessThan(
+      html.indexOf("**Range:** 1 - 50")
+    );
+  });
+
+  it("keeps the classic parameter order", () => {
+    const html = parameter("classic");
+    expect(html.indexOf("Possible values:")).toBeLessThan(
+      html.indexOf("PARAM DESCRIPTION")
+    );
+  });
+
   it("keeps the classic message in the classic layout", () => {
     const html = view("classic");
     expect(html).toContain("**Possible values:** `&gt;= 1`, `&lt;= 2000`");
