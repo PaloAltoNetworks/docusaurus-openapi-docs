@@ -970,11 +970,7 @@ function hiddenFor(node: any, schemaType: "request" | "response"): boolean {
 }
 
 /** True when SchemaEdge renders nothing for the field `schema`. */
-function edgeHidden(
-  schema: any,
-  schemaType: "request" | "response",
-  merge: () => any = () => mergeAllOf(schema)
-): boolean {
+function edgeHidden(schema: any, schemaType: "request" | "response"): boolean {
   if (hiddenFor(schema, schemaType)) return true;
   if (
     isCircularMarker(schema) ||
@@ -992,7 +988,7 @@ function edgeHidden(
   ) {
     return false;
   }
-  return hiddenFor(merge(), schemaType);
+  return hiddenFor(mergeAllOf(schema), schemaType);
 }
 
 /**
@@ -1289,9 +1285,7 @@ const SchemaEdge: React.FC<SchemaEdgeProps> = ({
   schemaType,
   schemaPath,
 }) => {
-  let merged: SchemaObject | undefined;
-  const mergeOnce = () => (merged ??= mergeAllOf(schema) as SchemaObject);
-  if (edgeHidden(schema, schemaType, mergeOnce)) {
+  if (edgeHidden(schema, schemaType)) {
     return null;
   }
 
@@ -1418,7 +1412,7 @@ const SchemaEdge: React.FC<SchemaEdgeProps> = ({
         />
       );
     }
-    const mergedSchemas = mergeOnce();
+    const mergedSchemas = mergeAllOf(schema) as SchemaObject;
     const mergedSchemaName = getSchemaName(mergedSchemas);
 
     if (mergedSchemas.oneOf || mergedSchemas.anyOf) {

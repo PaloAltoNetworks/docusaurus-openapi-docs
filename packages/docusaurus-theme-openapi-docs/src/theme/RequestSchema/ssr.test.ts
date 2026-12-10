@@ -1457,6 +1457,25 @@ describe("collapsible schema nodes", () => {
     ]);
   });
 
+  it("warns one time for a field whose allOf members conflict", () => {
+    const themeWarnings: unknown[] = [];
+    const warn = jest.spyOn(console, "warn").mockImplementation((message) => {
+      if (/theme[\\/]Schema[\\/]normalize/.test(new Error().stack ?? "")) {
+        themeWarnings.push(message);
+      }
+    });
+    body(
+      object({
+        pet: object({
+          a: { type: "string" },
+          bad: { allOf: [{ type: "string" }, { type: "integer" }] },
+        }),
+      })
+    );
+    expect(themeWarnings).toHaveLength(1);
+    warn.mockRestore();
+  });
+
   it("puts only the label of the current state in the markup", () => {
     const view = body(object({ pet: object({ a: { type: "string" } }) }));
     expect(text(view)).not.toContain("Hide pet");
