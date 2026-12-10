@@ -1619,7 +1619,7 @@ describe("constraint labels", () => {
 
   it("shows labeled lines in the modern layout", () => {
     const html = view("modern");
-    expect(html).toContain("**Array length:** 1 - 2000, unique items");
+    expect(html).toContain("**Array length:** 1 to 2000, unique items");
     expect(html).not.toContain("Possible values:");
   });
 
@@ -1641,7 +1641,7 @@ describe("constraint labels", () => {
   it("puts the constraints of a parameter after its description in the modern layout", () => {
     const html = parameter("modern");
     expect(html.indexOf("PARAM DESCRIPTION")).toBeLessThan(
-      html.indexOf("**Range:** 1 - 50")
+      html.indexOf("**Range:** 1 to 50")
     );
   });
 

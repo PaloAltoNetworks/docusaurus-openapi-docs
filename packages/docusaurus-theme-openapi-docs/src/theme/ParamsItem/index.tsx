@@ -12,7 +12,7 @@ import useApiLayout from "@theme/ApiExplorer/useApiLayout";
 import { Example } from "@theme/Example";
 import Markdown from "@theme/Markdown";
 import { FieldAnchorLink, useFieldAnchor } from "@theme/utils/fieldAnchors";
-import { useQualifierMessage } from "@theme/utils/qualifierMessage";
+import { qualifierMessageFor } from "@theme/utils/qualifierMessage";
 /* eslint-disable import/no-extraneous-dependencies*/
 import clsx from "clsx";
 
@@ -113,8 +113,9 @@ function ParamsItem({ param, ...rest }: Props) {
 
   const constValue = schema?.const;
 
-  const isModern = useApiLayout() === "modern";
-  const buildQualifierMessage = useQualifierMessage();
+  const layout = useApiLayout();
+  const isModern = layout === "modern";
+  const buildQualifierMessage = qualifierMessageFor(layout);
   const renderQualifier = guard(buildQualifierMessage(schema), (qualifier) => (
     <Markdown>{qualifier}</Markdown>
   ));

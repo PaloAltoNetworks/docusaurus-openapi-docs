@@ -570,14 +570,18 @@ const DiscriminatorRow: React.FC<DiscriminatorRowProps> = ({
 }) => {
   const anchorId = useFieldAnchor(name);
   const buildQualifierMessage = useQualifierMessage();
-  const qualifier = buildQualifierMessage({
-    ...discriminator,
-    mapping: variants.length
-      ? Object.fromEntries(
-          variants.map((variant) => [variant.key, variant.schema])
-        )
-      : undefined,
-  });
+  const qualifier = useMemo(
+    () =>
+      buildQualifierMessage({
+        ...discriminator,
+        mapping: variants.length
+          ? Object.fromEntries(
+              variants.map((variant) => [variant.key, variant.schema])
+            )
+          : undefined,
+      }),
+    [buildQualifierMessage, discriminator, variants]
+  );
 
   return (
     <div
@@ -1073,7 +1077,7 @@ const SchemaNodeDetails: React.FC<SchemaEdgeProps> = ({
   const anchorId = useFieldAnchor(name);
   const buildQualifierMessage = useQualifierMessage();
   const qualifierMessage = useMemo(
-    () => buildQualifierMessage(schema),
+    () => buildQualifierMessage(schema, { includeItems: false }),
     [buildQualifierMessage, schema]
   );
   const count = useMemo(

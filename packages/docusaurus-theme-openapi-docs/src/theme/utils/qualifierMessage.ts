@@ -5,16 +5,28 @@
  * LICENSE file in the root directory of this source tree.
  * ========================================================================== */
 
-import useApiLayout from "@theme/ApiExplorer/useApiLayout";
+import useApiLayout, { type ApiLayout } from "@theme/ApiExplorer/useApiLayout";
 
 import {
+  type ConstraintOptions,
   getConstraintMessage,
   getQualifierMessage,
 } from "../../markdown/schema";
+import type { SchemaObject } from "../../types";
+
+export type QualifierMessageBuilder = (
+  schema?: SchemaObject,
+  options?: ConstraintOptions
+) => string | undefined;
+
+/** The constraint message builder of `layout`. */
+export function qualifierMessageFor(
+  layout: ApiLayout
+): QualifierMessageBuilder {
+  return layout === "modern" ? getConstraintMessage : getQualifierMessage;
+}
 
 /** The constraint message builder of the current API layout. */
-export function useQualifierMessage(): typeof getQualifierMessage {
-  return useApiLayout() === "modern"
-    ? getConstraintMessage
-    : getQualifierMessage;
+export function useQualifierMessage(): QualifierMessageBuilder {
+  return qualifierMessageFor(useApiLayout());
 }

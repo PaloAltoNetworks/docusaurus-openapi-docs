@@ -178,7 +178,7 @@ describe("getConstraintMessage", () => {
         items: { type: "string", pattern: "^0AP[0-9A-Z]{26}$" },
       })
     ).toEqual([
-      "**Array length:** 1 - 2000, unique items",
+      "**Array length:** 1 to 2000, unique items",
       "**Pattern:** `^0AP[0-9A-Z]{26}$`",
     ]);
   });
@@ -199,7 +199,7 @@ describe("getConstraintMessage", () => {
 
   it("shows string, number and property counts as plain ranges", () => {
     expect(lines({ type: "string", minLength: 1, maxLength: 100 })).toEqual([
-      "**String length:** 1 - 100",
+      "**String length:** 1 to 100",
     ]);
     expect(lines({ type: "integer", minimum: 0, maximum: 0 })).toEqual([
       "**Range:** exactly 0",
@@ -243,7 +243,7 @@ describe("getConstraintMessage", () => {
     ]);
   });
 
-  it("adds item lines only for items without a row of their own", () => {
+  it("labels the constraints of array and object items", () => {
     expect(
       lines({
         type: "array",
@@ -252,24 +252,53 @@ describe("getConstraintMessage", () => {
           type: "array",
           minItems: 2,
           maxItems: 2,
-          items: { type: "number" },
+          items: { type: "number", minimum: 0 },
         },
       })
-    ).toEqual(["**Array length:** at least 1"]);
+    ).toEqual([
+      "**Array length:** at least 1",
+      "**Item array length:** exactly 2",
+    ]);
     expect(
       lines({
         type: "array",
         maxItems: 5,
         items: { type: "object", minProperties: 1 },
       })
-    ).toEqual(["**Array length:** at most 5"]);
+    ).toEqual([
+      "**Array length:** at most 5",
+      "**Item properties:** at least 1",
+    ]);
+  });
+
+  it("leaves out item lines when the items get a row of their own", () => {
+    const schema = {
+      type: "array",
+      minItems: 1,
+      items: { allOf: [{ enum: ["a", "b"] }], maxLength: 64 },
+    } as SchemaObject;
+    expect(getConstraintMessage(schema, { includeItems: false })).toBe(
+      "**Array length:** at least 1"
+    );
+    expect(getConstraintMessage(schema)?.split("  \n")).toEqual([
+      "**Array length:** at least 1",
+      "**Possible values:** `a`, `b`",
+      "**String length:** at most 64",
+    ]);
+  });
+
+  it("formats values of every type unambiguously", () => {
     expect(
-      lines({
-        type: "array",
-        minItems: 1,
-        items: { allOf: [{ enum: ["a", "b"] }], maxLength: 64 },
-      })
-    ).toEqual(["**Array length:** at least 1"]);
+      lines({ enum: [{ a: 1 }, ["a", "b"], null, "null", "7", " a ", "x\ny"] })
+    ).toEqual([
+      '**Possible values:** `{"a":1}`, `["a","b"]`, `null`, `"null"`, `"7"`, `  a  `, `x\\ny`',
+    ]);
+  });
+
+  it("writes a range with negative bounds clearly", () => {
+    expect(lines({ type: "integer", minimum: -10, maximum: -5 })).toEqual([
+      "**Range:** -10 to -5",
+    ]);
   });
 
   it("shows the stricter of an inclusive and an exclusive bound", () => {
