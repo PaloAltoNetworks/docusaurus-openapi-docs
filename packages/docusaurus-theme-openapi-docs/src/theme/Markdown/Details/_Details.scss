@@ -21,17 +21,6 @@
 }
 /* End of Top-Level Details Styling */
 
-/* Top-Level Details Caret Styling */
-.openapi-left-panel__container > .openapi-markdown__details > summary::before,
-.openapi-markdown__details.mime > summary::before {
-  top: 0.1rem;
-}
-
-.openapi-markdown__details.response > summary::before {
-  top: 0.25rem; /* TODO: figure out why this is necessary */
-}
-/* End of Top-Level Details Caret Styling */
-
 .openapi-markdown__details {
   margin: unset !important;
   background-color: transparent;
@@ -42,7 +31,10 @@
   --docusaurus-details-decoration-color: var(--ifm-font-color-base) !important;
 }
 
-.openapi-markdown__details > summary::before {
+/* Variants position the caret by its center: they set only `top`. */
+details.openapi-markdown__details > summary::before {
+  top: 50%;
+  translate: 0 -50%;
   content: "";
   background: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="16px" height="16px" viewBox="0 0 24 24"><path d="M7.41 15.41L12 10.83l4.59 4.58L18 14l-6-6-6 6z"></path></svg>')
     50% / 1.2rem 1.2rem;

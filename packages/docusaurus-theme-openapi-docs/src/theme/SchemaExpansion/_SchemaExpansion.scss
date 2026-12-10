@@ -109,5 +109,9 @@
     align-items: center;
     flex-wrap: wrap;
     gap: 0.4rem;
+
+    > .openapi-schema__required {
+      margin-left: 0;
+    }
   }
 }

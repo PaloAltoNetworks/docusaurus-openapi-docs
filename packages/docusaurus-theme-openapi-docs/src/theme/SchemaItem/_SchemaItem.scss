@@ -33,7 +33,7 @@
   }
 }
 
-details.openapi-schema__children {
+details.openapi-markdown__details.openapi-schema__children {
   margin-top: 0.25rem !important;
 
   > summary {
@@ -44,7 +44,6 @@ details.openapi-schema__children {
     &::before {
       top: calc(var(--ifm-line-height-base) * 0.5em);
       top: 0.5lh;
-      translate: 0 -50%;
     }
   }
 }
