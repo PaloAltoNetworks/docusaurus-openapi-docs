@@ -33,7 +33,13 @@ jest.mock(
   () => ({
     __esModule: true,
     default: ({ children }: { children?: React.ReactNode }) => children,
-    translate: ({ message }: { message: string }) => message,
+    translate: (
+      { message }: { message: string },
+      values?: Record<string, unknown>
+    ) =>
+      message.replace(/{(\w+)}/g, (match, key) =>
+        values && key in values ? String(values[key]) : match
+      ),
   }),
   { virtual: true }
 );
@@ -1333,5 +1339,253 @@ describe("discriminators next to oneOf choices", () => {
   it("uses a single oneOf as the variants when there is no mapping", () => {
     const view = body(host([{ oneOf: [cat, dog] }]));
     expect(tabs(view)).toEqual(["Cat", "Dog"]);
+  });
+});
+
+describe("collapsible schema nodes", () => {
+  const body = (schema: any) =>
+    serverMarkup(
+      React.createElement(RequestSchema, {
+        title: "Body",
+        body: { content: { "application/json": { schema } } },
+      }),
+      "classic"
+    );
+  const text = (html: string) =>
+    html
+      .replace(/<[^>]+>/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+  const childDetails = (view: string) =>
+    [
+      ...view.matchAll(
+        /(<details[^>]*openapi-schema__children[^>]*>)\s*<summary[^>]*>([\s\S]*?)<\/summary>/g
+      ),
+    ].map(([, tag, summary]) => ({ tag, summary: text(summary) }));
+  const object = (properties: any, extra: any = {}) => ({
+    type: "object",
+    properties,
+    ...extra,
+  });
+
+  it("shows the description of a collapsed node outside its details", () => {
+    const view = body(
+      object({
+        pet: object(
+          { a: { type: "string" }, b: { type: "string" } },
+          { description: "PET DESCRIPTION", minProperties: 1 }
+        ),
+      })
+    );
+    const [details] = childDetails(view);
+    const start = view.indexOf(details.tag);
+    expect(view.indexOf("PET DESCRIPTION")).toBeLessThan(start);
+    expect(view.indexOf("&gt;= 1 properties")).toBeLessThan(start);
+    expect(details.tag).not.toMatch(/\sopen(=|\s|>)/);
+    expect(details.tag).toContain('data-collapsed="true"');
+  });
+
+  it("keeps the name row out of the summary", () => {
+    const view = body(object({ pet: object({ a: { type: "string" } }) }));
+    const [details] = childDetails(view);
+    expect(details.summary).toBe("Show 1 property (pet)");
+    expect(view.indexOf("pet")).toBeLessThan(view.indexOf(details.tag));
+  });
+
+  it("counts the visible properties of an object or of its array items", () => {
+    const view = body(
+      object({
+        pet: object({
+          a: { type: "string" },
+          b: { type: "string" },
+          id: { type: "string", readOnly: true },
+        }),
+        tags: { type: "array", items: object({ name: { type: "string" } }) },
+        map: object(
+          { a: { type: "string" } },
+          { additionalProperties: { type: "string" } }
+        ),
+        hidden: object({
+          a: { type: "string" },
+          id: { allOf: [{ type: "string", readOnly: true }] },
+        }),
+        merged: {
+          allOf: [
+            object({ a: { type: "string" } }),
+            object({ b: { type: "string" } }),
+          ],
+        },
+      })
+    );
+    expect(childDetails(view).map(({ summary }) => summary)).toEqual([
+      "Show 2 properties (pet)",
+      "Show 1 property (tags)",
+      "Show 1 property (map)",
+      "Show 1 property (hidden)",
+      "Show 2 properties (merged)",
+    ]);
+  });
+
+  it("says Show details for other shapes", () => {
+    const view = body(
+      object({
+        choice: { oneOf: [object({ x: {} }), object({ y: {} })] },
+        folded: object(
+          { a: { type: "string" } },
+          { oneOf: [object({ x: {} }), object({ y: {} })] }
+        ),
+        tagged: object(
+          { a: { type: "string" } },
+          { discriminator: { propertyName: "kind" } }
+        ),
+        empty: object({}),
+        ids: object({ id: { type: "string", readOnly: true } }),
+        meta: {
+          type: "object",
+          additionalProperties: object({ a: { type: "string" } }),
+        },
+      })
+    );
+    expect(childDetails(view).map(({ summary }) => summary)).toEqual([
+      "Show details (choice)",
+      "Show details (folded)",
+      "Show details (tagged)",
+      "Show details (empty)",
+      "Show details (ids)",
+      "Show details (meta)",
+      "Show 1 property (property name*)",
+    ]);
+  });
+
+  it("warns one time for a field whose allOf members conflict", () => {
+    const themeWarnings: unknown[] = [];
+    const warn = jest.spyOn(console, "warn").mockImplementation((message) => {
+      if (/theme[\\/]Schema[\\/]normalize/.test(new Error().stack ?? "")) {
+        themeWarnings.push(message);
+      }
+    });
+    body(
+      object({
+        pet: object({
+          a: { type: "string" },
+          bad: { allOf: [{ type: "string" }, { type: "integer" }] },
+        }),
+      })
+    );
+    expect(themeWarnings).toHaveLength(1);
+    warn.mockRestore();
+  });
+
+  it("puts only the label of the current state in the markup", () => {
+    const view = body(object({ pet: object({ a: { type: "string" } }) }));
+    expect(text(view)).not.toContain("Hide pet");
+  });
+
+  it("does not prefix the type row of a primitive variant", () => {
+    const view = body(
+      object({
+        pet: {
+          oneOf: [{ type: "string" }, object({ a: { type: "string" } })],
+          discriminator: { propertyName: "kind" },
+        },
+      })
+    );
+    expect(view).not.toMatch(/openapi-schema__parents">[^<]*<\/span>string/);
+  });
+
+  it("does not prefix the schema keywords of the items fallback", () => {
+    const view = body(
+      object({
+        matrix: {
+          type: "array",
+          items: { allOf: [{ type: "array", items: { type: "string" } }] },
+        },
+      })
+    );
+    expect(childDetails(view)[0].summary).toBe("Show details (matrix)");
+    expect(view).not.toContain('openapi-schema__parents">matrix.</span>');
+  });
+
+  it("keeps the item rows of an array node", () => {
+    const view = body(
+      object({
+        meta: {
+          type: "object",
+          additionalProperties: {
+            type: "array",
+            items: { type: "string", description: "ITEMDESC" },
+          },
+        },
+        grid: {
+          type: "object",
+          additionalProperties: {
+            type: "array",
+            items: {
+              type: "array",
+              items: object({ DEEPFIELD: { type: "string" } }),
+            },
+          },
+        },
+        ids: {
+          type: "array",
+          items: { allOf: [{ type: "string", description: "ITEMDESC2" }] },
+        },
+      })
+    );
+    expect(view).toContain("ITEMDESC");
+    expect(view).toContain("DEEPFIELD");
+    expect(view).toContain("ITEMDESC2");
+  });
+
+  it("does not prefix a field with a schema keyword", () => {
+    const view = serverMarkup(
+      React.createElement(RequestSchema, {
+        title: "Body",
+        body: {
+          content: {
+            "application/json": {
+              schema: {
+                type: "array",
+                items: {
+                  type: "array",
+                  items: object({ DEEP: { type: "string" } }),
+                },
+              },
+            },
+          },
+        },
+      }),
+      "classic"
+    );
+    expect(view).toContain("DEEP");
+    expect(view).not.toContain('openapi-schema__parents">items.</span>');
+  });
+
+  it("prefixes a nested field with its parent names", () => {
+    const view = body(
+      object({ pet: object({ owner: object({ name: { type: "string" } }) }) })
+    );
+    expect(view).toContain('openapi-schema__parents">pet.</span>owner');
+    expect(view).toContain('openapi-schema__parents">pet.owner.</span>name');
+    expect(view).not.toContain('openapi-schema__parents">pet.</span>pet');
+  });
+
+  it("prefixes only named rows, and maps a key placeholder to *", () => {
+    const view = body(
+      object({
+        choice: { oneOf: [{ type: "string" }, { type: "integer" }] },
+        meta: object(
+          {},
+          { additionalProperties: object({ id: { type: "string" } }) }
+        ),
+        pet: object(
+          { kind: { type: "string" } },
+          { discriminator: { propertyName: "kind", mapping: { a: {} } } }
+        ),
+      })
+    );
+    expect(view).not.toMatch(/openapi-schema__parents">choice\.<\/span><\//);
+    expect(view).toContain('openapi-schema__parents">meta.*.</span>id');
+    expect(view).toContain('openapi-schema__parents">pet.</span>kind');
   });
 });

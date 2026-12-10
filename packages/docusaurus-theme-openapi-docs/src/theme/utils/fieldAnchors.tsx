@@ -23,7 +23,7 @@ const FieldAnchorContext = createContext<AnchorBase | undefined>(undefined);
 
 const FIELD_ANCHOR = /^(param|request|response)-/;
 
-const PLACEHOLDER_NAME = "property name*";
+export const PLACEHOLDER_NAME = "property name*";
 
 const FIELD_ROW = ".openapi-schema__list-item, .openapi-params__list-item";
 

@@ -51,12 +51,23 @@ function stripConflictingAdditionalProps(node: any): any {
   return result;
 }
 
+const mergedSchemas = new WeakMap<object, any>();
+
+/** Merges the allOf of `schema`, one time per schema object. */
 export function mergeAllOf(schema: any): any {
+  const cacheable = Boolean(schema) && typeof schema === "object";
+  if (cacheable && mergedSchemas.has(schema)) {
+    return mergedSchemas.get(schema);
+  }
   const onMergeError = (msg: string) => console.warn(msg);
-  const merged = merge(stripConflictingAdditionalProps(schema), {
-    onMergeError,
-  });
-  return merged ?? {};
+  const merged =
+    merge(stripConflictingAdditionalProps(schema), {
+      onMergeError,
+    }) ?? {};
+  if (cacheable) {
+    mergedSchemas.set(schema, merged);
+  }
+  return merged;
 }
 
 // Keys that are parent-level metadata and should NOT be folded into branches.

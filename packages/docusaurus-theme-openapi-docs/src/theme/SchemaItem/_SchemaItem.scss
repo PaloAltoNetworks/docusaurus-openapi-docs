@@ -6,6 +6,10 @@
   }
 }
 
+.openapi-schema__parents {
+  display: none;
+}
+
 .openapi-schema__list-item {
   list-style: none;
   position: relative;
@@ -26,6 +30,16 @@
     border-bottom: thin solid var(--openapi-tree-line-color);
     content: "";
     display: inline-block;
+  }
+}
+
+details.openapi-schema__children {
+  margin-top: 0.25rem !important;
+
+  > summary {
+    width: fit-content;
+    color: var(--ifm-color-primary);
+    font-size: 0.875em;
   }
 }
 
@@ -166,9 +180,11 @@
 }
 
 :is(.openapi-schema__list-item, .openapi-params__list-item):target:not(
-    :has(> details)
+    :has(> .openapi-schema__node)
   ),
-.openapi-schema__list-item:target > details > summary {
+.openapi-schema__list-item:target
+  > .openapi-schema__node
+  > .openapi-schema__container {
   border-radius: var(--ifm-global-radius);
   background-color: color-mix(
     in srgb,

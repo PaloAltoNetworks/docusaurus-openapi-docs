@@ -29,6 +29,16 @@ describe("normalizeSchema", () => {
 });
 
 describe("mergeAllOf", () => {
+  it("merges a schema object one time", () => {
+    const warn = jest.spyOn(console, "warn").mockImplementation(() => {});
+    const schema = { allOf: [{ type: "string" }, { type: "integer" }] };
+    const merged = mergeAllOf(schema);
+    expect(mergeAllOf(schema)).toBe(merged);
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(mergeAllOf({ allOf: schema.allOf })).not.toBe(merged);
+    warn.mockRestore();
+  });
+
   it("merges allOf members into a flat schema", () => {
     const schema = {
       allOf: [
