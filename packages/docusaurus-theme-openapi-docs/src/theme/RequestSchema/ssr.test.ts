@@ -62,12 +62,6 @@ jest.mock(
       values.filter((v, i) => values.findIndex((o) => same(v, o)) !== i),
     useEvent: <T>(fn: T) => fn,
     useStorageSlot: () => [null, { set: () => {}, del: () => {} }],
-    usePluralForm: () => ({
-      selectMessage: (count: number, messages: string) => {
-        const [one, many = one] = messages.split("|");
-        return count === 1 ? one : many;
-      },
-    }),
   }),
   { virtual: true }
 );
@@ -1394,11 +1388,11 @@ describe("collapsible schema nodes", () => {
   it("keeps the name row out of the summary", () => {
     const view = body(object({ pet: object({ a: { type: "string" } }) }));
     const [details] = childDetails(view);
-    expect(details.summary).toBe("Show 1 child (pet)");
+    expect(details.summary).toBe("Show 1 property (pet)");
     expect(view.indexOf("pet")).toBeLessThan(view.indexOf(details.tag));
   });
 
-  it("labels what a node holds", () => {
+  it("counts the visible properties of an object or of its array items", () => {
     const view = body(
       object({
         pet: object({
@@ -1407,141 +1401,60 @@ describe("collapsible schema nodes", () => {
           id: { type: "string", readOnly: true },
         }),
         tags: { type: "array", items: object({ name: { type: "string" } }) },
-        choice: { oneOf: [object({ x: {} }), object({ y: {} })] },
-      })
-    );
-    expect(childDetails(view).map(({ summary }) => summary)).toEqual([
-      "Show 2 children (pet)",
-      "Show 1 child (tags)",
-      "Show 2 children (choice)",
-    ]);
-  });
-
-  it("counts the rows that a node shows", () => {
-    const view = body(
-      object({
         map: object(
           { a: { type: "string" } },
           { additionalProperties: { type: "string" } }
         ),
+        hidden: object({
+          a: { type: "string" },
+          id: { allOf: [{ type: "string", readOnly: true }] },
+        }),
+        merged: {
+          allOf: [
+            object({ a: { type: "string" } }),
+            object({ b: { type: "string" } }),
+          ],
+        },
+      })
+    );
+    expect(childDetails(view).map(({ summary }) => summary)).toEqual([
+      "Show 2 properties (pet)",
+      "Show 1 property (tags)",
+      "Show 1 property (map)",
+      "Show 1 property (hidden)",
+      "Show 2 properties (merged)",
+    ]);
+  });
+
+  it("says Show details for other shapes", () => {
+    const view = body(
+      object({
+        choice: { oneOf: [object({ x: {} }), object({ y: {} })] },
         folded: object(
-          { a: { type: "string" }, b: { type: "string" } },
+          { a: { type: "string" } },
           { oneOf: [object({ x: {} }), object({ y: {} })] }
         ),
         tagged: object(
           { a: { type: "string" } },
           { discriminator: { propertyName: "kind" } }
         ),
-        hidden: object({
-          a: { type: "string" },
-          id: { allOf: [{ type: "string", readOnly: true }] },
-        }),
-        unknownMap: object(
-          { a: { type: "string" } },
-          { additionalProperties: { nullable: true } }
-        ),
-      })
-    );
-    expect(childDetails(view).map(({ summary }) => summary)).toEqual([
-      "Show 2 children (map)",
-      "Show 2 children (folded)",
-      "Show 2 children (tagged)",
-      "Show 1 child (hidden)",
-      "Show 1 child (unknownMap)",
-    ]);
-  });
-
-  it("counts the rows that the render rules show", () => {
-    const view = body(
-      object({
-        readOnlyKey: object(
-          { kind: { type: "string", readOnly: true }, a: { type: "string" } },
-          { discriminator: { propertyName: "kind" } }
-        ),
-        taggedMap: object(
-          { a: { type: "string" } },
-          {
-            discriminator: { propertyName: "kind" },
-            additionalProperties: { type: "string" },
-          }
-        ),
-        shown: object({
-          a: { type: "string" },
-          b: {
-            properties: { x: { type: "string" } },
-            allOf: [{ readOnly: true }],
-          },
-        }),
-        mixedMap: {
-          oneOf: [object({ x: {} }), object({ y: {} })],
-          additionalProperties: { type: "string" },
-        },
-        mixedGroups: {
-          oneOf: [object({ x: {} }), object({ y: {} })],
-          anyOf: [object({ p: {} }), object({ q: {} }), object({ r: {} })],
-        },
-        emptyMap: object({}, { additionalProperties: { type: "string" } }),
-        itemsMap: {
-          type: "array",
-          items: {
-            allOf: [
-              {
-                type: "object",
-                discriminator: { propertyName: "kind" },
-                additionalProperties: { type: "string" },
-              },
-            ],
-          },
-        },
-        pets: {
-          type: "array",
-          items: {
-            oneOf: [object({ x: {} }), object({ y: {} }), object({ z: {} })],
-            discriminator: { propertyName: "kind" },
-          },
-        },
-        groups: {
-          allOf: [
-            { oneOf: [object({ x: {} }), object({ y: {} })] },
-            { oneOf: [object({ p: {} }), object({ q: {} })] },
-          ],
-        },
-      })
-    );
-    expect(childDetails(view).map(({ summary }) => summary)).toEqual([
-      "Show 2 children (readOnlyKey)",
-      "Show 2 children (taggedMap)",
-      "Show 2 children (shown)",
-      "Show details (mixedMap)",
-      "Show details (mixedGroups)",
-      "Show details (emptyMap)",
-      "Show 1 child (itemsMap)",
-      "Show 3 children (pets)",
-      "Show details (groups)",
-    ]);
-  });
-
-  it("has no toggle for a node that shows nothing", () => {
-    const view = body(
-      object({
-        b: {
-          properties: { x: { type: "string" } },
-          allOf: [{ readOnly: true }],
-        },
+        empty: object({}),
+        ids: object({ id: { type: "string", readOnly: true } }),
         meta: {
           type: "object",
-          additionalProperties: {
-            readOnly: true,
-            properties: { a: { type: "string" } },
-          },
+          additionalProperties: object({ a: { type: "string" } }),
         },
-        ids: object({ id: { type: "string", readOnly: true } }),
       })
     );
     expect(childDetails(view).map(({ summary }) => summary)).toEqual([
-      "Show 1 child (meta)",
+      "Show details (choice)",
+      "Show details (folded)",
+      "Show details (tagged)",
+      "Show details (empty)",
+      "Show details (ids)",
+      "Show details (meta)",
+      "Show 1 property (property name*)",
     ]);
-    expect(text(view)).toContain("ids");
   });
 
   it("puts only the label of the current state in the markup", () => {

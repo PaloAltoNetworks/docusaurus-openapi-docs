@@ -10,9 +10,8 @@ import React, { ReactNode } from "react";
 import { translate } from "@docusaurus/Translate";
 import { Example } from "@theme/Example";
 import Markdown from "@theme/Markdown";
-import { FieldAnchorLink, useFieldAnchor } from "@theme/utils/fieldAnchors";
-import { ParentPrefix } from "@theme/utils/schemaParents";
-import clsx from "clsx";
+import { useFieldAnchor } from "@theme/utils/fieldAnchors";
+import { FieldName } from "@theme/utils/schemaParents";
 
 import { getQualifierMessage } from "../../markdown/schema";
 import { guard } from "../../markdown/utils";
@@ -225,15 +224,7 @@ export default function SchemaItem(props: Props) {
   const schemaContent = (
     <div>
       <span className="openapi-schema__container">
-        <strong
-          className={clsx("openapi-schema__property", {
-            "openapi-schema__strikethrough": deprecated,
-          })}
-        >
-          <ParentPrefix name={name} />
-          {name}
-        </strong>
-        <FieldAnchorLink id={anchorId} name={name} />
+        <FieldName name={name} anchorId={anchorId} deprecated={deprecated} />
         <span className="openapi-schema__name">
           {Array.isArray(schemaName) ? schemaName.join(" | ") : schemaName}
         </span>

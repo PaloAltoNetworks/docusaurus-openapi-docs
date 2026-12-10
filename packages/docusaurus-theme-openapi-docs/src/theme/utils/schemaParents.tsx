@@ -7,52 +7,43 @@
 
 import React, { createContext, useContext, useMemo } from "react";
 
-import { PLACEHOLDER_NAME } from "./fieldAnchors";
+import clsx from "clsx";
 
-interface SchemaParents {
+import { FieldAnchorLink, PLACEHOLDER_NAME } from "./fieldAnchors";
+
+interface SchemaParentsValue {
   parents: string[];
   field: boolean;
 }
 
-const SchemaParentsContext = createContext<SchemaParents>({
+const SchemaParentsContext = createContext<SchemaParentsValue>({
   parents: [],
   field: false,
 });
 
-/** Marks the rows below it as fields of the parents, or not when `field` is false. */
-export function SchemaFieldRows({
-  field = true,
+/**
+ * Sets whether the rows below are fields of the parents. With `name`, a
+ * field adds its name to the parent names of the rows below it.
+ */
+export function SchemaParents({
+  name,
+  field = false,
   children,
 }: {
+  name?: string;
   field?: boolean;
   children: React.ReactNode;
 }): React.JSX.Element {
-  const { parents } = useContext(SchemaParentsContext);
-  const value = useMemo(() => ({ parents, field }), [parents, field]);
-  return (
-    <SchemaParentsContext.Provider value={value}>
-      {children}
-    </SchemaParentsContext.Provider>
-  );
-}
-
-/** Adds the field `name` to the parent names of the fields below it. */
-export function SchemaParentsProvider({
-  name,
-  children,
-}: {
-  name: string;
-  children: React.ReactNode;
-}): React.JSX.Element {
-  const { parents, field } = useContext(SchemaParentsContext);
+  const context = useContext(SchemaParentsContext);
   const value = useMemo(
     () => ({
-      parents: field
-        ? [...parents, name === PLACEHOLDER_NAME ? "*" : name]
-        : parents,
-      field: false,
+      parents:
+        name !== undefined && context.field
+          ? [...context.parents, name === PLACEHOLDER_NAME ? "*" : name]
+          : context.parents,
+      field,
     }),
-    [parents, field, name]
+    [context, name, field]
   );
   return (
     <SchemaParentsContext.Provider value={value}>
@@ -73,5 +64,32 @@ export function ParentPrefix({
   }
   return (
     <span className="openapi-schema__parents">{`${parents.join(".")}.`}</span>
+  );
+}
+
+/** The name of a schema row, with its parent prefix and anchor link. */
+export function FieldName({
+  name,
+  anchorId,
+  deprecated,
+  className,
+}: {
+  name: string | undefined;
+  anchorId?: string;
+  deprecated?: boolean;
+  className?: string;
+}): React.JSX.Element {
+  return (
+    <>
+      <strong
+        className={clsx(className, "openapi-schema__property", {
+          "openapi-schema__strikethrough": deprecated,
+        })}
+      >
+        <ParentPrefix name={name} />
+        {name}
+      </strong>
+      <FieldAnchorLink id={anchorId} name={name} />
+    </>
   );
 }

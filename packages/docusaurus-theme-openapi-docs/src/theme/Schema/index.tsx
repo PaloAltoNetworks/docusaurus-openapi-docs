@@ -5,9 +5,14 @@
  * LICENSE file in the root directory of this source tree.
  * ========================================================================== */
 
-import React, { useCallback, useMemo, useState } from "react";
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 
-import { usePluralForm } from "@docusaurus/theme-common";
 import { translate } from "@docusaurus/Translate";
 import { setSchemaSelection } from "@theme/ApiExplorer/SchemaSelection/slice";
 import { useTypedDispatch } from "@theme/ApiItem/hooks";
@@ -32,17 +37,11 @@ import SchemaItem from "@theme/SchemaItem";
 import SchemaTabs from "@theme/SchemaTabs";
 import TabItem from "@theme/TabItem";
 import {
-  FieldAnchorLink,
   FieldAnchorScope,
   PLACEHOLDER_NAME,
   useFieldAnchor,
 } from "@theme/utils/fieldAnchors";
-import {
-  ParentPrefix,
-  SchemaFieldRows,
-  SchemaParentsProvider,
-} from "@theme/utils/schemaParents";
-import clsx from "clsx";
+import { FieldName, SchemaParents } from "@theme/utils/schemaParents";
 import isEqual from "lodash/isEqual";
 
 import { circularName } from "../../markdown/circular";
@@ -88,15 +87,7 @@ const NodeHeader: React.FC<NodeHeaderProps> = ({
 
   return (
     <span className="openapi-schema__container">
-      <strong
-        className={clsx("openapi-schema__property", {
-          "openapi-schema__strikethrough": deprecated,
-        })}
-      >
-        <ParentPrefix name={name} />
-        {name}
-      </strong>
-      <FieldAnchorLink id={anchorId} name={name} />
+      <FieldName name={name} anchorId={anchorId} deprecated={deprecated} />
       <span className="openapi-schema__name"> {schemaName}</span>
       {(isRequired || deprecated || nullable) && (
         <span className="openapi-schema__divider" />
@@ -530,7 +521,7 @@ const Properties: React.FC<SchemaProps> = ({
   }
 
   return (
-    <SchemaFieldRows>
+    <SchemaParents field>
       {Object.entries(schema.properties as {}).map(
         ([key, val]: [string, any]) => (
           <SchemaEdge
@@ -547,7 +538,7 @@ const Properties: React.FC<SchemaProps> = ({
           />
         )
       )}
-    </SchemaFieldRows>
+    </SchemaParents>
   );
 };
 
@@ -593,11 +584,11 @@ const DiscriminatorRow: React.FC<DiscriminatorRowProps> = ({
     >
       <div>
         <span className="openapi-schema__container">
-          <strong className="openapi-discriminator__name openapi-schema__property">
-            <ParentPrefix name={name} />
-            {name}
-          </strong>
-          <FieldAnchorLink id={anchorId} name={name} />
+          <FieldName
+            name={name}
+            anchorId={anchorId}
+            className="openapi-discriminator__name"
+          />
           {schemaName && (
             <span className="openapi-schema__name"> {schemaName}</span>
           )}
@@ -630,12 +621,12 @@ const DiscriminatorRow: React.FC<DiscriminatorRowProps> = ({
               )}
               {hasVariantFields(variant.schema) && (
                 <FieldAnchorScope name={variant.key}>
-                  <SchemaFieldRows field={false}>
+                  <SchemaParents>
                     <SchemaNode
                       schema={variant.schema}
                       schemaType={schemaType}
                     />
-                  </SchemaFieldRows>
+                  </SchemaParents>
                 </FieldAnchorScope>
               )}
             </TabItem>
@@ -854,7 +845,7 @@ const DiscriminatorNode: React.FC<DiscriminatorNodeProps> = ({
   );
 
   return (
-    <SchemaFieldRows>
+    <SchemaParents field>
       {!schema.properties?.[name] && row}
       {Object.entries(schema.properties ?? {}).map(
         ([key, value]: [string, any]) =>
@@ -871,14 +862,14 @@ const DiscriminatorNode: React.FC<DiscriminatorNodeProps> = ({
             />
           )
       )}
-    </SchemaFieldRows>
+    </SchemaParents>
   );
 };
 
 const AdditionalProperties: React.FC<SchemaProps> = (props) => (
-  <SchemaFieldRows>
+  <SchemaParents field>
     <AdditionalPropertiesRow {...props} />
-  </SchemaFieldRows>
+  </SchemaParents>
 );
 
 const AdditionalPropertiesRow: React.FC<SchemaProps> = ({
@@ -1005,68 +996,28 @@ function edgeHidden(
 }
 
 /**
- * How many rows or options a collapsed node shows when it opens, or
- * undefined when it mixes option groups with other rows.
+ * How many visible properties an object node, or the object items of an
+ * array node, has; undefined for other shapes.
  */
-function nodeChildCount(
+function propertyCount(
   schema: any,
   schemaType: "request" | "response"
 ): number | undefined {
-  const visible = (properties: Record<string, any> = {}, skip?: string) =>
-    Object.entries(properties).filter(
-      ([key, value]) => key !== skip && !edgeHidden(value, schemaType)
-    ).length;
-  const mapRow = (value: any) =>
-    value === true ||
-    isCircularMarker(value) ||
-    (Boolean(value) &&
-      typeof value === "object" &&
-      (Object.keys(value).length === 0 ||
-        [
-          "properties",
-          "items",
-          "allOf",
-          "additionalProperties",
-          "oneOf",
-          "anyOf",
-        ].some((key) => value[key]) ||
-        ["string", "boolean", "integer", "number", "object"].includes(
-          value.type
-        )));
-  const rows = (raw: any, items: boolean): number | undefined => {
-    if (!raw) return 0;
-    if (
-      typeof raw !== "object" ||
-      isCircularMarker(raw) ||
-      hasSeparateChoices(raw)
-    ) {
+  const count = (raw: any) => {
+    if (!raw || typeof raw !== "object" || isCircularMarker(raw)) {
       return undefined;
     }
     const node = raw.allOf ? mergeAllOf(raw) : raw;
-    const discriminator = items ? node.discriminator : getDiscriminator(raw);
-    if (discriminator && !items) {
-      return visible(node.properties, discriminator.propertyName) + 1;
-    }
-    const map =
-      (items || !raw.allOf) && mapRow(node.additionalProperties) ? 1 : 0;
-    if (node.oneOf || node.anyOf) {
-      return (node.oneOf && node.anyOf) || map
-        ? undefined
-        : (node.oneOf ?? node.anyOf).length;
-    }
-    if (discriminator && node.properties) {
-      return visible(node.properties, discriminator.propertyName) + 1 + map;
-    }
-    if (node.properties && Object.keys(node.properties).length === 0) {
+    if (getDiscriminator(raw) || node.oneOf || node.anyOf || !node.properties) {
       return undefined;
     }
-    return visible(node.properties) + map;
+    return (
+      Object.values(node.properties).filter(
+        (property) => !edgeHidden(property, schemaType)
+      ).length || undefined
+    );
   };
-  const host = schema?.allOf ? mergeAllOf(schema) : schema;
-  if (hiddenFor(schema, schemaType) || hiddenFor(host, schemaType)) return 0;
-  const own = rows(schema, false);
-  if (own !== 0 || !host?.items) return own;
-  return rows(host.items, true) || undefined;
+  return count(schema) ?? count(schema?.items);
 }
 
 /** The Details that hold the children of a node, labeled by its state. */
@@ -1078,17 +1029,22 @@ const ChildrenDetails: React.FC<{
   children: React.ReactNode;
 }> = ({ name, defaultOpen, showLabel, hideLabel, children }) => {
   const [open, setOpen] = useState(defaultOpen);
+  const summaryRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const details = summaryRef.current?.parentElement;
+    if (!details) return undefined;
+    const update = () => setOpen(details.dataset.collapsed === "false");
+    const observer = new MutationObserver(update);
+    observer.observe(details, { attributeFilter: ["data-collapsed"] });
+    update();
+    return () => observer.disconnect();
+  }, []);
   return (
     <Details
       className="openapi-markdown__details openapi-schema__children"
       open={defaultOpen}
-      onToggle={(event: React.SyntheticEvent<HTMLDetailsElement>) => {
-        if (event.target === event.currentTarget) {
-          setOpen(event.currentTarget.open);
-        }
-      }}
       summary={
-        <summary>
+        <summary ref={summaryRef}>
           {open ? (
             hideLabel
           ) : (
@@ -1118,29 +1074,28 @@ const SchemaNodeDetails: React.FC<SchemaEdgeProps> = ({
   const defaultOpen = depth < level;
   const anchorId = useFieldAnchor(name);
   const qualifierMessage = getQualifierMessage(schema);
-  const { selectMessage } = usePluralForm();
-  const childCount = useMemo(
-    () => nodeChildCount(schema, schemaType),
+  const count = useMemo(
+    () => propertyCount(schema, schemaType),
     [schema, schemaType]
   );
   const showLabel =
-    childCount === undefined
+    count === undefined
       ? translate({
           id: "theme.openapi.schemaItem.children.showDetails",
           message: "Show details",
         })
-      : selectMessage(
-          childCount,
-          translate(
+      : count === 1
+        ? translate({
+            id: "theme.openapi.schemaItem.children.showProperty",
+            message: "Show 1 property",
+          })
+        : translate(
             {
-              id: "theme.openapi.schemaItem.children.show",
-              message: "Show {count} child|Show {count} children",
-              description:
-                "Toggle that opens the fields of a collapsed schema node (pluralized: one|many)",
+              id: "theme.openapi.schemaItem.children.showProperties",
+              message: "Show {count} properties",
             },
-            { count: childCount }
-          )
-        );
+            { count }
+          );
   const hideLabel = translate(
     { id: "theme.openapi.schemaItem.children.hide", message: "Hide {name}" },
     { name }
@@ -1157,29 +1112,27 @@ const SchemaNodeDetails: React.FC<SchemaEdgeProps> = ({
         />
         {schema.description && <Markdown>{schema.description}</Markdown>}
         {qualifierMessage && <Markdown>{qualifierMessage}</Markdown>}
-        {childCount !== 0 && (
-          <ChildrenDetails
-            key={`level-${level}`}
-            name={name}
-            defaultOpen={defaultOpen}
-            showLabel={showLabel}
-            hideLabel={hideLabel}
-          >
-            <div style={{ marginLeft: "1rem" }}>
-              <SchemaDepthProvider depth={depth + 1}>
-                <FieldAnchorScope name={name}>
-                  <SchemaParentsProvider name={name}>
-                    <SchemaNode
-                      schema={schema}
-                      schemaType={schemaType}
-                      schemaPath={schemaPath}
-                    />
-                  </SchemaParentsProvider>
-                </FieldAnchorScope>
-              </SchemaDepthProvider>
-            </div>
-          </ChildrenDetails>
-        )}
+        <ChildrenDetails
+          key={`level-${level}`}
+          name={name}
+          defaultOpen={defaultOpen}
+          showLabel={showLabel}
+          hideLabel={hideLabel}
+        >
+          <div style={{ marginLeft: "1rem" }}>
+            <SchemaDepthProvider depth={depth + 1}>
+              <FieldAnchorScope name={name}>
+                <SchemaParents name={name}>
+                  <SchemaNode
+                    schema={schema}
+                    schemaType={schemaType}
+                    schemaPath={schemaPath}
+                  />
+                </SchemaParents>
+              </FieldAnchorScope>
+            </SchemaDepthProvider>
+          </div>
+        </ChildrenDetails>
       </div>
     </SchemaItem>
   );

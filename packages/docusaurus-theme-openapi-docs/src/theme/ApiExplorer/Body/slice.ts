@@ -29,10 +29,7 @@ export interface StringContent {
 }
 
 export type Content =
-  | FileContent
-  | FileArrayContent
-  | StringContent
-  | undefined;
+  FileContent | FileArrayContent | StringContent | undefined;
 
 export interface FormBody {
   type: "form";
