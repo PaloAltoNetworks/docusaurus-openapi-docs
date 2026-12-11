@@ -60,13 +60,43 @@ export function getInfoPath(
   docRouteBasePath: string,
   outputDir: string,
   docPath: string | undefined,
-  infoId: string | undefined
+  infoId: string | undefined,
+  versions?: string[]
 ): string {
+  const versionedMatch = outputDir.match(
+    /^versioned_docs\/version-([^/]+)(?:\/(.*))?$/
+  );
+  if (versionedMatch) {
+    const [, version, subPath = ""] = versionedMatch;
+    const isLatestVersion = versions?.[0] === version;
+    const basePath = isLatestVersion
+      ? subPath
+      : [version, subPath].filter(Boolean).join("/");
+    return [docRouteBasePath, basePath, infoId]
+      .filter(Boolean)
+      .join("/")
+      .replace(/\/{2,}/g, "/")
+      .replace(/^\/+/g, "");
+  }
+
   return [docRouteBasePath, getBasePathFromOutput(outputDir, docPath), infoId]
     .filter(Boolean)
     .join("/")
     .replace(/\/{2,}/g, "/")
     .replace(/^\/+/g, "");
+}
+
+function loadDocsVersions(siteDir: string): string[] | undefined {
+  const versionsPath = path.join(siteDir, "versions.json");
+  if (!fs.existsSync(versionsPath)) {
+    return undefined;
+  }
+  try {
+    const parsed = JSON.parse(fs.readFileSync(versionsPath, "utf8"));
+    return Array.isArray(parsed) ? parsed : undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 export function getDocsPluginConfig(
@@ -417,7 +447,8 @@ custom_edit_url: null
               docRouteBasePath,
               outputDir,
               docPath,
-              item.infoId
+              item.infoId,
+              loadDocsVersions(siteDir)
             );
           }
           if (item.infoId) item.infoPath = infoBasePath;
@@ -822,9 +853,7 @@ custom_edit_url: null
         baseUrl,
         plugins: loadedPlugins,
         options,
-        docsInstanceId: docsConfig
-          ? (docsConfig.id ?? "default")
-          : docsPluginId,
+        docsInstanceId: docsConfig ? docsConfig.id ?? "default" : docsPluginId,
       });
     },
 

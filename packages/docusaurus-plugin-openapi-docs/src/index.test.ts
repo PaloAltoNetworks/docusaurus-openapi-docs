@@ -139,4 +139,42 @@ describe("getInfoPath", () => {
       ).toBe(expected);
     }
   );
+
+  it.each([
+    [
+      "docs",
+      "versioned_docs/version-2.0.0/reference",
+      "docs",
+      ["2.0.0", "1.0.0"],
+      "docs/reference/petstore-api",
+    ],
+    [
+      "docs",
+      "versioned_docs/version-1.0.0/reference",
+      "docs",
+      ["2.0.0", "1.0.0"],
+      "docs/1.0.0/reference/petstore-api",
+    ],
+    [
+      "/",
+      "versioned_docs/version-2.0.0/reference",
+      "docs",
+      ["2.0.0", "1.0.0"],
+      "reference/petstore-api",
+    ],
+    [
+      "/",
+      "versioned_docs/version-1.0.0/reference",
+      "docs",
+      ["2.0.0", "1.0.0"],
+      "1.0.0/reference/petstore-api",
+    ],
+  ])(
+    "resolves versioned_docs info_path for routeBasePath %s and outputDir %s",
+    (routeBasePath, outputDir, docPath, versions, expected) => {
+      expect(
+        getInfoPath(routeBasePath, outputDir, docPath, "petstore-api", versions)
+      ).toBe(expected);
+    }
+  );
 });
