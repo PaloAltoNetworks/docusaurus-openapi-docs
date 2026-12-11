@@ -371,6 +371,18 @@ article li a:hover,
   color: var(--ifm-color-secondary-contrast-foreground);
   border-color: var(--ifm-color-secondary-dark);
 }
+.options-contrast > .menu__link::before {
+  content: "opt";
+  background-color: var(--ifm-color-secondary-contrast-background);
+  color: var(--ifm-color-secondary-contrast-foreground);
+  border-color: var(--ifm-color-secondary-dark);
+}
+.trace-contrast > .menu__link::before {
+  content: "trace";
+  background-color: var(--ifm-color-secondary-contrast-background);
+  color: var(--ifm-color-secondary-contrast-foreground);
+  border-color: var(--ifm-color-secondary-dark);
+}
 .event-contrast > .menu__link::before {
   content: "event";
   background-color: var(--ifm-color-secondary-contrast-background);
@@ -433,6 +445,14 @@ article li a:hover,
 }
 .head-simple > .menu__link::before {
   content: "head";
+  color: var(--ifm-color-secondary-contrast-foreground);
+}
+.options-simple > .menu__link::before {
+  content: "opt";
+  color: var(--ifm-color-secondary-contrast-foreground);
+}
+.trace-simple > .menu__link::before {
+  content: "trace";
   color: var(--ifm-color-secondary-contrast-foreground);
 }
 .event-simple > .menu__link::before {

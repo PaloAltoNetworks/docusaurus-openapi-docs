@@ -7,6 +7,8 @@
 
 import path from "path";
 
+import ts from "typescript";
+
 import { OptionsSchema } from "./options";
 
 const root = path.resolve(__dirname, "../../..");
@@ -16,13 +18,14 @@ const { readText, renderDocs, toAdmonitions } = require(
 
 const readme: string = readText(path.join(root, "README.md"));
 
-/** Option names in the first column of the table after `heading`. */
-function tableOptions(heading: string): string[] {
-  const start = readme.indexOf(`\n${heading}\n`);
-  expect(start).toBeGreaterThan(-1);
+/** Option names in the first column of the first table after `marker`. */
+function tableOptions(marker: string): string[] {
+  const lines = readme.split("\n");
+  const start = lines.indexOf(marker);
+  expect({ marker, found: start > -1 }).toEqual({ marker, found: true });
   const names: string[] = [];
   let inTable = false;
-  for (const line of readme.slice(start).split("\n").slice(2)) {
+  for (const line of lines.slice(start + 1)) {
     if (line.startsWith("|")) {
       inTable = true;
       const name = /^\|\s*`([^`]+)`/.exec(line)?.[1];
@@ -31,6 +34,43 @@ function tableOptions(heading: string): string[] {
       break;
     }
   }
+  return names;
+}
+
+function undocumented(keys: string[], marker: string): string[] {
+  const documented = tableOptions(marker);
+  return keys.filter((name) => !documented.includes(name));
+}
+
+/** The keys of `ThemeConfig.api` in the theme's types. */
+function themeApiOptions(): string[] {
+  const file = path.join(
+    root,
+    "packages/docusaurus-theme-openapi-docs/src/types.d.ts"
+  );
+  const source = ts.createSourceFile(
+    file,
+    readText(file),
+    ts.ScriptTarget.Latest
+  );
+  const names: string[] = [];
+  source.forEachChild((node) => {
+    if (!ts.isInterfaceDeclaration(node) || node.name.text !== "ThemeConfig") {
+      return;
+    }
+    for (const member of node.members) {
+      if (
+        ts.isPropertySignature(member) &&
+        member.name.getText(source) === "api" &&
+        member.type &&
+        ts.isTypeLiteralNode(member.type)
+      ) {
+        for (const option of member.type.members) {
+          if (option.name) names.push(option.name.getText(source));
+        }
+      }
+    }
+  });
   return names;
 }
 
@@ -46,12 +86,43 @@ describe("docs", () => {
     }
   });
 
-  it("documents every plugin config option", () => {
-    const config = OptionsSchema.describe().keys.config;
-    const options = Object.keys(config.patterns[0].rule.keys);
-    expect(options.length).toBeGreaterThan(10);
-    const documented = tableOptions("### config");
-    expect(options.filter((name) => !documented.includes(name))).toEqual([]);
+  it("documents every plugin and theme option", () => {
+    const config = OptionsSchema.describe().keys.config.patterns[0].rule.keys;
+    const sidebarOptions = config.sidebarOptions.keys;
+    const tables: [string[], string][] = [
+      [
+        Object.keys(config),
+        "`config` can be configured with the following options:",
+      ],
+      [
+        Object.keys(sidebarOptions),
+        "`sidebarOptions` can be configured with the following options:",
+      ],
+      [
+        Object.keys(config.versions.patterns[0].rule.keys),
+        "`versions` can be configured with the following options:",
+      ],
+      [
+        Object.keys(config.markdownGenerators.keys),
+        "`markdownGenerators` can be configured with the following options:",
+      ],
+      [
+        Object.keys(sidebarOptions.sidebarGenerators.keys),
+        "`sidebarGenerators` can be configured with the following options:",
+      ],
+      [
+        themeApiOptions(),
+        "The `docusaurus-theme-openapi-docs` theme can be configured with the following options in `themeConfig.api`:",
+      ],
+    ];
+    expect(Object.keys(config).length).toBeGreaterThan(10);
+    expect(themeApiOptions().length).toBeGreaterThan(5);
+    for (const [keys, marker] of tables) {
+      expect({ marker, missing: undocumented(keys, marker) }).toEqual({
+        marker,
+        missing: [],
+      });
+    }
   });
 
   it("keeps blockquotes in tilde and longer fences", () => {
@@ -68,8 +139,14 @@ describe("docs", () => {
   });
 
   it("keeps notes apart from the text around them", () => {
-    expect(toAdmonitions(["Text", "> quote", "more"].join("\n"))).toBe(
+    expect(toAdmonitions(["Text", "> quote", "", "more"].join("\n"))).toBe(
       ["Text", "", ":::note", "quote", ":::", "", "more"].join("\n")
+    );
+  });
+
+  it("keeps lazy continuation lines in the note", () => {
+    expect(toAdmonitions(["> quote", "more", "", "after"].join("\n"))).toBe(
+      [":::note", "quote", "more", ":::", "", "after"].join("\n")
     );
   });
 

@@ -75,7 +75,7 @@ function toAdmonitions(markdown) {
     pendingBlank = true;
   };
   for (const line of markdown.split("\n")) {
-    const marker = /^ {0,3}(`{3,}|~{3,})/.exec(line)?.[1];
+    const marker = /^ {0,3}(`{3,}(?!.*`)|~{3,})/.exec(line)?.[1];
     if (!fence && marker) {
       fence = marker;
     } else if (
@@ -89,6 +89,11 @@ function toAdmonitions(markdown) {
     }
     if (!fence && line.startsWith(">")) {
       quote.push(line.replace(/^>\s?/, ""));
+      continue;
+    }
+    // A lazy continuation line stays in the quote, as on GitHub.
+    if (quote.length && line.trim() && !marker && !/^ {0,3}#/.test(line)) {
+      quote.push(line);
       continue;
     }
     flush();
@@ -114,7 +119,7 @@ function readmeLine(readme, startPattern) {
 }
 
 function renderIntro(readme) {
-  const overview = readme.indexOf("## Overview");
+  const overview = readme.search(/^## Overview$/m);
   if (overview === -1) throw new Error('README.md has no "## Overview"');
   const description = readmeLine(readme, /^OpenAPI plugin for generating/);
   const badges = readmeLine(readme, /^\[!\[license\]/);
