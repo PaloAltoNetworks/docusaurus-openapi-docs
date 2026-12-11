@@ -22,13 +22,19 @@ import codegen from "postman-code-generators";
 import * as sdk from "postman-collection";
 
 import { CodeSample, Language } from "./code-snippets-types";
-import CodeCard, { type CodeCardOption } from "./CodeCard";
+import CodeCard from "./CodeCard";
+import {
+  codeCardOptions,
+  codeCardSampleSource,
+  parseCodeCardOption,
+} from "./codeCardOptions";
 import {
   getCodeSampleSourceFromLanguage,
   mergeArraysbyLanguage,
   mergeCodeSampleLanguage,
   generateLanguageSet,
 } from "./languages";
+import useCodeCardOption from "./useCodeCardOption";
 
 export const languageSet: Language[] = generateLanguageSet();
 
@@ -193,12 +199,31 @@ function CodeSnippets({
     getCodeSampleSourceFromLanguage(language)
   );
 
+  const isModern = layout === "modern";
+  const cardOptions = useMemo(
+    () =>
+      isModern && language
+        ? codeCardOptions(language, hideGeneratedSnippets)
+        : [],
+    [isModern, language, hideGeneratedSnippets]
+  );
+  const [cardOption, selectCardOption] = useCodeCardOption(
+    language,
+    cardOptions
+  );
+  const parsedCardOption = cardOption
+    ? parseCodeCardOption(cardOption)
+    : undefined;
+  const cardSample =
+    parsedCardOption?.kind === "sample" ? parsedCardOption.name : undefined;
+  const cardVariant =
+    parsedCardOption?.kind === "variant" ? parsedCardOption.name : undefined;
+
   // Reset selectedSample whenever the active language changes so the inner
   // tab strip falls back to its first sample instead of trying to match an
   // id that belongs to a different language's samples.
   useEffect(() => {
     setSelectedSample(language?.samples?.[0]);
-    if (layout === "modern") setSelectedVariant(undefined);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [language?.language]);
 
@@ -210,11 +235,14 @@ function CodeSnippets({
     if (language && !!language.sample) {
       setCodeSampleCodeText(getCodeSampleSourceFromLanguage(language));
     }
+    if (cardSample !== undefined) {
+      return;
+    }
 
     if (language && !!language.options) {
       codegen.convert(
         language.language,
-        language.variant,
+        cardVariant ?? language.variant,
         cleanedPostmanRequest,
         language.options,
         (error: any, snippet: string) => {
@@ -235,7 +263,7 @@ function CodeSnippets({
       const mergedLanguage = { ...langSource[0], ...language };
       codegen.convert(
         mergedLanguage.language,
-        mergedLanguage.variant,
+        cardVariant ?? mergedLanguage.variant,
         cleanedPostmanRequest,
         mergedLanguage.options,
         (error: any, snippet: string) => {
@@ -261,10 +289,13 @@ function CodeSnippets({
     server,
     cleanedPostmanRequest,
     mergedLangs,
+    cardSample,
+    cardVariant,
   ]);
   // no dependencies was intentionally set for this particular hook. it's safe as long as if conditions are set
   useEffect(function onSelectedVariantUpdate() {
     if (
+      !isModern &&
       cleanedPostmanRequest &&
       selectedVariant &&
       selectedVariant !== language?.variant
@@ -317,32 +348,6 @@ function CodeSnippets({
   }
 
   if (layout === "modern") {
-    const options: CodeCardOption[] = [
-      ...(language.samples ?? []).map((sample, index) => ({
-        value: `sample:${sample}`,
-        label: language.samplesLabels?.[index] ?? sample,
-      })),
-      ...(hideGeneratedSnippets && language.samples?.length
-        ? []
-        : language.variants.map((variant) => ({
-            value: `variant:${variant.toLowerCase()}`,
-            label: variant,
-          }))),
-    ];
-    const configuredVariant = `variant:${language.variant?.toLowerCase()}`;
-    const defaultOption =
-      language.samples?.length ||
-      !options.some((opt) => opt.value === configuredVariant)
-        ? options[0]?.value
-        : configuredVariant;
-    const chosen = [
-      selectedSample && language.samples?.includes(selectedSample)
-        ? `sample:${selectedSample}`
-        : undefined,
-      selectedVariant ? `variant:${selectedVariant.toLowerCase()}` : undefined,
-    ].find((value) => options.some((opt) => opt.value === value));
-    const option = chosen ?? defaultOption;
-
     return (
       <CodeCard
         languages={mergedLangs}
@@ -351,28 +356,17 @@ function CodeSnippets({
           if (value === language.language) return;
           const next = mergedLangs.find((lang) => lang.language === value);
           if (!next) return;
-          setSelectedSample(next.samples?.[0]);
-          setSelectedVariant(undefined);
           setLanguage(next);
           persistedOuterTabSlot.set(value);
         }}
-        options={options}
-        option={option}
-        onOptionChange={(value) => {
-          const [kind, ...rest] = value.split(":");
-          const name = rest.join(":");
-          if (kind === "sample") {
-            const index = language.samples?.indexOf(name) ?? -1;
-            setSelectedSample(name);
-            setSelectedVariant(undefined);
-            setCodeSampleCodeText(language.samplesSources?.[index] ?? "");
-          } else {
-            setSelectedSample(undefined);
-            setSelectedVariant(name);
-            setLanguage((prev) => ({ ...prev, variant: name }));
-          }
-        }}
-        code={option?.startsWith("sample:") ? codeSampleCodeText : codeText}
+        options={cardOptions}
+        option={cardOption}
+        onOptionChange={selectCardOption}
+        code={
+          cardSample === undefined
+            ? codeText
+            : codeCardSampleSource(language, cardSample)
+        }
       />
     );
   }
