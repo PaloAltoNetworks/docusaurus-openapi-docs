@@ -55,6 +55,19 @@ describe("docs", () => {
     ).toEqual([]);
   });
 
+  it("keeps blockquotes in tilde and longer fences", () => {
+    const markdown = [
+      "~~~",
+      "> code",
+      "~~~",
+      "````md",
+      "```",
+      "> code",
+      "````",
+    ].join("\n");
+    expect(toAdmonitions(markdown)).toBe(markdown);
+  });
+
   it("turns blockquotes into notes, except in code fences", () => {
     expect(
       toAdmonitions(

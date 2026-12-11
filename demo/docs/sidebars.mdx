@@ -70,7 +70,7 @@ const sidebars: SidebarsConfig = {
 export default sidebars;
 ```
 
-`gen-api-docs` does not overwrite an existing `sidebar.ts` (or any other generated file). After you change `sidebarOptions` or the spec, run `clean-api-docs` first, then `gen-api-docs`:
+`gen-api-docs` does not overwrite an existing `sidebar.ts` or generated MDX file. After you change `sidebarOptions` or the spec, run `clean-api-docs` first, then `gen-api-docs`:
 
 ```bash
 yarn docusaurus clean-api-docs petstore
@@ -79,11 +79,11 @@ yarn docusaurus gen-api-docs petstore
 
 ### Grouping by Tag
 
-The OpenAPI docs plugin provides out-of-the-box support for grouping paths by "tag". Set `groupPathsBy: "tag"` and the plugin generates a sidebar category for each tag, with the operations that use the tag as its `items`. An operation with several tags appears in each of those categories. Operations without tags go into an `UNTAGGED` category at the end.
+The OpenAPI docs plugin provides out-of-the-box support for grouping paths by "tag". Set `groupPathsBy: "tag"` and the plugin generates a sidebar category for each tag, with the operations that use the tag as its `items`. An operation with several tags appears in each of those categories. Operations without tags go into an `UNTAGGED` category after the tag categories (and before `Schemas`, when `showSchemas` is on).
 
 ### Grouping by TagGroup
 
-The OpenAPI docs plugin provides out-of-the-box support for grouping paths by "tagGroup". Add [`x-tagGroups`](https://redocly.com/docs/api-reference-docs/specification-extensions/x-tag-groups/) to the root OpenAPI object and set `groupPathsBy: "tagGroup"`. The plugin generates a category for each tag group, and inside it a category for each of the group's tags. Each tag group category also shows the info page and, when the spec has operations without tags, its own `UNTAGGED` category. To avoid these repeats, give every operation a tag that is in a tag group.
+The OpenAPI docs plugin provides out-of-the-box support for grouping paths by "tagGroup". Add [`x-tagGroups`](https://redocly.com/docs/api-reference-docs/specification-extensions/x-tag-groups/) to the root OpenAPI object and set `groupPathsBy: "tagGroup"`. The plugin generates a category for each tag group, and inside it a category for each of the group's tags. Each tag group category also shows the info page (unless `categoryLinkSource` is `info`) and, when the spec has operations without tags, its own `UNTAGGED` category. To avoid these repeats, give every operation a tag that is in a tag group.
 
 Tag group categories are always collapsible and collapsed, whatever the `sidebarCollapsible` and `sidebarCollapsed` options are. The tag categories inside them use those options.
 

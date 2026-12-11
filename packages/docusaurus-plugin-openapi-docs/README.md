@@ -426,7 +426,7 @@ Every parameter and schema field row has a stable `id` and a "#" link that shows
 | Request body field  | `request-{path}`         | `#request-category.name` |
 | Response body field | `response-{code}-{path}` | `#response-200-data.id`  |
 
-Nested fields join the property names with `.`. When a page opens with a field anchor, the theme expands the collapsed sections and selects the tabs that contain the field, then scrolls to it. Fields inside callbacks have no anchors.
+Nested fields join the property names with `.`. Fields of the second and later media types of a body, and fields inside a discriminator choice, also have the media type or the choice name as a segment (for example `#request-application/xml.category.name`). To get the exact anchor of a field, use its "#" link. When a page opens with a field anchor, the theme expands the collapsed sections and selects the tabs that contain the field, then scrolls to it. Fields inside callbacks have no anchors.
 
 ## Supported Vendor Extensions
 

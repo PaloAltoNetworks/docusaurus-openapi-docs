@@ -64,7 +64,7 @@ tags:
 function toAdmonitions(markdown) {
   const out = [];
   let quote = [];
-  let fenced = false;
+  let fence = null;
   const flush = () => {
     if (!quote.length) return;
     quote[0] = quote[0].replace(/^Note:\s*/i, "");
@@ -72,8 +72,19 @@ function toAdmonitions(markdown) {
     quote = [];
   };
   for (const line of markdown.split("\n")) {
-    if (/^\s*```/.test(line)) fenced = !fenced;
-    if (!fenced && line.startsWith(">")) {
+    const marker = /^\s*(`{3,}|~{3,})/.exec(line)?.[1];
+    if (!fence && marker) {
+      fence = marker;
+    } else if (
+      fence &&
+      marker &&
+      marker[0] === fence[0] &&
+      marker.length >= fence.length &&
+      line.trim() === marker
+    ) {
+      fence = null;
+    }
+    if (!fence && line.startsWith(">")) {
       quote.push(line.replace(/^>\s?/, ""));
       continue;
     }
@@ -100,10 +111,12 @@ function readmeLine(readme, startPattern) {
 function renderIntro(readme) {
   const overview = readme.indexOf("## Overview");
   if (overview === -1) throw new Error('README.md has no "## Overview"');
+  const description = readmeLine(readme, /^OpenAPI plugin for generating/);
+  const badges = readmeLine(readme, /^\[!\[license\]/);
   const header = INTRO_HEADER.replace(
     "{{description}}",
-    readmeLine(readme, /^OpenAPI plugin for generating/)
-  ).replace("{{badges}}", readmeLine(readme, /^\[!\[license\]/));
+    () => description
+  ).replace("{{badges}}", () => badges);
   return header + toAdmonitions(readme.slice(overview));
 }
 
@@ -116,8 +129,25 @@ function renderDocs() {
   };
 }
 
-function main() {
+/** Formats README.md as the pre-commit hook will, so the copies match it. */
+async function formatReadme() {
+  const prettier = require("prettier");
+  const file = path.join(root, "README.md");
+  const readme = readText(file);
+  const options = await prettier.resolveConfig(file);
+  const formatted = await prettier.format(readme, {
+    ...options,
+    filepath: file,
+  });
+  if (formatted !== readme) {
+    fs.writeFileSync(file, formatted);
+    console.log("Formatted README.md");
+  }
+}
+
+async function main() {
   const check = process.argv.includes("--check");
+  if (!check) await formatReadme();
   const stale = [];
   for (const [file, content] of Object.entries(renderDocs())) {
     const target = path.join(root, file);
@@ -138,6 +168,11 @@ function main() {
   }
 }
 
-if (require.main === module) main();
+if (require.main === module) {
+  main().catch((err) => {
+    console.error(err);
+    process.exit(1);
+  });
+}
 
 module.exports = { readText, renderDocs, renderIntro, toAdmonitions };

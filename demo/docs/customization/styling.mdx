@@ -24,7 +24,7 @@ themeConfig: {
 },
 ```
 
-The badge selectors are wrapped in `:where()`, so any rule in your site CSS overrides them. To change only the colors, set these variables:
+The badge selectors and variables are wrapped in `:where()`, so any rule in your site CSS overrides them. To change only the colors, set these variables, for example in `:root`:
 
 | Variable                  | Default                         | Used for                               |
 | ------------------------- | ------------------------------- | -------------------------------------- |
@@ -515,7 +515,7 @@ To change the look of the modern layout, override these variables in your site C
 | `--openapi-modern-accent`      | `var(--ifm-color-primary)`               |
 | `--openapi-modern-panel-width` | `30rem` (the largest width of the right panel) |
 
-Set them on `.openapi-layout--modern, .openapi-try-it`, so that the Try it drawer gets them too:
+The theme sets them with zero specificity (`:where()`), so your rules win. Set them on `.openapi-layout--modern, .openapi-try-it`, so that the Try it drawer gets them too. For dark mode only, add `[data-theme="dark"]` before each selector:
 
 ```css
 .openapi-layout--modern,
