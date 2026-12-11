@@ -44,7 +44,9 @@
   transform-origin: unset !important;
 }
 
-/* Variants position the caret by its center: they set only `top`. */
+/* Centers the caret on the summary. The schema node toggle centers it on
+   the first line of its label instead. Variants that change `top` give the
+   caret's center. */
 details.openapi-markdown__details:not(:where(.openapi-schema__children))
   > summary::before {
   top: 50%;
