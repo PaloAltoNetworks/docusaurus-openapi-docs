@@ -25,8 +25,8 @@ import { CodeSample, Language } from "./code-snippets-types";
 import CodeCard from "./CodeCard";
 import {
   codeCardOptions,
+  codeCardSampleSource,
   parseCodeCardOption,
-  resolveCodeCardOption,
 } from "./codeCardOptions";
 import {
   getCodeSampleSourceFromLanguage,
@@ -34,6 +34,7 @@ import {
   mergeCodeSampleLanguage,
   generateLanguageSet,
 } from "./languages";
+import useCodeCardOption from "./useCodeCardOption";
 
 export const languageSet: Language[] = generateLanguageSet();
 
@@ -198,41 +199,32 @@ function CodeSnippets({
     getCodeSampleSourceFromLanguage(language)
   );
 
-  // The modern code card option is shared per language, so every card on the
-  // page (the right panel and the Try it drawer) shows the same code.
-  const [storedOption, storedOptionSlot] = useStorageSlot(
-    `docusaurus.openapi.code-card.${language?.language}`
-  );
-  const [localOption, setLocalOption] = useState<string | undefined>();
+  const isModern = layout === "modern";
   const cardOptions = useMemo(
-    () => (language ? codeCardOptions(language, hideGeneratedSnippets) : []),
-    [language, hideGeneratedSnippets]
+    () =>
+      isModern && language
+        ? codeCardOptions(language, hideGeneratedSnippets)
+        : [],
+    [isModern, language, hideGeneratedSnippets]
   );
-  const cardOption = language
-    ? resolveCodeCardOption(language, cardOptions, storedOption, localOption)
+  const [cardOption, selectCardOption] = useCodeCardOption(
+    language,
+    cardOptions,
+    isModern
+  );
+  const parsedCardOption = cardOption
+    ? parseCodeCardOption(cardOption)
     : undefined;
-
   const cardSample =
-    cardOption && parseCodeCardOption(cardOption).kind === "sample"
-      ? parseCodeCardOption(cardOption).name
-      : undefined;
-
-  useEffect(() => {
-    if (layout !== "modern" || !cardOption) return;
-    const { kind, name } = parseCodeCardOption(cardOption);
-    if (kind === "variant") {
-      setLanguage((prev) =>
-        name === prev.variant?.toLowerCase() ? prev : { ...prev, variant: name }
-      );
-    }
-  }, [layout, cardOption, language?.language, language?.variant]);
+    parsedCardOption?.kind === "sample" ? parsedCardOption.name : undefined;
+  const cardVariant =
+    parsedCardOption?.kind === "variant" ? parsedCardOption.name : undefined;
 
   // Reset selectedSample whenever the active language changes so the inner
   // tab strip falls back to its first sample instead of trying to match an
   // id that belongs to a different language's samples.
   useEffect(() => {
     setSelectedSample(language?.samples?.[0]);
-    if (layout === "modern") setSelectedVariant(undefined);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [language?.language]);
 
@@ -248,7 +240,7 @@ function CodeSnippets({
     if (language && !!language.options) {
       codegen.convert(
         language.language,
-        language.variant,
+        cardVariant ?? language.variant,
         cleanedPostmanRequest,
         language.options,
         (error: any, snippet: string) => {
@@ -269,7 +261,7 @@ function CodeSnippets({
       const mergedLanguage = { ...langSource[0], ...language };
       codegen.convert(
         mergedLanguage.language,
-        mergedLanguage.variant,
+        cardVariant ?? mergedLanguage.variant,
         cleanedPostmanRequest,
         mergedLanguage.options,
         (error: any, snippet: string) => {
@@ -295,6 +287,7 @@ function CodeSnippets({
     server,
     cleanedPostmanRequest,
     mergedLangs,
+    cardVariant,
   ]);
   // no dependencies was intentionally set for this particular hook. it's safe as long as if conditions are set
   useEffect(function onSelectedVariantUpdate() {
@@ -359,22 +352,16 @@ function CodeSnippets({
           if (value === language.language) return;
           const next = mergedLangs.find((lang) => lang.language === value);
           if (!next) return;
-          setLocalOption(undefined);
           setLanguage(next);
           persistedOuterTabSlot.set(value);
         }}
         options={cardOptions}
         option={cardOption}
-        onOptionChange={(value) => {
-          setLocalOption(value);
-          storedOptionSlot.set(value);
-        }}
+        onOptionChange={selectCardOption}
         code={
           cardSample === undefined
             ? codeText
-            : (language.samplesSources?.[
-                language.samples?.indexOf(cardSample) ?? -1
-              ] ?? "")
+            : codeCardSampleSource(language, cardSample)
         }
       />
     );

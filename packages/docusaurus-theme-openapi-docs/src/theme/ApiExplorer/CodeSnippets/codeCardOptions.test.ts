@@ -8,8 +8,11 @@
 import { Language } from "./code-snippets-types";
 import {
   codeCardOptions,
+  codeCardSampleSource,
   parseCodeCardOption,
+  readStoredOptions,
   resolveCodeCardOption,
+  writeStoredOption,
 } from "./codeCardOptions";
 
 const python: Language = {
@@ -134,5 +137,41 @@ describe("parseCodeCardOption", () => {
       kind: "variant",
       name: "http.client",
     });
+  });
+});
+
+describe("codeCardSampleSource", () => {
+  it("returns the code of a sample by id, or an empty string", () => {
+    expect(codeCardSampleSource(withSamples, "python-cli:v2")).toBe("cli()");
+    expect(codeCardSampleSource(withSamples, "missing")).toBe("");
+    expect(codeCardSampleSource(python, "python-sdk")).toBe("");
+  });
+});
+
+describe("stored options", () => {
+  it("reads one option per language", () => {
+    expect(
+      readStoredOptions('{"python":"variant:requests","java":"variant:okhttp"}')
+    ).toEqual({ python: "variant:requests", java: "variant:okhttp" });
+  });
+
+  it("ignores values that are not a map of strings", () => {
+    expect(readStoredOptions(null)).toEqual({});
+    expect(readStoredOptions("not json")).toEqual({});
+    expect(readStoredOptions('["variant:requests"]')).toEqual({});
+    expect(readStoredOptions('"variant:requests"')).toEqual({});
+    expect(readStoredOptions('{"python":1,"go":"variant:native"}')).toEqual({
+      go: "variant:native",
+    });
+  });
+
+  it("writes one language and keeps the others", () => {
+    const raw = writeStoredOption(null, "python", "variant:requests");
+    expect(
+      readStoredOptions(writeStoredOption(raw, "java", "variant:okhttp"))
+    ).toEqual({ python: "variant:requests", java: "variant:okhttp" });
+    expect(
+      readStoredOptions(writeStoredOption(raw, "python", "sample:python-sdk"))
+    ).toEqual({ python: "sample:python-sdk" });
   });
 });

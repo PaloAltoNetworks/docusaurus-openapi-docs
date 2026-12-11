@@ -57,3 +57,33 @@ export function parseCodeCardOption(value: string): {
     name: value.slice(separator + 1),
   };
 }
+
+/** The code of a language's code sample, by sample id. */
+export function codeCardSampleSource(language: Language, name: string): string {
+  return language.samplesSources?.[language.samples?.indexOf(name) ?? -1] ?? "";
+}
+
+/** The stored choices: one option per language, in one storage value. */
+export function readStoredOptions(raw: string | null): Record<string, string> {
+  try {
+    const parsed = raw ? JSON.parse(raw) : undefined;
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+      return {};
+    }
+    return Object.fromEntries(
+      Object.entries(parsed).filter(
+        (entry): entry is [string, string] => typeof entry[1] === "string"
+      )
+    );
+  } catch {
+    return {};
+  }
+}
+
+export function writeStoredOption(
+  raw: string | null,
+  language: string,
+  option: string
+): string {
+  return JSON.stringify({ ...readStoredOptions(raw), [language]: option });
+}
