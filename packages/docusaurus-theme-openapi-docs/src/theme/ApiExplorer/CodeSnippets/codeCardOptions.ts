@@ -84,7 +84,12 @@ export function readStoredOptions(
     return Object.fromEntries(
       Object.entries(parsed).flatMap(([language, entry]: [string, any]) =>
         typeof entry?.option === "string"
-          ? [[language, { option: entry.option, withSamples: !!entry.withSamples }]]
+          ? [
+              [
+                language,
+                { option: entry.option, withSamples: !!entry.withSamples },
+              ],
+            ]
           : []
       )
     );

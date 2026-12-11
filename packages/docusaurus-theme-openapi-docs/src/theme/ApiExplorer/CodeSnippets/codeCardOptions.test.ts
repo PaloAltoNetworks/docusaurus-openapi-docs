@@ -184,7 +184,9 @@ describe("stored options", () => {
       java: { option: "variant:okhttp", withSamples: false },
     });
     expect(
-      readStoredOptions(writeStoredOption(raw, withSamples, "sample:python-sdk"))
+      readStoredOptions(
+        writeStoredOption(raw, withSamples, "sample:python-sdk")
+      )
     ).toEqual({ python: { option: "sample:python-sdk", withSamples: true } });
   });
 
