@@ -48,14 +48,19 @@ describe("renderExamplesRecord", () => {
     ).toBeUndefined();
   });
 
-  it("leaves out an empty example instead of showing an empty tab", () => {
+  it("keeps the summary of an example without a value, with no empty example", () => {
     const view = markupFor({
       inline: { value: 1 },
       draft: { summary: "TBD" },
+      bare: {},
     });
-    expect(view).not.toContain("<section");
+    expect(view).toContain('<section title="draft"><p>TBD</p></section>');
+    expect(view).not.toContain('title="bare"');
     expect(view).not.toContain("undefined");
-    expect(view).toContain("1");
+  });
+
+  it("renders a single example without a value as nothing", () => {
+    expect(renderExamplesRecord({ draft: { summary: "TBD" } })).toBeUndefined();
   });
 
   it("links an external-only example in a tab", () => {

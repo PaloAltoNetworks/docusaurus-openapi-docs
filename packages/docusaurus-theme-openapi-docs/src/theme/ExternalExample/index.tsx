@@ -15,11 +15,15 @@ export function externalOnlyValue(example: unknown): string | undefined {
     value?: unknown;
     externalValue?: unknown;
   };
-  return value === undefined &&
-    typeof externalValue === "string" &&
-    externalValue
-    ? externalValue
-    : undefined;
+  const url = typeof externalValue === "string" ? externalValue.trim() : "";
+  return value === undefined && url ? url : undefined;
+}
+
+/** Whether a set of named examples has an example with an inline value. */
+export function hasInlineExample(examples: unknown): boolean {
+  return Object.values(examples ?? {}).some(
+    (example: any) => example?.value !== undefined
+  );
 }
 
 /**

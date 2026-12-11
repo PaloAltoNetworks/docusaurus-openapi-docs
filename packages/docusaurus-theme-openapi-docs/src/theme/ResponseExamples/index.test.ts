@@ -9,7 +9,7 @@
 
 import React from "react";
 
-import { hasInlineExample, ResponseExamples } from ".";
+import { ResponseExamples } from ".";
 
 const {
   renderToStaticMarkup,
@@ -75,23 +75,14 @@ describe("ResponseExamples", () => {
     expect(view).not.toContain("External value:");
   });
 
-  it("leaves out an example that has neither a value nor an externalValue", () => {
+  it("keeps a summary-only example without an empty code block, and leaves out an empty one", () => {
     const view = markupFor({
       draft: { summary: "TBD" },
+      bare: {},
       inline: { value: { id: 1 } },
     });
-    expect(view).not.toContain('title="draft"');
-    expect(view).toContain('title="inline"');
-  });
-});
-
-describe("hasInlineExample", () => {
-  it("is true only when an example has an inline value", () => {
-    expect(hasInlineExample(undefined)).toBe(false);
-    expect(hasInlineExample({ draft: { summary: "TBD" } })).toBe(false);
-    expect(
-      hasInlineExample({ remote: { externalValue: "https://x/a.json" } })
-    ).toBe(false);
-    expect(hasInlineExample({ empty: { value: null } })).toBe(true);
+    expect(view).toContain('title="draft"');
+    expect(view).not.toContain('title="bare"');
+    expect(view.match(/<pre>/g)).toHaveLength(1);
   });
 });

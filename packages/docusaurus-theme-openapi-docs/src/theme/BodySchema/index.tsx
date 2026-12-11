@@ -11,10 +11,10 @@ import { translate } from "@docusaurus/Translate";
 import CompactSelect from "@theme/ApiExplorer/CompactSelect";
 import useMimeSelection from "@theme/ApiExplorer/useMimeSelection";
 import Details from "@theme/Details";
+import { hasInlineExample } from "@theme/ExternalExample";
 import Markdown from "@theme/Markdown";
 import {
   ExampleFromSchema,
-  hasInlineExample,
   ResponseExample,
   ResponseExamples,
 } from "@theme/ResponseExamples";

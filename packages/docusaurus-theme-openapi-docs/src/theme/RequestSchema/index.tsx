@@ -11,11 +11,11 @@ import { translate } from "@docusaurus/Translate";
 import useApiLayout from "@theme/ApiExplorer/useApiLayout";
 import BodySchema from "@theme/BodySchema";
 import Details from "@theme/Details";
+import { hasInlineExample } from "@theme/ExternalExample";
 import Markdown from "@theme/Markdown";
 import MimeTabs from "@theme/MimeTabs"; // Assume these components exist
 import {
   ExampleFromSchema,
-  hasInlineExample,
   ResponseExample,
   ResponseExamples,
 } from "@theme/ResponseExamples";

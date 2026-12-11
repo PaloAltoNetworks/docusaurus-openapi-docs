@@ -109,7 +109,10 @@ export const renderExamplesRecord = (
 ) => {
   const exampleEntries = Object.entries(examples).filter(
     ([, example]) =>
-      example?.value !== undefined || externalOnlyValue(example) !== undefined
+      example?.value !== undefined ||
+      externalOnlyValue(example) !== undefined ||
+      example?.summary ||
+      example?.description
   );
   if (exampleEntries.length === 0) {
     return undefined;
@@ -121,7 +124,9 @@ export const renderExamplesRecord = (
     if (external) {
       return <ExternalExample url={external} />;
     }
-    return renderExample(firstExample.value);
+    return firstExample.value === undefined
+      ? undefined
+      : renderExample(firstExample.value);
   }
 
   return (
@@ -171,6 +176,7 @@ const renderExampleObject = (
       {external ? (
         <ExternalExample url={external} />
       ) : (
+        exampleProperties.value !== undefined &&
         renderExample(exampleProperties.value)
       )}
     </TabItem>

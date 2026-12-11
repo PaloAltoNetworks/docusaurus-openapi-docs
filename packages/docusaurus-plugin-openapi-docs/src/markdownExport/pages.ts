@@ -59,11 +59,17 @@ function exampleBlocks(media: MediaTypeObject, mediaType: string): string[] {
     if (example.description) blocks.push(example.description.trim());
     if (example.value !== undefined) {
       blocks.push(exampleBlock(example.value, mediaType));
-    } else if (example.externalValue) {
-      blocks.push(`External value: ${example.externalValue}`);
+    } else if (externalUrl(example)) {
+      blocks.push(`External value: ${externalUrl(example)}`);
     }
   }
   return blocks;
+}
+
+function externalUrl(example: { externalValue?: unknown } | undefined) {
+  return typeof example?.externalValue === "string"
+    ? example.externalValue.trim()
+    : "";
 }
 
 function indent(text: string, prefix: string): string {
@@ -240,9 +246,9 @@ function formatParameter(param: ParameterObject): string {
       lines.push(
         `  Example ${code(name)}: ${code(formatValue(example.value))}`
       );
-    } else if (example?.externalValue) {
+    } else if (externalUrl(example)) {
       lines.push(
-        `  Example ${code(name)}: External value: ${example.externalValue}`
+        `  Example ${code(name)}: External value: ${externalUrl(example)}`
       );
     }
   }

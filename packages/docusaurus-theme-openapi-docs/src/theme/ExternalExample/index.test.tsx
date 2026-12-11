@@ -11,7 +11,7 @@ import React from "react";
 
 import { renderExamplesRecord } from "@theme/Example";
 
-import ExternalExample, { externalOnlyValue } from ".";
+import ExternalExample, { externalOnlyValue, hasInlineExample } from ".";
 
 const {
   renderToStaticMarkup,
@@ -53,6 +53,13 @@ describe("externalOnlyValue", () => {
     expect(
       externalOnlyValue({ value: null, externalValue: "a.json" })
     ).toBeUndefined();
+  });
+
+  it("trims the externalValue", () => {
+    expect(externalOnlyValue({ externalValue: " https://x/y.json\n" })).toBe(
+      "https://x/y.json"
+    );
+    expect(externalOnlyValue({ externalValue: "  " })).toBeUndefined();
   });
 
   it("returns undefined for a missing, empty or non-string externalValue", () => {
@@ -101,5 +108,16 @@ describe("Example (parameter and schema examples)", () => {
     expect(view).toContain(
       '<section title="remote"><p class="openapi-example__external">'
     );
+  });
+});
+
+describe("hasInlineExample", () => {
+  it("is true only when an example has an inline value", () => {
+    expect(hasInlineExample(undefined)).toBe(false);
+    expect(hasInlineExample({ draft: { summary: "TBD" } })).toBe(false);
+    expect(
+      hasInlineExample({ remote: { externalValue: "https://x/a.json" } })
+    ).toBe(false);
+    expect(hasInlineExample({ empty: { value: null } })).toBe(true);
   });
 });

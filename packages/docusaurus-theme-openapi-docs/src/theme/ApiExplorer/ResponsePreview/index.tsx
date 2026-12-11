@@ -121,7 +121,7 @@ function buildMedia(mimeType: string, media: any): PreviewMedia {
       const externalValue = externalOnlyValue(example);
       if (example?.value === undefined && !externalValue) continue;
       examples.push({
-        key,
+        key: `named:${key}`,
         label: example.summary ?? key,
         value: example.value,
         externalValue,
