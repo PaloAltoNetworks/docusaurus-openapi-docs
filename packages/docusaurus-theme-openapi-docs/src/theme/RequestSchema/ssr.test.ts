@@ -51,7 +51,9 @@ jest.mock(
 );
 jest.mock(
   "@docusaurus/useIsomorphicLayoutEffect",
-  () => jest.requireActual("react").useEffect,
+  () =>
+    (...args: Parameters<typeof React.useEffect>) =>
+      jest.requireActual("react").useEffect(...args),
   { virtual: true }
 );
 jest.mock(
@@ -85,13 +87,12 @@ jest.mock(
   { virtual: true }
 );
 jest.mock("@theme/ApiExplorer/useApiLayout", () => {
-  const { createContext, useContext } = jest.requireActual("react");
-  const ApiLayoutContext = createContext("classic");
+  const ApiLayoutContext = jest.requireActual("react").createContext("classic");
   return {
     __esModule: true,
     ApiLayoutContext,
     default: function useApiLayout() {
-      return useContext(ApiLayoutContext);
+      return jest.requireActual("react").useContext(ApiLayoutContext);
     },
   };
 });
@@ -139,43 +140,6 @@ function serverMarkup(
     })
   );
 }
-
-// React logs each missing key warning one time, so this runs before any other
-// render of a list of schema examples.
-describe("schema examples (#1752)", () => {
-  function keyWarnings(element: React.ReactElement): string[] {
-    const error = jest.spyOn(console, "error").mockImplementation(() => {});
-    try {
-      serverMarkup(element, "classic");
-      return error.mock.calls
-        .map((args) => args.map(String).join(" "))
-        .filter((message) => message.includes('unique "key" prop'));
-    } finally {
-      error.mockRestore();
-    }
-  }
-
-  it("gives each example tab of a field a key", () => {
-    const view = keyWarnings(
-      React.createElement(RequestSchema, {
-        title: "Body",
-        body: {
-          content: {
-            "application/json": {
-              schema: {
-                type: "object",
-                properties: {
-                  name: { type: "string", examples: ["Rex", "Fido"] },
-                },
-              } as any,
-            },
-          },
-        },
-      })
-    );
-    expect(view).toEqual([]);
-  });
-});
 
 describe.each(["classic", "modern"] as const)(
   "server rendering (%s layout)",
@@ -1693,5 +1657,53 @@ describe("constraint labels", () => {
     const html = view("classic");
     expect(html).toContain("**Possible values:** `&gt;= 1`, `&lt;= 2000`");
     expect(html).not.toContain("Array length:");
+  });
+});
+
+describe("schema examples (#1752)", () => {
+  // React logs each missing key warning one time per module instance, so the
+  // render uses fresh modules: an earlier render cannot hide the warning.
+  function isolatedRender(schema: object): {
+    html: string;
+    warnings: string[];
+  } {
+    const error = jest.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      let html = "";
+      jest.isolateModules(() => {
+        const FreshReact: typeof React = require("react");
+        const { renderToString: render } = require("react-dom/server");
+        const { Provider: FreshProvider } = require("react-redux");
+        const {
+          createStoreWithoutState: createStore,
+        } = require("@theme/ApiItem/store");
+        const { default: FreshRequestSchema } = require(".");
+        html = render(
+          FreshReact.createElement(FreshProvider, {
+            store: createStore({}, []),
+            children: FreshReact.createElement(FreshRequestSchema, {
+              title: "Body",
+              body: { content: { "application/json": { schema } } },
+            }),
+          })
+        );
+      });
+      const warnings = error.mock.calls
+        .map((args) => args.map(String).join(" "))
+        .filter((message) => message.includes('unique "key" prop'));
+      return { html, warnings };
+    } finally {
+      error.mockRestore();
+    }
+  }
+
+  it("gives each example tab of a field a key", () => {
+    const { html, warnings } = isolatedRender({
+      type: "object",
+      properties: { name: { type: "string", examples: ["Rex", "Fido"] } },
+    });
+    expect(html).toContain("Example 2");
+    expect(html).toContain("Fido");
+    expect(warnings).toEqual([]);
   });
 });
