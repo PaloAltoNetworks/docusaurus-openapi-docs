@@ -60,7 +60,7 @@ function Request({ item }: { item: ApiItem }) {
   const headerParams = useTypedSelector((state: any) => state.params.header);
   const body = useTypedSelector((state: any) => state.body);
   const accept = useTypedSelector((state: any) => state.accept.value);
-  const acceptOptions = useTypedDispatch((state: any) => state.accept.options);
+  const acceptOptions = useTypedSelector((state: any) => state.accept.options);
   const authSelected = useTypedSelector((state: any) => state.auth.selected);
   const server = useTypedSelector((state: any) => state.server.value);
   const serverOptions = useTypedSelector((state: any) => state.server.options);

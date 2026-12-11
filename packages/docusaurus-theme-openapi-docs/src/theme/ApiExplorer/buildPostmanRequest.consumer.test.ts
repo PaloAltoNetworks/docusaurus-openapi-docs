@@ -62,8 +62,7 @@ jest.mock("@theme/ApiExplorer/useApiLayout", () => ({
 
 jest.mock("@theme/ApiItem/hooks", () => ({
   useTypedSelector: (select: (state: any) => any) => select(mockState),
-  useTypedDispatch: (select?: (state: any) => any) =>
-    select ? select(mockState) : mockDispatch,
+  useTypedDispatch: () => mockDispatch,
 }));
 jest.mock("@theme/ApiExplorer/Accept", () => () => null);
 jest.mock("@theme/ApiExplorer/Authorization", () => () => null);
@@ -200,6 +199,44 @@ it("base64-encodes basic auth credentials as UTF-8", () => {
   expect(request.headers.get("Authorization")).toBe(
     `Basic ${Buffer.from("user:pass€word", "utf8").toString("base64")}`
   );
+});
+
+function acceptSections() {
+  return Array.from(host.querySelectorAll("summary")).map(
+    (node) => node.textContent
+  );
+}
+
+it("renders the Accept section when more than one media type is offered", () => {
+  mockState.accept.options = ["application/json", "application/xml"];
+  mockState.contentType = { value: undefined };
+  mockState.body = { type: "empty" };
+  const postman = new sdk.Request({
+    url: "http://example.com/pets",
+    method: "GET",
+  });
+  render(
+    React.createElement(Request, {
+      item: { postman: postman.toJSON(), method: "get" } as any,
+    })
+  );
+  expect(acceptSections()).toContain("Accept");
+});
+
+it("omits the Accept section when only one media type is offered", () => {
+  mockState.accept.options = ["application/json"];
+  mockState.contentType = { value: undefined };
+  mockState.body = { type: "empty" };
+  const postman = new sdk.Request({
+    url: "http://example.com/pets",
+    method: "GET",
+  });
+  render(
+    React.createElement(Request, {
+      item: { postman: postman.toJSON(), method: "get" } as any,
+    })
+  );
+  expect(acceptSections()).not.toContain("Accept");
 });
 
 it("blocks snippet generation for ambiguous uploads and recovers after a field is selected", () => {
