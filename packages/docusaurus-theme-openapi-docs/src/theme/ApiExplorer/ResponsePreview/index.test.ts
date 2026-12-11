@@ -98,12 +98,62 @@ describe("ResponsePreview", () => {
         },
       },
     });
-    expect(view).toContain("External example:");
+    expect(view).toContain("External value:");
     expect(view).toContain(
       '<a href="https://example.com/pet.json" target="_blank" rel="noopener noreferrer">'
     );
     expect(view).not.toContain("No response body");
-    expect(decode(view)).not.toContain('"id": 0');
+    expect(view).toContain(">Remote</option>");
+    expect(view).toContain(">Example (auto)</option>");
+  });
+
+  it("does not add the generated example next to an inline example", () => {
+    const view = markupFor({
+      200: {
+        description: "OK",
+        content: {
+          "application/json": {
+            schema: { type: "object" },
+            examples: {
+              inline: { summary: "Inline", value: { id: 2 } },
+              remote: { summary: "Remote", externalValue: "pet.json" },
+            },
+          },
+        },
+      },
+    });
+    expect(view).not.toContain("Example (auto)");
+  });
+
+  it("links a protocol-relative externalValue", () => {
+    const view = markupFor({
+      200: {
+        description: "OK",
+        content: {
+          "application/json": {
+            examples: {
+              remote: { externalValue: "//cdn.example.com/pet.json" },
+            },
+          },
+        },
+      },
+    });
+    expect(view).toContain('href="//cdn.example.com/pet.json"');
+  });
+
+  it("ignores an externalValue that is not a string", () => {
+    const view = markupFor({
+      200: {
+        description: "OK",
+        content: {
+          "application/json": {
+            examples: { broken: { externalValue: { $ref: "#/x" } } },
+          },
+        },
+      },
+    });
+    expect(view).not.toContain("External value:");
+    expect(view).toContain("No response body");
   });
 
   it("offers the externalValue example next to inline examples", () => {

@@ -11,7 +11,8 @@ import { translate } from "@docusaurus/Translate";
 import CompactSelect from "@theme/ApiExplorer/CompactSelect";
 import useMimeSelection from "@theme/ApiExplorer/useMimeSelection";
 import CodeBlock from "@theme/CodeBlock";
-import { ExternalExample, json2xml } from "@theme/ResponseExamples";
+import ExternalExample, { externalOnlyValue } from "@theme/ExternalExample";
+import { json2xml } from "@theme/ResponseExamples";
 import clsx from "clsx";
 import { sampleResponseFromSchema } from "docusaurus-plugin-openapi-docs/lib/openapi/createResponseExample";
 import format from "xml-formatter";
@@ -117,17 +118,18 @@ function buildMedia(mimeType: string, media: any): PreviewMedia {
   }
   if (media?.examples && typeof media.examples === "object") {
     for (const [key, example] of Object.entries<any>(media.examples)) {
-      if (example?.value === undefined && !example?.externalValue) continue;
+      const externalValue = externalOnlyValue(example);
+      if (example?.value === undefined && !externalValue) continue;
       examples.push({
         key,
         label: example.summary ?? key,
         value: example.value,
-        externalValue:
-          example.value === undefined ? example.externalValue : undefined,
+        externalValue,
       });
     }
   }
-  if (examples.length === 0 && media?.schema) {
+  const hasInlineExample = examples.some((e) => e.externalValue === undefined);
+  if (!hasInlineExample && media?.schema) {
     examples.push({
       key: "schema",
       label: translate({

@@ -8,6 +8,7 @@
 import React from "react";
 
 import { translate } from "@docusaurus/Translate";
+import ExternalExample, { externalOnlyValue } from "@theme/ExternalExample";
 import { ExampleObject } from "@theme/ParamsItem";
 import SchemaTabs from "@theme/SchemaTabs";
 import TabItem from "@theme/TabItem";
@@ -113,6 +114,10 @@ export const renderExamplesRecord = (
     if (!firstExample) {
       return undefined;
     }
+    const external = externalOnlyValue(firstExample);
+    if (external) {
+      return <ExternalExample url={external} />;
+    }
     return renderExample(firstExample.value);
   }
 
@@ -159,9 +164,11 @@ const renderExampleObject = (
           <span>{exampleProperties.description}</span>
         </p>
       )}
-      {exampleProperties.value !== undefined
-        ? renderExample(exampleProperties.value)
-        : undefined}
+      {exampleProperties.value !== undefined ? (
+        renderExample(exampleProperties.value)
+      ) : externalOnlyValue(exampleProperties) ? (
+        <ExternalExample url={externalOnlyValue(exampleProperties)!} />
+      ) : undefined}
     </TabItem>
   );
 };

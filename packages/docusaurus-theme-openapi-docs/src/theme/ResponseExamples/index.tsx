@@ -9,6 +9,7 @@ import React from "react";
 
 import { translate } from "@docusaurus/Translate";
 import CodeSamples from "@theme/CodeSamples";
+import ExternalExample, { externalOnlyValue } from "@theme/ExternalExample";
 import Markdown from "@theme/Markdown";
 import TabItem from "@theme/TabItem";
 import { sampleResponseFromSchema } from "docusaurus-plugin-openapi-docs/lib/openapi/createResponseExample";
@@ -55,28 +56,6 @@ interface ResponseExamplesProps {
   responseExamples: any;
   mimeType: string;
 }
-/**
- * An example that has only an `externalValue`. An absolute http(s) URL is a
- * link; any other value is relative to the spec file, so it shows as text.
- */
-export function ExternalExample({ url }: { url: string }) {
-  return (
-    <p className="openapi-example__external">
-      {translate({
-        id: "theme.openapi.example.externalValue",
-        message: "External example:",
-      })}{" "}
-      {/^https?:\/\//i.test(url) ? (
-        <a href={url} target="_blank" rel="noopener noreferrer">
-          {url}
-        </a>
-      ) : (
-        <code>{url}</code>
-      )}
-    </p>
-  );
-}
-
 export const ResponseExamples: React.FC<ResponseExamplesProps> = ({
   responseExamples,
   mimeType,
@@ -87,7 +66,11 @@ export const ResponseExamples: React.FC<ResponseExamplesProps> = ({
 
   // Map response examples to an array of TabItem elements
   const examplesArray = Object.entries(responseExamples ?? {})
-    .filter(([, exampleValue]) => exampleValue)
+    .filter(
+      ([, exampleValue]: any) =>
+        exampleValue &&
+        (exampleValue.value !== undefined || externalOnlyValue(exampleValue))
+    )
     .map(([exampleName, exampleValue]: any) => {
       const isObject = typeof exampleValue.value === "object";
       const responseExample = isObject
@@ -102,8 +85,8 @@ export const ResponseExamples: React.FC<ResponseExamplesProps> = ({
               {exampleValue.summary}
             </Markdown>
           )}
-          {exampleValue.value === undefined && exampleValue.externalValue ? (
-            <ExternalExample url={exampleValue.externalValue} />
+          {externalOnlyValue(exampleValue) ? (
+            <ExternalExample url={externalOnlyValue(exampleValue)!} />
           ) : (
             <CodeSamples example={responseExample} language={language} />
           )}

@@ -60,7 +60,7 @@ describe("ResponseExamples", () => {
       remote: { externalValue: "https://example.com/pet.json" },
     });
     expect(view).toContain('<section title="remote">');
-    expect(view).toContain("External example:");
+    expect(view).toContain("External value:");
     expect(view).toContain('href="https://example.com/pet.json"');
     expect(view).not.toContain("<pre>");
   });
@@ -72,6 +72,15 @@ describe("ResponseExamples", () => {
     });
     expect(view).toContain("&quot;id&quot;: 1");
     expect(view).toContain("<pre>null</pre>");
-    expect(view).not.toContain("External example:");
+    expect(view).not.toContain("External value:");
+  });
+
+  it("leaves out an example that has neither a value nor an externalValue", () => {
+    const view = markupFor({
+      draft: { summary: "TBD" },
+      inline: { value: { id: 1 } },
+    });
+    expect(view).not.toContain('title="draft"');
+    expect(view).toContain('title="inline"');
   });
 });
