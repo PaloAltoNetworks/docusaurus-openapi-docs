@@ -128,6 +128,37 @@ describe("BodySchema", () => {
     expect(view).not.toContain("openapi-body__examples");
   });
 
+  it("offers no examples when every named example is empty", () => {
+    const view = markupFor({
+      body: {
+        content: {
+          "application/json": {
+            examples: { bare: {}, notes: { description: "x" } },
+          } as any,
+          "application/xml": { schema: objectSchema },
+        },
+      },
+    });
+    expect(view).not.toContain("openapi-body__examples");
+  });
+
+  it("offers examples for a summary-only or external-only named example", () => {
+    for (const example of [
+      { summary: "TBD" },
+      { externalValue: "https://example.com/a.json" },
+    ]) {
+      const view = markupFor({
+        body: {
+          content: {
+            "application/json": { examples: { named: example } } as any,
+            "application/xml": { schema: objectSchema },
+          },
+        },
+      });
+      expect(view).toContain("openapi-body__examples");
+    }
+  });
+
   it("offers examples for an object schema", () => {
     const view = markupFor({
       body: { content: { "application/json": { schema: objectSchema } } },

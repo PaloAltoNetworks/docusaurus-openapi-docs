@@ -57,13 +57,20 @@ function exampleBlocks(media: MediaTypeObject, mediaType: string): string[] {
     const label = example.summary ? `${name} (${example.summary})` : name;
     blocks.push(`Example ${code(label)}:`);
     if (example.description) blocks.push(example.description.trim());
+    const url = externalUrl(example);
     if (example.value !== undefined) {
       blocks.push(exampleBlock(example.value, mediaType));
-    } else if (example.externalValue) {
-      blocks.push(`External value: ${example.externalValue}`);
+    } else if (url) {
+      blocks.push(`External value: ${url}`);
     }
   }
   return blocks;
+}
+
+function externalUrl(example: { externalValue?: unknown } | undefined) {
+  return typeof example?.externalValue === "string"
+    ? example.externalValue.trim()
+    : "";
 }
 
 function indent(text: string, prefix: string): string {
@@ -236,10 +243,13 @@ function formatParameter(param: ParameterObject): string {
     ),
   ];
   for (const [name, example] of Object.entries(param.examples ?? {})) {
+    const url = externalUrl(example);
     if (example?.value !== undefined) {
       lines.push(
         `  Example ${code(name)}: ${code(formatValue(example.value))}`
       );
+    } else if (url) {
+      lines.push(`  Example ${code(name)}: External value: ${url}`);
     }
   }
   return lines.join("\n");

@@ -622,6 +622,30 @@ describe("createApiMarkdown", () => {
     expect(output).toContain("### 204");
   });
 
+  it("lists external-only parameter examples", () => {
+    const output = createApiMarkdown({
+      ...apiItem,
+      api: {
+        ...apiItem.api,
+        parameters: [
+          {
+            name: "filter",
+            in: "query",
+            schema: { type: "string" },
+            examples: {
+              remote: { externalValue: "https://example.com/filter.txt" },
+              draft: { summary: "TBD" },
+            },
+          },
+        ],
+      },
+    } as unknown as ApiPageMetadata);
+    expect(output).toContain(
+      "  Example `remote`: External value: https://example.com/filter.txt"
+    );
+    expect(output).not.toContain("Example `draft`");
+  });
+
   it("includes every section without hidden content", () => {
     const output = createApiMarkdown(apiItem);
     expect(output).toContain("`POST /orders/{storeId}`");

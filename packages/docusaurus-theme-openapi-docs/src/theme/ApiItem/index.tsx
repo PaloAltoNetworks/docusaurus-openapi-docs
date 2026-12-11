@@ -155,7 +155,9 @@ export default function ApiItem(props: Props): JSX.Element {
           // typically rely on `example` / `examples`. See #544 and #1079.
           const firstNamedExample =
             p.examples && typeof p.examples === "object"
-              ? (Object.values(p.examples)[0] as any)?.value
+              ? (Object.values(p.examples) as any[]).find(
+                  (example) => example?.value !== undefined
+                )?.value
               : undefined;
           const prefill =
             p.schema?.default ??

@@ -11,6 +11,7 @@ import { translate } from "@docusaurus/Translate";
 import useApiLayout from "@theme/ApiExplorer/useApiLayout";
 import BodySchema from "@theme/BodySchema";
 import Details from "@theme/Details";
+import { hasInlineExample } from "@theme/ExternalExample";
 import Markdown from "@theme/Markdown";
 import MimeTabs from "@theme/MimeTabs"; // Assume these components exist
 import {
@@ -123,7 +124,7 @@ const RequestSchemaComponent: React.FC<Props> = ({ title, body, style }) => {
                   </TabItem>
                   {firstBody &&
                     !requestExample &&
-                    !requestExamples &&
+                    !hasInlineExample(requestExamples) &&
                     ExampleFromSchema({
                       schema: firstBody,
                       mimeType: mimeType,
@@ -210,7 +211,7 @@ const RequestSchemaComponent: React.FC<Props> = ({ title, body, style }) => {
           </TabItem>
           {firstBody &&
             !requestExample &&
-            !requestExamples &&
+            !hasInlineExample(requestExamples) &&
             ExampleFromSchema({
               schema: firstBody,
               mimeType: randomFirstKey,

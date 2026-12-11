@@ -8,6 +8,7 @@
 import React from "react";
 
 import { translate } from "@docusaurus/Translate";
+import ExternalExample, { externalOnlyValue } from "@theme/ExternalExample";
 import { ExampleObject } from "@theme/ParamsItem";
 import SchemaTabs from "@theme/SchemaTabs";
 import TabItem from "@theme/TabItem";
@@ -106,14 +107,26 @@ export function renderStringArrayExamples(examples: string[]) {
 export const renderExamplesRecord = (
   examples: Record<string, ExampleObject>
 ) => {
-  const exampleEntries = Object.entries(examples);
+  const exampleEntries = Object.entries(examples).filter(
+    ([, example]) =>
+      example?.value !== undefined ||
+      externalOnlyValue(example) !== undefined ||
+      example?.summary ||
+      example?.description
+  );
+  if (exampleEntries.length === 0) {
+    return undefined;
+  }
   // If there's only one example, display it without tabs
   if (exampleEntries.length === 1) {
     const firstExample = exampleEntries[0][1];
-    if (!firstExample) {
-      return undefined;
+    const external = externalOnlyValue(firstExample);
+    if (external) {
+      return <ExternalExample url={external} />;
     }
-    return renderExample(firstExample.value);
+    return firstExample.value === undefined
+      ? undefined
+      : renderExample(firstExample.value);
   }
 
   return (
@@ -144,6 +157,7 @@ const renderExampleObject = (
   exampleName: string,
   exampleProperties: ExampleObject
 ) => {
+  const external = externalOnlyValue(exampleProperties);
   return (
     // @ts-ignore
     <TabItem value={exampleName} label={exampleName} key={exampleName}>
@@ -159,9 +173,12 @@ const renderExampleObject = (
           <span>{exampleProperties.description}</span>
         </p>
       )}
-      {exampleProperties.value !== undefined
-        ? renderExample(exampleProperties.value)
-        : undefined}
+      {external ? (
+        <ExternalExample url={external} />
+      ) : (
+        exampleProperties.value !== undefined &&
+        renderExample(exampleProperties.value)
+      )}
     </TabItem>
   );
 };

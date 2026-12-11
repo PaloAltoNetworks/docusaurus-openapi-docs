@@ -9,6 +9,7 @@ import React from "react";
 
 import { translate } from "@docusaurus/Translate";
 import CodeSamples from "@theme/CodeSamples";
+import ExternalExample, { externalOnlyValue } from "@theme/ExternalExample";
 import Markdown from "@theme/Markdown";
 import TabItem from "@theme/TabItem";
 import { sampleResponseFromSchema } from "docusaurus-plugin-openapi-docs/lib/openapi/createResponseExample";
@@ -65,8 +66,11 @@ export const ResponseExamples: React.FC<ResponseExamplesProps> = ({
 
   // Map response examples to an array of TabItem elements
   const examplesArray = Object.entries(responseExamples ?? {})
-    .filter(([, exampleValue]) => exampleValue)
     .map(([exampleName, exampleValue]: any) => {
+      if (!exampleValue) return null;
+      const external = externalOnlyValue(exampleValue);
+      const hasValue = exampleValue.value !== undefined;
+      if (!hasValue && !external && !exampleValue.summary) return null;
       const isObject = typeof exampleValue.value === "object";
       const responseExample = isObject
         ? JSON.stringify(exampleValue.value, null, 2)
@@ -80,10 +84,17 @@ export const ResponseExamples: React.FC<ResponseExamplesProps> = ({
               {exampleValue.summary}
             </Markdown>
           )}
-          <CodeSamples example={responseExample} language={language} />
+          {external ? (
+            <ExternalExample url={external} />
+          ) : (
+            hasValue && (
+              <CodeSamples example={responseExample} language={language} />
+            )
+          )}
         </TabItem>
       );
-    });
+    })
+    .filter(Boolean);
 
   return examplesArray;
 };

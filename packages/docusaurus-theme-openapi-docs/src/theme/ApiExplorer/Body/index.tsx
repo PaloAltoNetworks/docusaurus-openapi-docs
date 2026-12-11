@@ -383,33 +383,35 @@ function Body({
             </TabItem>
           )}
           {examples &&
-            Object.entries(examples).map(([key, value]) => {
-              return (
-                // @ts-ignore
-                <TabItem label={key} value={key} key={key}>
-                  {Object.entries(schema.properties ?? {}).map(
-                    ([schemaKey, schemaVal]: any) => {
-                      return (
-                        <FormItem key={schemaKey}>
-                          <FormBodyItem
-                            schemaObject={schemaVal}
-                            id={schemaKey}
-                            schema={schema}
-                            exampleValue={value.value?.[schemaKey]}
-                            label={schemaKey}
-                            required={
-                              Array.isArray(schema.required) &&
-                              schema.required.includes(schemaKey)
-                            }
-                            fieldEncoding={encoding?.[schemaKey]?.contentType}
-                          ></FormBodyItem>
-                        </FormItem>
-                      );
-                    }
-                  )}
-                </TabItem>
-              );
-            })}
+            Object.entries(examples)
+              .filter(([, value]) => value?.value !== undefined)
+              .map(([key, value]) => {
+                return (
+                  // @ts-ignore
+                  <TabItem label={key} value={key} key={key}>
+                    {Object.entries(schema.properties ?? {}).map(
+                      ([schemaKey, schemaVal]: any) => {
+                        return (
+                          <FormItem key={schemaKey}>
+                            <FormBodyItem
+                              schemaObject={schemaVal}
+                              id={schemaKey}
+                              schema={schema}
+                              exampleValue={value.value?.[schemaKey]}
+                              label={schemaKey}
+                              required={
+                                Array.isArray(schema.required) &&
+                                schema.required.includes(schemaKey)
+                              }
+                              fieldEncoding={encoding?.[schemaKey]?.contentType}
+                            ></FormBodyItem>
+                          </FormItem>
+                        );
+                      }
+                    )}
+                  </TabItem>
+                );
+              })}
         </SchemaTabs>
       </FormItem>
     );

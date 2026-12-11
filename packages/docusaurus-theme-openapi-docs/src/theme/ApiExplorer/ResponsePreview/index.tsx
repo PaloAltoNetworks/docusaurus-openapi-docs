@@ -11,6 +11,7 @@ import { translate } from "@docusaurus/Translate";
 import CompactSelect from "@theme/ApiExplorer/CompactSelect";
 import useMimeSelection from "@theme/ApiExplorer/useMimeSelection";
 import CodeBlock from "@theme/CodeBlock";
+import ExternalExample, { externalOnlyValue } from "@theme/ExternalExample";
 import { json2xml } from "@theme/ResponseExamples";
 import clsx from "clsx";
 import { sampleResponseFromSchema } from "docusaurus-plugin-openapi-docs/lib/openapi/createResponseExample";
@@ -23,6 +24,7 @@ interface PreviewExample {
   label: string;
   value?: any;
   schema?: any;
+  externalValue?: string;
 }
 
 interface PreviewMedia {
@@ -116,17 +118,20 @@ function buildMedia(mimeType: string, media: any): PreviewMedia {
   }
   if (media?.examples && typeof media.examples === "object") {
     for (const [key, example] of Object.entries<any>(media.examples)) {
-      if (example?.value === undefined) continue;
+      const externalValue = externalOnlyValue(example);
+      if (example?.value === undefined && !externalValue) continue;
       examples.push({
-        key,
+        key: `named:${key}`,
         label: example.summary ?? key,
         value: example.value,
+        externalValue,
       });
     }
   }
-  if (examples.length === 0 && media?.schema) {
-    examples.push({
-      key: "schema",
+  const hasInlinePreview = examples.some((e) => e.externalValue === undefined);
+  if (!hasInlinePreview && media?.schema) {
+    examples.unshift({
+      key: "#schema",
       label: translate({
         id: "theme.openapi.responseExamples.autoExample",
         message: "Example (auto)",
@@ -326,6 +331,8 @@ function ResponsePreview({ responses }: Props) {
           >
             {preview.text}
           </CodeBlock>
+        ) : example?.externalValue ? (
+          <ExternalExample url={example.externalValue} />
         ) : (
           <p className="openapi-response-preview__empty">
             {translate({
