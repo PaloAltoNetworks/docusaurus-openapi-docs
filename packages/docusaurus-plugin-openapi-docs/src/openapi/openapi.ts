@@ -275,7 +275,7 @@ export function createItems(
           ...defaults,
           ...(extensions.length > 0 && { extensions: extensions }),
           tags: operationObject.tags,
-          method,
+          method: httpMethod,
           path,
           servers,
           security,
