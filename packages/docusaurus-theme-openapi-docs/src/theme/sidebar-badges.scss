@@ -68,12 +68,21 @@
   --openapi-badge-color: var(--openapi-badge-delete);
 }
 
+:where(.query) > :where(.menu__link)::before {
+  content: "query";
+  --openapi-badge-color: var(--openapi-badge-get);
+}
+
 :where(.head) > :where(.menu__link)::before {
   content: "head";
 }
 
 :where(.options) > :where(.menu__link)::before {
   content: "opt";
+}
+
+:where(.trace) > :where(.menu__link)::before {
+  content: "trace";
 }
 
 :where(.event) > :where(.menu__link)::before {
