@@ -15,6 +15,7 @@ import Markdown from "@theme/Markdown";
 import MimeTabs from "@theme/MimeTabs"; // Assume these components exist
 import {
   ExampleFromSchema,
+  hasInlineExample,
   ResponseExample,
   ResponseExamples,
 } from "@theme/ResponseExamples";
@@ -123,7 +124,7 @@ const RequestSchemaComponent: React.FC<Props> = ({ title, body, style }) => {
                   </TabItem>
                   {firstBody &&
                     !requestExample &&
-                    !requestExamples &&
+                    !hasInlineExample(requestExamples) &&
                     ExampleFromSchema({
                       schema: firstBody,
                       mimeType: mimeType,
@@ -210,7 +211,7 @@ const RequestSchemaComponent: React.FC<Props> = ({ title, body, style }) => {
           </TabItem>
           {firstBody &&
             !requestExample &&
-            !requestExamples &&
+            !hasInlineExample(requestExamples) &&
             ExampleFromSchema({
               schema: firstBody,
               mimeType: randomFirstKey,

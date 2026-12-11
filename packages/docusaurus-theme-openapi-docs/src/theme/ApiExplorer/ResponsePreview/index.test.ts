@@ -81,13 +81,12 @@ describe("ResponsePreview", () => {
     expect(decode(view)).toContain('"id": 1');
   });
 
-  it("lists an example that has only an externalValue and links to it", () => {
+  it("links to an example that has only an externalValue", () => {
     const view = markupFor({
       200: {
         description: "OK",
         content: {
           "application/json": {
-            schema: { type: "object" },
             examples: {
               remote: {
                 summary: "Remote",
@@ -103,8 +102,31 @@ describe("ResponsePreview", () => {
       '<a href="https://example.com/pet.json" target="_blank" rel="noopener noreferrer">'
     );
     expect(view).not.toContain("No response body");
-    expect(view).toContain(">Remote</option>");
-    expect(view).toContain(">Example (auto)</option>");
+  });
+
+  it("shows the generated example first next to external-only examples", () => {
+    const view = markupFor({
+      200: {
+        description: "OK",
+        content: {
+          "application/json": {
+            schema: { type: "object", properties: { id: { type: "integer" } } },
+            examples: {
+              schema: {
+                summary: "Remote",
+                externalValue: "https://example.com/pet.json",
+              },
+            },
+          },
+        },
+      },
+    });
+    expect(view).not.toContain("External value:");
+    expect(view).toContain("&quot;id&quot;");
+    expect(view.indexOf(">Example (auto)</option>")).toBeGreaterThan(-1);
+    expect(view.indexOf(">Example (auto)</option>")).toBeLessThan(
+      view.indexOf(">Remote</option>")
+    );
   });
 
   it("does not add the generated example next to an inline example", () => {

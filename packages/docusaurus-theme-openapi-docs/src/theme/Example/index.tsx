@@ -107,13 +107,16 @@ export function renderStringArrayExamples(examples: string[]) {
 export const renderExamplesRecord = (
   examples: Record<string, ExampleObject>
 ) => {
-  const exampleEntries = Object.entries(examples);
+  const exampleEntries = Object.entries(examples).filter(
+    ([, example]) =>
+      example?.value !== undefined || externalOnlyValue(example) !== undefined
+  );
+  if (exampleEntries.length === 0) {
+    return undefined;
+  }
   // If there's only one example, display it without tabs
   if (exampleEntries.length === 1) {
     const firstExample = exampleEntries[0][1];
-    if (!firstExample) {
-      return undefined;
-    }
     const external = externalOnlyValue(firstExample);
     if (external) {
       return <ExternalExample url={external} />;
@@ -149,6 +152,7 @@ const renderExampleObject = (
   exampleName: string,
   exampleProperties: ExampleObject
 ) => {
+  const external = externalOnlyValue(exampleProperties);
   return (
     // @ts-ignore
     <TabItem value={exampleName} label={exampleName} key={exampleName}>
@@ -164,11 +168,11 @@ const renderExampleObject = (
           <span>{exampleProperties.description}</span>
         </p>
       )}
-      {exampleProperties.value !== undefined ? (
+      {external ? (
+        <ExternalExample url={external} />
+      ) : (
         renderExample(exampleProperties.value)
-      ) : externalOnlyValue(exampleProperties) ? (
-        <ExternalExample url={externalOnlyValue(exampleProperties)!} />
-      ) : undefined}
+      )}
     </TabItem>
   );
 };

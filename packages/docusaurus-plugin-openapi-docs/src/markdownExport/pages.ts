@@ -240,6 +240,10 @@ function formatParameter(param: ParameterObject): string {
       lines.push(
         `  Example ${code(name)}: ${code(formatValue(example.value))}`
       );
+    } else if (example?.externalValue) {
+      lines.push(
+        `  Example ${code(name)}: External value: ${example.externalValue}`
+      );
     }
   }
   return lines.join("\n");

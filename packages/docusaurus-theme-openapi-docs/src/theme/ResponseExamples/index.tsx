@@ -52,6 +52,13 @@ export function json2xml(o: Record<string, any>, tab: string): string {
   return tab ? xml.replace(/\t/g, tab) : xml.replace(/\t|\n/g, "");
 }
 
+/** Whether a set of named examples has an example with an inline value. */
+export function hasInlineExample(examples: unknown): boolean {
+  return Object.values(examples ?? {}).some(
+    (example: any) => example?.value !== undefined
+  );
+}
+
 interface ResponseExamplesProps {
   responseExamples: any;
   mimeType: string;
@@ -66,12 +73,9 @@ export const ResponseExamples: React.FC<ResponseExamplesProps> = ({
 
   // Map response examples to an array of TabItem elements
   const examplesArray = Object.entries(responseExamples ?? {})
-    .filter(
-      ([, exampleValue]: any) =>
-        exampleValue &&
-        (exampleValue.value !== undefined || externalOnlyValue(exampleValue))
-    )
     .map(([exampleName, exampleValue]: any) => {
+      const external = externalOnlyValue(exampleValue);
+      if (exampleValue?.value === undefined && !external) return null;
       const isObject = typeof exampleValue.value === "object";
       const responseExample = isObject
         ? JSON.stringify(exampleValue.value, null, 2)
@@ -85,14 +89,15 @@ export const ResponseExamples: React.FC<ResponseExamplesProps> = ({
               {exampleValue.summary}
             </Markdown>
           )}
-          {externalOnlyValue(exampleValue) ? (
-            <ExternalExample url={externalOnlyValue(exampleValue)!} />
+          {external ? (
+            <ExternalExample url={external} />
           ) : (
             <CodeSamples example={responseExample} language={language} />
           )}
         </TabItem>
       );
-    });
+    })
+    .filter(Boolean);
 
   return examplesArray;
 };

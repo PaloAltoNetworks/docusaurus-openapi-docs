@@ -14,6 +14,7 @@ import Details from "@theme/Details";
 import Markdown from "@theme/Markdown";
 import {
   ExampleFromSchema,
+  hasInlineExample,
   ResponseExample,
   ResponseExamples,
 } from "@theme/ResponseExamples";
@@ -81,13 +82,13 @@ export default function BodySchema({
 
   const exampleTabs = useMemo(() => {
     if (!examplesOpen || !selected || !media) return undefined;
-    const named =
-      media.examples && Object.keys(media.examples).length > 0
-        ? (ResponseExamples({
-            responseExamples: media.examples,
-            mimeType: selected,
-          }) as React.ReactNode)
-        : null;
+    const namedTabs = media.examples
+      ? (ResponseExamples({
+          responseExamples: media.examples,
+          mimeType: selected,
+        }) as React.ReactNode[])
+      : [];
+    const named = namedTabs.length > 0 ? namedTabs : null;
     const single =
       media.example != null
         ? (ResponseExample({
@@ -96,7 +97,10 @@ export default function BodySchema({
           }) as React.ReactNode)
         : null;
     let auto: React.ReactNode = null;
-    if (schema !== undefined && (!isRequest || (!named && !single))) {
+    if (
+      schema !== undefined &&
+      (!isRequest || (!hasInlineExample(media.examples) && !single))
+    ) {
       try {
         auto = ExampleFromSchema({
           schema,

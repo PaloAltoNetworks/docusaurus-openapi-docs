@@ -130,8 +130,8 @@ function buildMedia(mimeType: string, media: any): PreviewMedia {
   }
   const hasInlineExample = examples.some((e) => e.externalValue === undefined);
   if (!hasInlineExample && media?.schema) {
-    examples.push({
-      key: "schema",
+    examples.unshift({
+      key: "#schema",
       label: translate({
         id: "theme.openapi.responseExamples.autoExample",
         message: "Example (auto)",

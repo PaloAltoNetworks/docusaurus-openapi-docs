@@ -9,7 +9,7 @@
 
 import React from "react";
 
-import { ResponseExamples } from ".";
+import { hasInlineExample, ResponseExamples } from ".";
 
 const {
   renderToStaticMarkup,
@@ -82,5 +82,16 @@ describe("ResponseExamples", () => {
     });
     expect(view).not.toContain('title="draft"');
     expect(view).toContain('title="inline"');
+  });
+});
+
+describe("hasInlineExample", () => {
+  it("is true only when an example has an inline value", () => {
+    expect(hasInlineExample(undefined)).toBe(false);
+    expect(hasInlineExample({ draft: { summary: "TBD" } })).toBe(false);
+    expect(
+      hasInlineExample({ remote: { externalValue: "https://x/a.json" } })
+    ).toBe(false);
+    expect(hasInlineExample({ empty: { value: null } })).toBe(true);
   });
 });
