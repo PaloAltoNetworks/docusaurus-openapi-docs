@@ -573,8 +573,12 @@
     }
   }
 
+  .openapi-schema-sample .openapi-response-preview__header {
+    padding-block: 0.5rem;
+  }
+
   .openapi-schema-sample .openapi-response-preview__code pre {
-    max-height: none;
+    max-height: max(360px, calc(100vh - var(--ifm-navbar-height) - 7rem));
   }
 
   .openapi-response-preview__empty {

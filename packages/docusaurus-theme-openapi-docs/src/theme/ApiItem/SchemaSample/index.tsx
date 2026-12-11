@@ -19,9 +19,13 @@ export interface SchemaSampleProps {
 export default function SchemaSample({
   title,
   sample,
-}: SchemaSampleProps): React.JSX.Element {
+}: SchemaSampleProps): React.JSX.Element | null {
+  const layout = useApiLayout();
+  if (sample === undefined) {
+    return null;
+  }
   const code = JSON.stringify(sample, null, 2);
-  if (useApiLayout() !== "modern") {
+  if (layout !== "modern") {
     return (
       <CodeBlock language="json" title={title}>
         {code}
