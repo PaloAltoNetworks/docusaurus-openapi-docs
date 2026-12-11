@@ -140,6 +140,43 @@ function serverMarkup(
   );
 }
 
+// React logs each missing key warning one time, so this runs before any other
+// render of a list of schema examples.
+describe("schema examples (#1752)", () => {
+  function keyWarnings(element: React.ReactElement): string[] {
+    const error = jest.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      serverMarkup(element, "classic");
+      return error.mock.calls
+        .map((args) => args.map(String).join(" "))
+        .filter((message) => message.includes('unique "key" prop'));
+    } finally {
+      error.mockRestore();
+    }
+  }
+
+  it("gives each example tab of a field a key", () => {
+    const view = keyWarnings(
+      React.createElement(RequestSchema, {
+        title: "Body",
+        body: {
+          content: {
+            "application/json": {
+              schema: {
+                type: "object",
+                properties: {
+                  name: { type: "string", examples: ["Rex", "Fido"] },
+                },
+              } as any,
+            },
+          },
+        },
+      })
+    );
+    expect(view).toEqual([]);
+  });
+});
+
 describe.each(["classic", "modern"] as const)(
   "server rendering (%s layout)",
   (layout) => {

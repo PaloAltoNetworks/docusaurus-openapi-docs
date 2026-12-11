@@ -146,7 +146,7 @@ const renderExampleObject = (
 ) => {
   return (
     // @ts-ignore
-    <TabItem value={exampleName} label={exampleName}>
+    <TabItem value={exampleName} label={exampleName} key={exampleName}>
       {exampleProperties.summary && <p>{exampleProperties.summary}</p>}
       {exampleProperties.description && (
         <p>
