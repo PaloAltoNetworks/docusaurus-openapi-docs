@@ -6,9 +6,9 @@
  * ========================================================================== */
 
 /* Opt-in sidebar HTTP method badges (themeConfig.api.sidebarMethodBadges).
- * Selectors are wrapped in :where() so any site CSS overrides them. */
+ * Selectors and variables are wrapped in :where() so any site CSS overrides them. */
 
-:root {
+:where(:root) {
   --openapi-badge-get: var(--ifm-color-primary);
   --openapi-badge-post: var(--ifm-color-success);
   --openapi-badge-put: var(--ifm-color-info);

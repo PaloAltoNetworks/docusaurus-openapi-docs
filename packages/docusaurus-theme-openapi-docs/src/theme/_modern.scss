@@ -8,8 +8,8 @@
 /* Modern layout (opt-in). Everything is scoped to the API page and the Try it
  * modal; no Docusaurus or Infima global values are changed. */
 
-/* Tokens */
-:is(.openapi-layout--modern, .openapi-try-it) {
+/* Tokens (zero specificity, so site CSS can override them) */
+:where(.openapi-layout--modern, .openapi-try-it) {
   --openapi-modern-radius: 0.875rem;
   --openapi-modern-radius-sm: 0.5rem;
   --openapi-modern-border: var(--ifm-color-emphasis-200);
@@ -28,7 +28,7 @@
   --openapi-modern-panel-width: 30rem;
 }
 
-[data-theme="dark"] :is(.openapi-layout--modern, .openapi-try-it) {
+:where([data-theme="dark"]) :where(.openapi-layout--modern, .openapi-try-it) {
   --openapi-modern-border: rgba(255, 255, 255, 0.08);
   --openapi-modern-surface: rgba(255, 255, 255, 0.02);
 }
