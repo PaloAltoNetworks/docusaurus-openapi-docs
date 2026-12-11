@@ -723,17 +723,22 @@
     font-size: 0.875rem;
     font-weight: var(--ifm-font-weight-semibold);
 
+    // No `translate` here: Lightning CSS drops it from a rule that also sets `transform`.
     &::before {
+      --openapi-examples-caret-size: 0.75rem;
       content: "";
       top: calc(
         var(--openapi-examples-summary-padding-y) +
-          var(--ifm-line-height-base) * 0.5em
+          var(--ifm-line-height-base) *
+          0.5em - var(--openapi-examples-caret-size) / 2
       );
-      top: calc(var(--openapi-examples-summary-padding-y) + 0.5lh);
+      top: calc(
+        var(--openapi-examples-summary-padding-y) +
+          0.5lh - var(--openapi-examples-caret-size) / 2
+      );
       left: 0.875rem;
-      translate: 0 -50%;
-      width: 0.75rem;
-      height: 0.75rem;
+      width: var(--openapi-examples-caret-size);
+      height: var(--openapi-examples-caret-size);
       border: none;
       background: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="16px" height="16px" viewBox="0 0 24 24"><path d="M7.41 15.41L12 10.83l4.59 4.58L18 14l-6-6-6 6z"></path></svg>')
         50% / 1.2rem 1.2rem;
