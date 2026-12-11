@@ -6,7 +6,7 @@
 
 <div align="center">
 
-OpenAPI plugin for generating API reference docs in Docusaurus v3.
+OpenAPI plugin for generating API reference docs in Docusaurus v3 (compatible with [Docusaurus Faster](https://github.com/facebook/docusaurus/issues/10556)).
 
 <img src="https://img.shields.io/badge/dynamic/json?style=for-the-badge&logo=meta&color=blueviolet&label=Docusaurus&query=dependencies%5B%22%40docusaurus%2Fcore%22%5D&url=https%3A%2F%2Fraw.githubusercontent.com%2FPaloAltoNetworks%2Fdocusaurus-openapi-docs%2Fmain%2Fdemo%2Fpackage.json" />
 <br/><br/>
@@ -20,7 +20,7 @@ OpenAPI plugin for generating API reference docs in Docusaurus v3.
 
 <p align="center">
 
-<img src="https://github.com/PaloAltoNetworks/docusaurus-openapi-docs/assets/9343811/d4e75f15-7daf-48d2-a772-a0c49aa25d26" width="900" />
+<img src="https://github.com/user-attachments/assets/38f33ad6-97a9-41de-9e00-31b8298a4e22" width="900" />
 
 </p>
 
@@ -37,6 +37,8 @@ Key Features:
 - **Stylish:** Based on the same [Infima styling framework](https://infima.dev/) that powers the Docusaurus UI.
 - **Flexible:** Supports single, multi and _even micro_ OpenAPI specs.
 - **Extensible:** Recognizes common vendor extensions for customizing your docs. See [Supported Vendor Extensions](#supported-vendor-extensions) for details.
+- **Two layouts:** The classic layout keeps the request form beside every operation. The modern layout shows code samples and response examples, and opens the request form in a "Try it" panel. See [`layout`](#layout).
+- **Readable without JavaScript:** Parameters and schemas render into the static HTML, every field has a link anchor, and an optional markdown version of each page serves AI agents and other text-only clients. See [Markdown export](#markdown-export).
 
 ## Compatibility Matrix
 
@@ -47,6 +49,8 @@ Key Features:
 | 3.0.x (end-of-support)  | `3.0.1 - 3.4.0` |
 | 2.2.3 (end-of-support)  | `2.4.1 - 2.4.3` |
 | 1.7.3 (end-of-support)  | `2.0.1 - 2.2.0` |
+
+Version 5.x requires Node.js 20 or later, the same as Docusaurus 3.10.
 
 ## Quick Start (new Docusaurus site)
 
@@ -178,6 +182,7 @@ The `docusaurus-plugin-openapi-docs` plugin can be configured with the following
 | `showSchemas`        | `boolean` | `null`  | _Optional:_ If set to `true`, generates standalone schema pages and adds them to the sidebar.                                                                                                         |
 | `showInfoPage`       | `boolean` | `true`  | _Optional:_ If set to `false`, disables generation of the info page (overview page with API title and description).                                                                                   |
 | `schemasOnly`        | `boolean` | `false` | _Optional:_ If set to `true`, generates only schema pages (no API endpoint pages). Also available as `--schemas-only` CLI flag.                                                                       |
+| `disableCompression` | `boolean` | `false` | _Optional:_ If set to `true`, writes the operation JSON into the generated MDX as plain JSON instead of compressed, base64-encoded JSON.                                                              |
 | `externalJsonProps`  | `boolean` | `true`  | _Optional:_ If set to `false`, disables externalization of large JSON props. By default, large JSON is written to external files for better build performance.                                        |
 | `markdownExport`     | `boolean` | `null`  | _Optional:_ If set to `true`, the build writes a markdown version of each generated page to `<page>.md`. On by default for specs that use the modern layout. See [Markdown export](#markdown-export). |
 
@@ -208,7 +213,7 @@ The markdown files are written only by `docusaurus build`. They are not availabl
 | `customProps`        | `object`  | `null`  | Additional props for customizing a sidebar item.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | `sidebarGenerators`  | `object`  | `null`  | Optional: Customize sidebar rendering with callback functions.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 
-> You may optionally configure a `sidebarOptions`. In doing so, an individual `sidebar.js` slice with the configured options will be generated within the respective `outputDir`.
+> You may optionally configure a `sidebarOptions`. In doing so, an individual `sidebar.ts` slice with the configured options will be generated within the respective `outputDir`.
 > Use `x-position` vendor extension (or the front matter `position`) on operations to explicitly order sidebar items.
 
 `versions` can be configured with the following options:
@@ -227,16 +232,18 @@ The markdown files are written only by `docusaurus build`. They are not availabl
 
 `markdownGenerators` can be configured with the following options:
 
-| Name                 | Type       | Default | Description                                                                                                                                    |
-| -------------------- | ---------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| `createApiPageMD`    | `function` | `null`  | _Optional:_ Returns a string of the raw markdown body for API pages.<br/><br/>**Function type:** `(pageData: ApiPageMetadata) => string`       |
-| `createInfoPageMD`   | `function` | `null`  | _Optional:_ Returns a string of the raw markdown body for info pages.<br/><br/>**Function type:** `(pageData: InfoPageMetadata) => string`     |
-| `createTagPageMD`    | `function` | `null`  | _Optional:_ Returns a string of the raw markdown body for tag pages.<br/><br/>**Function type:** `(pageData: TagPageMetadata) => string`       |
-| `createSchemaPageMD` | `function` | `null`  | _Optional:_ Returns a string of the raw markdown body for schema pages.<br/><br/>**Function type:** `(pageData: SchemaPageMetadata) => string` |
+| Name                 | Type       | Default | Description                                                                                                                                                                    |
+| -------------------- | ---------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `createApiPageMD`    | `function` | `null`  | _Optional:_ Returns a string of the raw markdown body for API pages.<br/><br/>**Function type:** `(pageData: ApiPageMetadata, parseMarkdown?: MarkdownParser) => string`       |
+| `createInfoPageMD`   | `function` | `null`  | _Optional:_ Returns a string of the raw markdown body for info pages.<br/><br/>**Function type:** `(pageData: InfoPageMetadata, parseMarkdown?: MarkdownParser) => string`     |
+| `createTagPageMD`    | `function` | `null`  | _Optional:_ Returns a string of the raw markdown body for tag pages.<br/><br/>**Function type:** `(pageData: TagPageMetadata, parseMarkdown?: MarkdownParser) => string`       |
+| `createSchemaPageMD` | `function` | `null`  | _Optional:_ Returns a string of the raw markdown body for schema pages.<br/><br/>**Function type:** `(pageData: SchemaPageMetadata, parseMarkdown?: MarkdownParser) => string` |
 
 The default generators load a GFM-aware Markdown parser asynchronously, then render
-pages synchronously. Custom generators still receive one metadata argument and
-return a string.
+pages synchronously. Custom generators receive the page metadata and the optional parser, and return
+a string synchronously. A wrapper around a default generator should forward the
+parser as its second argument. If the runtime prevents parser loading, generation
+uses the legacy cleaner and a later run can retry the import.
 
 For custom code that imports `lib/markdown/utils`, the one-argument `clean(value)`
 form and the `codeFence` / `codeBlock` regex exports are deprecated and retain
@@ -248,8 +255,29 @@ synchronously when rendering descriptions:
 const {
   createMarkdownCleaner,
 } = require("docusaurus-plugin-openapi-docs/lib/markdown/utils");
-const cleanDescription = await createMarkdownCleaner();
-const markdown = cleanDescription(description);
+module.exports = async function createConfig() {
+  const cleanDescription = await createMarkdownCleaner();
+  return {
+    // Other Docusaurus options...
+    plugins: [
+      [
+        "docusaurus-plugin-openapi-docs",
+        {
+          config: {
+            api: {
+              specPath: "openapi.yaml",
+              outputDir: "docs/api",
+              markdownGenerators: {
+                createInfoPageMD: (pageData) =>
+                  cleanDescription(pageData.description),
+              },
+            },
+          },
+        },
+      ],
+    ],
+  };
+};
 ```
 
 ### sidebarGenerators
@@ -286,17 +314,18 @@ petstore: {
 
 The `docusaurus-theme-openapi-docs` theme can be configured with the following options in `themeConfig.api`:
 
-| Name                  | Type      | Default            | Description                                                                                                                                                                                                                                                                                                                       |
-| --------------------- | --------- | ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `proxy`               | `string`  | `null`             | _Optional:_ Site-wide proxy URL to prepend to base URL when performing API requests. Can be overridden per-spec via plugin config.                                                                                                                                                                                                |
-| `authPersistence`     | `string`  | `"sessionStorage"` | _Optional:_ Determines how auth credentials are persisted. Options: `"localStorage"`, `"sessionStorage"`, or `false` to disable persistence entirely.                                                                                                                                                                             |
-| `requestTimeout`      | `number`  | `30000`            | _Optional:_ Request timeout in milliseconds for API requests made from the browser. Defaults to 30 seconds.                                                                                                                                                                                                                       |
-| `requestCredentials`  | `string`  | `"same-origin"`    | _Optional:_ Controls cookie behavior for API requests. Options: `"omit"`, `"same-origin"`, or `"include"`.                                                                                                                                                                                                                        |
-| `schemaExpansion`     | `object`  | `null`             | _Optional:_ Controls the default expansion depth of nested request/response schema trees and (optionally) renders an inline depth control. See [`schemaExpansion`](#schemaexpansion) below.                                                                                                                                       |
-| `sidebarMethodBadges` | `boolean` | `false`            | _Optional:_ Adds HTTP method badges (GET, POST, ...) to API items in the sidebar. The badge styles have zero specificity, so your own sidebar CSS always overrides them.                                                                                                                                                          |
-| `hideTableOfContents` | `boolean` | `false`            | _Optional:_ Hides the desktop table of contents on API and schema pages, so the request and response panels get more width.                                                                                                                                                                                                       |
-| `clientOnlySchemas`   | `boolean` | `false`            | _Optional:_ Renders parameters and request/response schemas only in the browser, as in earlier versions. By default they render into the static HTML, so pages work without JavaScript and search engines and AI agents see the fields. Use this option if a spec or a swizzled schema component fails during `docusaurus build`. |
-| `layout`              | `string`  | `"classic"`        | _Optional:_ API page layout. `"classic"` always shows the request form and response in the right panel. `"modern"` shows code samples and response examples in the right panel, and opens the request form in a "Try it" side panel. See [`layout`](#layout).                                                                     |
+| Name                    | Type      | Default            | Description                                                                                                                                                                                                                                                                                                                       |
+| ----------------------- | --------- | ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `proxy`                 | `string`  | `null`             | _Optional:_ Site-wide proxy URL to prepend to base URL when performing API requests. Can be overridden per-spec via plugin config.                                                                                                                                                                                                |
+| `authPersistence`       | `string`  | `"sessionStorage"` | _Optional:_ Determines how auth credentials are persisted. Options: `"localStorage"`, `"sessionStorage"`, or `false` to disable persistence entirely.                                                                                                                                                                             |
+| `requestTimeout`        | `number`  | `30000`            | _Optional:_ Request timeout in milliseconds for API requests made from the browser. Defaults to 30 seconds.                                                                                                                                                                                                                       |
+| `requestCredentials`    | `string`  | `"same-origin"`    | _Optional:_ Controls cookie behavior for API requests. Options: `"omit"`, `"same-origin"`, or `"include"`.                                                                                                                                                                                                                        |
+| `schemaExpansion`       | `object`  | `null`             | _Optional:_ Controls the default expansion depth of nested request/response schema trees and (optionally) renders an inline depth control. See [`schemaExpansion`](#schemaexpansion) below.                                                                                                                                       |
+| `hideGeneratedSnippets` | `boolean` | `false`            | _Optional:_ Hides the generated code snippets of a language when the operation has `x-codeSamples` for that language. Languages without custom samples keep their generated snippets.                                                                                                                                             |
+| `sidebarMethodBadges`   | `boolean` | `false`            | _Optional:_ Adds HTTP method badges (GET, POST, ...) to API items in the sidebar. The badge styles have zero specificity, so your own sidebar CSS always overrides them.                                                                                                                                                          |
+| `hideTableOfContents`   | `boolean` | `false`            | _Optional:_ Hides the desktop table of contents on API and schema pages, so the request and response panels get more width.                                                                                                                                                                                                       |
+| `clientOnlySchemas`     | `boolean` | `false`            | _Optional:_ Renders parameters and request/response schemas only in the browser, as in earlier versions. By default they render into the static HTML, so pages work without JavaScript and search engines and AI agents see the fields. Use this option if a spec or a swizzled schema component fails during `docusaurus build`. |
+| `layout`                | `string`  | `"classic"`        | _Optional:_ API page layout. `"classic"` always shows the request form and response in the right panel. `"modern"` shows code samples and response examples in the right panel, and opens the request form in a "Try it" side panel. See [`layout`](#layout).                                                                     |
 
 Example:
 
@@ -309,14 +338,14 @@ Example:
       authPersistence: "localStorage",
       requestTimeout: 60000, // 60 seconds
       requestCredentials: "omit", // Prevent cookies from being sent with requests
-      sidebarMethodBadges: true, // Show GET/POST/... badges in the sidebar
-      hideTableOfContents: true, // Give API pages the full content width
-      layout: "modern", // Response examples on the page, request form in a "Try it" panel
       schemaExpansion: {
         enabled: true, // render the inline depth control next to each schema header
         default: 1,    // auto-expand the first level on page load
         max: 4,        // highest numeric depth offered by the control
       },
+      sidebarMethodBadges: true, // Show GET/POST/... badges in the sidebar
+      hideTableOfContents: true, // Give API pages the full content width
+      layout: "modern", // Response examples on the page, request form in a "Try it" panel
     },
   },
 }
@@ -340,7 +369,9 @@ You can set just `{ default: 1 }` to auto-expand the first level on every page l
 `layout` selects how API pages are arranged. Both layouts render the same content and use the same components.
 
 - `"classic"` (default): the request form and the response always show in the right panel.
-- `"modern"`: the right panel shows code samples and response examples. The request form opens in a "Try it" side panel. On narrow screens the code panel moves below the content.
+- `"modern"`: the right panel shows code samples and response examples. The request form opens in a "Try it" side panel. On narrow screens the code panel moves below the content. The code sample and variant that a reader picks are shared by the right panel and the "Try it" panel, and kept for each language across pages.
+
+The [demo site](https://docusaurus-openapi.tryingpan.dev/) has a **Classic** / **Modern** switch in the navbar to compare them.
 
 The layout can be set at four levels. The first one that is set wins:
 
@@ -385,6 +416,18 @@ export default function Root({ children }: { children: React.ReactNode }) {
 
 A value of `undefined` falls through to the page, spec and site settings.
 
+### Links to parameters and schema fields
+
+Every parameter and schema field row has a stable `id` and a "#" link that shows on hover or focus, so you can link to a single field:
+
+| Field               | Anchor                   | Example                  |
+| ------------------- | ------------------------ | ------------------------ |
+| Parameter           | `param-<in>-<name>`      | `#param-query-limit`     |
+| Request body field  | `request-<path>`         | `#request-category.name` |
+| Response body field | `response-<code>-<path>` | `#response-200-data.id`  |
+
+Nested fields join the property names with `.`. When a page opens with a field anchor, the theme expands the collapsed sections and selects the tabs that contain the field, then scrolls to it. Fields inside callbacks have no anchors.
+
 ## Supported Vendor Extensions
 
 The plugin extracts a number of vendor extensions from the OpenAPI spec to enrich the generated docs. The theme renders some of these values as part of the UI.
@@ -423,8 +466,8 @@ Commands:
   write-heading-ids [options] [siteDir] [files...]         Generate heading ids in Markdown content.
   docs:version <version>                                   Tag a new docs version
   gen-api-docs [options] <id>                              Generates OpenAPI docs in MDX file format and sidebar.ts (if enabled).
-  gen-api-docs:version [options] <id:version>              Generates versioned OpenAPI docs in MDX file format, versions.js and sidebar.ts (if
-                                                           enabled).
+  gen-api-docs:version [options] <id:version>              Generates versioned OpenAPI docs in MDX file format, versions.json and sidebar.ts
+                                                           (if enabled).
   clean-api-docs [options] <id>                            Clears the generated OpenAPI docs MDX files and sidebar.ts (if enabled).
   clean-api-docs:version [options] <id:version>            Clears the versioned, generated OpenAPI docs MDX files, versions.json and sidebar.ts
                                                            (if enabled)
@@ -530,13 +573,21 @@ Example:
 yarn docusaurus gen-api-docs:version petstore:all
 ```
 
-> This will generate API docs for all of the OpenAPI specification (OAS) files referenced in your `versions` config and will also generate a `versions.json` file.
+> This will generate API docs for all of the OpenAPI specification (OAS) files referenced in your `versions` config and will also generate a `versions.json` file. It does not generate the current version (the top-level `specPath`); use `gen-api-docs petstore` for that, or `gen-api-docs petstore --all-versions` to generate the current version and all versions in one command.
 
-> Substitute `all` with a specific version ID to generate or clean a specific version. Generating for `all` or a single version ID will automatically update the `versions.json` file.
+> Substitute `all` with a specific version ID (a key under `versions`) to generate or clean a specific version. Generating for `all` or a single version ID will automatically update the `versions.json` file.
+
+Example for one version:
+
+```bash
+yarn docusaurus gen-api-docs:version petstore:1.0.0
+```
+
+For a complete versioning setup, see the [demo configuration](https://github.com/PaloAltoNetworks/docusaurus-openapi-docs/blob/main/demo/docusaurus.config.ts).
 
 ## Developer Quick Start
 
-> Looking to make a contribution? Make sure to check out our contributing guide.
+> Looking to make a contribution? Make sure to check out our [contributing guide](https://github.com/PaloAltoNetworks/docusaurus-openapi-docs/blob/main/CONTRIBUTING.md).
 
 After [forking](https://github.com/PaloAltoNetworks/docusaurus-openapi-docs/fork) the main repository, run the following:
 

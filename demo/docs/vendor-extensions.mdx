@@ -11,7 +11,7 @@ The OpenAPI plugin and theme recognize several [vendor extensions](https://swagg
 
 | Extension | Purpose |
 |-----------|---------|
-| `x-codeSamples` | Provide language specific code snippets for operations. These are displayed in the API Explorer panel. |
+| `x-codeSamples` | Provide language specific code snippets for operations. These are displayed in the code panel, before the generated snippets. |
 | `x-tagGroups` | Group tags in the sidebar navigation. |
 | `x-tags` | Assign tags to schema objects so they appear with tagged operations when `groupPathsBy: tag` is enabled. |
 | `x-position` | Explicit ordering of operations in the generated sidebar. |
@@ -25,7 +25,12 @@ Other ReDoc extensions such as `x-circular-ref`, `x-code-samples` (deprecated), 
 
 ## `x-codeSamples`
 
-`x-codeSamples` attaches one or more author-written code snippets to an operation. Each entry has a `lang`, an optional `label`, and a `source`. The plugin renders one outer tab per language and one inner tab per sample within that language.
+`x-codeSamples` attaches one or more author-written code snippets to an operation. Each entry has a `lang`, an optional `label`, and a `source`.
+
+The `lang` value must match the `codeSampleLanguage` of a language in [`languageTabs`](./customization/languagetabs.mdx) exactly, for example `C#`, `cURL`, `Go`, `Java`, `JavaScript`, `NodeJs`, `PHP`, `Python` or `Shell`. Samples for a language that is not in `languageTabs` are not shown.
+
+- In the classic layout, the code panel shows one tab per language, and one inner tab per sample within that language.
+- In the modern layout, the code card has a language menu. The "Example" menu next to it lists the language's samples first, then its generated variants. The "Example" menu shows only when there is more than one choice.
 
 ### Multiple samples per language
 
@@ -64,4 +69,4 @@ themeConfig: {
 }
 ```
 
-Languages without any custom samples on a given operation continue to show the generated snippets normally. The default is `false`, which preserves existing behavior.
+Languages without any custom samples on a given operation continue to show the generated snippets normally. In the modern layout, the "Example" menu then lists only the samples. The default is `false`, which preserves existing behavior.

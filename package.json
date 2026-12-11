@@ -29,6 +29,7 @@
     "cy:run": "cypress run",
     "cy:open": "cypress open",
     "format": "prettier . --check --ignore-unknown --ignore-path .prettierignore",
+    "docs:sync": "node scripts/sync-docs.js",
     "lint": "eslint . --ignore-path .gitignore --ext .ts,.tsx,.js",
     "test": "NODE_OPTIONS=--experimental-vm-modules jest",
     "test:cypress:dev": "start-server-and-test watch:demo http://localhost:3000 cy:open",
@@ -94,7 +95,7 @@
     "webpack-dev-server": "^5.2.1"
   },
   "engines": {
-    "node": ">=22"
+    "node": ">=20"
   },
   "packageManager": "yarn@1.22.1"
 }

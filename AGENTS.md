@@ -46,6 +46,7 @@ yarn test
 
 - `yarn` – install dependencies
 - `yarn build-packages` – compile all packages
+- `yarn docs:sync` – regenerate the plugin README and the demo overview page after editing `README.md`
 
 ## Versioning and Releases
 
@@ -145,11 +146,7 @@ Brief summary of the most significant changes in this release (1-3 sentences).
 
 #### Step 3: Update Documentation (if needed)
 
-Review and update version references in:
-
-- `README.md`
-- `packages/docusaurus-plugin-openapi-docs/README.md`
-- `demo/docs/intro.mdx`
+Review and update version references (for example the compatibility matrix) in `README.md`, then run `yarn docs:sync`. It regenerates `packages/docusaurus-plugin-openapi-docs/README.md` and `demo/docs/intro.mdx` from `README.md`; do not edit those two files directly. `yarn test` fails when they are out of date.
 
 #### Step 4: Commit and Open a PR
 

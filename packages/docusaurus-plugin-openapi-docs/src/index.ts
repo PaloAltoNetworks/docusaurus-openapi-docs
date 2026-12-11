@@ -905,7 +905,7 @@ custom_edit_url: null
       cli
         .command(`gen-api-docs:version`)
         .description(
-          `Generates versioned OpenAPI docs in MDX file format, versions.js and sidebar.ts (if enabled).`
+          `Generates versioned OpenAPI docs in MDX file format, versions.json and sidebar.ts (if enabled).`
         )
         .usage("<id:version>")
         .arguments("<id:version>")

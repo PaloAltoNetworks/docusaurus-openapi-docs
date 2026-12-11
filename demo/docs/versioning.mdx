@@ -22,29 +22,63 @@ The OpenAPI Docs plugin versioning system is driven by the CLI and is not unlike
 For details around how to configure versioning see the [Plugin Configuration Options](./intro.mdx#plugin-configuration-options) and [Versioning](./intro.mdx#versioning-openapi-docs) guides.
 :::
 
+### Configuration
+
+The top-level options of a config entry describe the current version (`version`, `label`, `baseUrl` and `downloadUrl`). Add the other versions under `versions`, keyed by version ID. A version entry accepts only `specPath`, `outputDir`, `label`, `baseUrl` and `downloadUrl`; it inherits all other options, such as `sidebarOptions`, from the parent entry. This is the versioned Petstore config of this demo site:
+
+```ts title="docusaurus.config.ts"
+petstore_versioned: {
+  specPath: "examples/petstore.yaml",
+  outputDir: "docs/petstore_versioned", // No trailing slash
+  sidebarOptions: {
+    groupPathsBy: "tag",
+    categoryLinkSource: "tag",
+  },
+  version: "2.0.0", // Current version
+  label: "v2.0.0", // Current version label
+  baseUrl: "/petstore_versioned/swagger-petstore-yaml", // Leading slash is important
+  versions: {
+    "1.0.0": {
+      specPath: "examples/petstore-1.0.0.yaml",
+      outputDir: "docs/petstore_versioned/1.0.0", // No trailing slash
+      label: "v1.0.0",
+      baseUrl: "/petstore_versioned/1.0.0/swagger-petstore-yaml", // Leading slash is important
+    },
+  },
+},
+```
+
 ### Generating and Cleaning
 
-Generating versioned API docs example:
+The `<id>:<version>` argument uses the config key and a key under `versions`.
+
+Generating one version:
 
 ```bash
-yarn docusaurus gen-api-docs:version petstore:1.0.0
+yarn docusaurus gen-api-docs:version petstore_versioned:1.0.0
 ```
 
-Cleaning versioned API docs example:
+Cleaning one version:
 
 ```bash
-yarn docusaurus clean-api-docs:version petstore:1.0.0
+yarn docusaurus clean-api-docs:version petstore_versioned:1.0.0
 ```
 
-Generating all Petstore versioned API docs:
+Generating all versions under `versions`:
 
 ```bash
-yarn docusaurus gen-api-docs:version petstore:all
+yarn docusaurus gen-api-docs:version petstore_versioned:all
+```
+
+`gen-api-docs:version` does not generate the current version. Use `gen-api-docs`, or add `--all-versions` to generate the current version and all versions in one command:
+
+```bash
+yarn docusaurus gen-api-docs petstore_versioned --all-versions
 ```
 
 ### `versions.json`
 
-The `versions.json` file contains metadata that could be useful for building UI navigation and breadcrumb components. It is generated and written each time `gen-api-docs:version` is executed, whether for a specific version `id` or `all` versions. It is only automatically deleted when `yarn docusaurus clean-api-docs:version <your-api-config-key>:all` is executed. When attempting to remove or cleanup versions there are some details to keep in mind:
+The `versions.json` file contains metadata that could be useful for building UI navigation and breadcrumb components. It is written to the parent `outputDir` each time `gen-api-docs:version` is executed, whether for a specific version `id` or `all` versions. It is only automatically deleted when `yarn docusaurus clean-api-docs:version <your-api-config-key>:all` is executed. When attempting to remove or cleanup versions there are some details to keep in mind:
 
 - Removing/deleting a version will require multiple steps.
   - **Step 1**: Run the appropriate `clean-api-docs:version` command.
@@ -57,7 +91,7 @@ The OpenAPI Docs plugin will **not** delete a versioned `outputDir` after execut
 :::
 
 :::note
-In the future, we may decide to introduce a separate command for generating/updating the `versioning.json` file. For now, you can run the `gen-api-docs:version` command for any version, including `all`, to trigger the update.
+In the future, we may decide to introduce a separate command for generating/updating the `versions.json` file. For now, you can run the `gen-api-docs:version` command for any version, including `all`, to trigger the update.
 :::
 
 ## UI Helpers
@@ -72,20 +106,18 @@ Although convenient, `html` sidebar items are somewhat limited in terms of rende
 
 ### Version selector
 
-As the name implies, this utility will generate a pure HTML version selector base on the `versions.json` file.
+As the name implies, this utility will generate a pure HTML version selector based on the `versions.json` file.
 
 Import:
 
-```javascript
-const {
-  versionSelector
-} = require("docusaurus-plugin-openapi-docs/lib/sidebars/utils"); // imports utility
-const petstoreVersions = require("./docs/petstore/versions.json"); // imports Petstore versions.json
+```ts title="sidebars.ts"
+import { versionSelector } from "docusaurus-plugin-openapi-docs/lib/sidebars/utils";
+import petstoreVersions from "./docs/petstore_versioned/versions.json";
 ```
 
 Add to existing sidebar:
 
-```javascript
+```ts
 {
   type: "html",
   defaultStyle: true,
@@ -100,15 +132,13 @@ As the name implies, this utility will generate a pure HTML crumb to help users 
 
 Import:
 
-```javascript
-const {
-  versionCrumb
-} = require("docusaurus-plugin-openapi-docs/lib/sidebars/utils");
+```ts title="sidebars.ts"
+import { versionCrumb } from "docusaurus-plugin-openapi-docs/lib/sidebars/utils";
 ```
 
 Add to existing sidebar:
 
-```javascript
+```ts
 {
   type: "html",
   defaultStyle: true,
