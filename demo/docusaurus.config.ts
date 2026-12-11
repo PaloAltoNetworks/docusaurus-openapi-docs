@@ -269,8 +269,9 @@ const config: Config = {
       indexName: "docusaurus-openapi",
     },
     announcementBar: {
-      id: "announcementBar_2",
-      content: "v5.0.0 is now available! Requires Docusaurus 3.10.0+",
+      id: "announcementBar_3",
+      content:
+        'v5.3.0 is now available, with an opt-in modern API layout! <a href="https://github.com/PaloAltoNetworks/docusaurus-openapi-docs/releases/tag/v5.3.0">Release notes</a>',
     },
     api: {
       sidebarMethodBadges: true,
