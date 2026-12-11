@@ -247,12 +247,12 @@
 }
 
 /* Modern layout (opt-in). The Try it drawer is portaled outside the layout. */
-:is(.openapi-layout--modern, .openapi-try-it) {
+:where(.openapi-layout--modern, .openapi-try-it) {
   --openapi-explorer-font-size-input: 0.875rem;
   --openapi-explorer-font-size-code: 0.8125rem;
 }
 
-[data-theme="dark"] :is(.openapi-layout--modern, .openapi-try-it) {
+:where([data-theme="dark"]) :where(.openapi-layout--modern, .openapi-try-it) {
   --openapi-required: var(--ifm-color-danger-lighter);
   --openapi-deprecated: var(--ifm-color-warning-light);
   --openapi-nullable: var(--ifm-color-info-light);
