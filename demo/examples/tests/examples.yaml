@@ -221,6 +221,46 @@ paths:
         "204":
           description: no content
 
+  /requestBody/mediaTypeObject/externalValue:
+    post:
+      tags:
+        - examples
+      summary: externalValue examples of media type object
+      description: "Named examples that have only an externalValue, next to an inline example."
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+            examples:
+              inline:
+                summary: Inline example
+                value:
+                  name: "John Doe"
+              remote:
+                summary: Person from an external file
+                externalValue: "https://example.com/examples/person.json"
+      responses:
+        "200":
+          description: ok
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: integer
+              examples:
+                remote:
+                  summary: Created item from an external file
+                  externalValue: "https://example.com/examples/created.json"
+                relative:
+                  summary: Created item from a relative file
+                  externalValue: "examples/created.json"
+
   /requestBody/schema/example:
     post:
       tags:

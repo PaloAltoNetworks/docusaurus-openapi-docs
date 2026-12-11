@@ -573,6 +573,13 @@
     font-size: 0.8125rem;
     font-style: italic;
   }
+
+  .openapi-response-preview__body .openapi-example__external {
+    margin-bottom: 0.75rem;
+    padding: 0 0.5rem 0.5rem;
+    font-size: 0.8125rem;
+    overflow-wrap: anywhere;
+  }
 }
 
 /* Section headings: plain titles with a divider, no caret */

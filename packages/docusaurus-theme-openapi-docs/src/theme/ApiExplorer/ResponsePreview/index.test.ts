@@ -81,6 +81,79 @@ describe("ResponsePreview", () => {
     expect(decode(view)).toContain('"id": 1');
   });
 
+  it("lists an example that has only an externalValue and links to it", () => {
+    const view = markupFor({
+      200: {
+        description: "OK",
+        content: {
+          "application/json": {
+            schema: { type: "object" },
+            examples: {
+              remote: {
+                summary: "Remote",
+                externalValue: "https://example.com/pet.json",
+              },
+            },
+          },
+        },
+      },
+    });
+    expect(view).toContain("External example:");
+    expect(view).toContain(
+      '<a href="https://example.com/pet.json" target="_blank" rel="noopener noreferrer">'
+    );
+    expect(view).not.toContain("No response body");
+    expect(decode(view)).not.toContain('"id": 0');
+  });
+
+  it("offers the externalValue example next to inline examples", () => {
+    const view = markupFor({
+      200: {
+        description: "OK",
+        content: {
+          "application/json": {
+            examples: {
+              inline: { summary: "Inline", value: { id: 2 } },
+              remote: { summary: "Remote", externalValue: "pet.json" },
+            },
+          },
+        },
+      },
+    });
+    expect(view).toContain(">Inline</option>");
+    expect(view).toContain(">Remote</option>");
+  });
+
+  it("shows a relative externalValue as text, not as a link", () => {
+    const view = markupFor({
+      200: {
+        description: "OK",
+        content: {
+          "application/json": {
+            examples: { remote: { externalValue: "examples/pet.json" } },
+          },
+        },
+      },
+    });
+    expect(view).toContain("<code>examples/pet.json</code>");
+    expect(view).not.toContain('href="examples/pet.json"');
+  });
+
+  it("does not link an externalValue with another scheme", () => {
+    const view = markupFor({
+      200: {
+        description: "OK",
+        content: {
+          "application/json": {
+            // eslint-disable-next-line no-script-url -- the value under test
+            examples: { remote: { externalValue: "javascript:alert(1)" } },
+          },
+        },
+      },
+    });
+    expect(view).not.toContain("href=");
+  });
+
   it("shows a sampled XML example as XML", () => {
     const view = markupFor(
       {

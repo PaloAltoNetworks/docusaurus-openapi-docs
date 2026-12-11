@@ -11,7 +11,7 @@ import { translate } from "@docusaurus/Translate";
 import CompactSelect from "@theme/ApiExplorer/CompactSelect";
 import useMimeSelection from "@theme/ApiExplorer/useMimeSelection";
 import CodeBlock from "@theme/CodeBlock";
-import { json2xml } from "@theme/ResponseExamples";
+import { ExternalExample, json2xml } from "@theme/ResponseExamples";
 import clsx from "clsx";
 import { sampleResponseFromSchema } from "docusaurus-plugin-openapi-docs/lib/openapi/createResponseExample";
 import format from "xml-formatter";
@@ -23,6 +23,7 @@ interface PreviewExample {
   label: string;
   value?: any;
   schema?: any;
+  externalValue?: string;
 }
 
 interface PreviewMedia {
@@ -116,11 +117,13 @@ function buildMedia(mimeType: string, media: any): PreviewMedia {
   }
   if (media?.examples && typeof media.examples === "object") {
     for (const [key, example] of Object.entries<any>(media.examples)) {
-      if (example?.value === undefined) continue;
+      if (example?.value === undefined && !example?.externalValue) continue;
       examples.push({
         key,
         label: example.summary ?? key,
         value: example.value,
+        externalValue:
+          example.value === undefined ? example.externalValue : undefined,
       });
     }
   }
@@ -326,6 +329,8 @@ function ResponsePreview({ responses }: Props) {
           >
             {preview.text}
           </CodeBlock>
+        ) : example?.externalValue ? (
+          <ExternalExample url={example.externalValue} />
         ) : (
           <p className="openapi-response-preview__empty">
             {translate({
