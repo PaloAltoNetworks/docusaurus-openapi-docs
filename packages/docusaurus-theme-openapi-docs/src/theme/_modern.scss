@@ -578,7 +578,7 @@
   }
 
   .openapi-schema-sample .openapi-response-preview__code pre {
-    max-height: max(360px, calc(100vh - var(--ifm-navbar-height) - 7rem));
+    max-height: max(20rem, calc(100vh - var(--ifm-navbar-height) - 7rem));
   }
 
   .openapi-response-preview__empty {
@@ -587,6 +587,18 @@
     color: var(--ifm-color-emphasis-700);
     font-size: 0.8125rem;
     font-style: italic;
+  }
+}
+
+// The sticky right panel scrolls, so the schema sample needs no cap of its own.
+@media (min-width: 997px) {
+  @container not (max-width: 56rem) {
+    .openapi-layout--modern
+      .openapi-schema-sample
+      .openapi-response-preview__code
+      pre {
+      max-height: none;
+    }
   }
 }
 
