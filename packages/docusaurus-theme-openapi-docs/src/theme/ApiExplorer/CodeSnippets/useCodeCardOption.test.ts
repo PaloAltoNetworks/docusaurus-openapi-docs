@@ -137,13 +137,16 @@ describe("useCodeCardOption", () => {
     );
     expect(shown("panel")).toBe("variant:requests");
     expect(JSON.parse(mockStorage.get(CODE_CARD_STORAGE_KEY)!)).toEqual({
-      python: "variant:requests",
-      java: "variant:unirest",
+      python: { option: "variant:requests", withSamples: false },
+      java: { option: "variant:unirest", withSamples: false },
     });
   });
 
   it("keeps the reader's choice when storage cannot be written", () => {
-    mockStorage.set(CODE_CARD_STORAGE_KEY, '{"python":"variant:http.client"}');
+    mockStorage.set(
+      CODE_CARD_STORAGE_KEY,
+      '{"python":{"option":"variant:http.client"}}'
+    );
     mockState.failWrites = true;
     mount(React.createElement(Card, { id: "panel", language: python }));
     expect(shown("panel")).toBe("variant:http.client");
@@ -166,6 +169,36 @@ describe("useCodeCardOption", () => {
       )
     );
     expect(shown("panel")).toBe("variant:axios");
+  });
+
+  it("keeps a choice that storage could not save when another language is stored", () => {
+    mount(React.createElement(Card, { id: "panel", language: python }));
+    mockState.failWrites = true;
+    act(() => selectors.panel("variant:requests"));
+    mockState.failWrites = false;
+    mount(React.createElement(Card, { id: "other", language: java }));
+    act(() => selectors.other("variant:unirest"));
+    expect(shown("panel")).toBe("variant:requests");
+  });
+
+  it("shows the other card's new choice at once, without its own old choice first", () => {
+    const seen: (string | null | undefined)[] = [];
+    function Watched() {
+      const [option, select] = useCodeCardOption(
+        python,
+        codeCardOptions(python),
+        true
+      );
+      selectors.watched = select;
+      seen.push(option);
+      return null;
+    }
+    mount(React.createElement(Watched));
+    mount(React.createElement(Card, { id: "drawer", language: python }));
+    act(() => selectors.watched("variant:requests"));
+    seen.length = 0;
+    act(() => selectors.drawer("variant:http.client"));
+    expect(seen).toEqual(["variant:http.client"]);
   });
 
   it("does not use storage when disabled", () => {

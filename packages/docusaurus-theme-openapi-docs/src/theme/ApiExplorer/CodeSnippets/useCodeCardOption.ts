@@ -5,15 +5,15 @@
  * LICENSE file in the root directory of this source tree.
  * ========================================================================== */
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 import { useStorageSlot } from "@docusaurus/theme-common";
 
 import type { Language } from "./code-snippets-types";
 import type { CodeCardOption } from "./CodeCard";
 import {
-  readStoredOptions,
   resolveCodeCardOption,
+  storedCodeCardOption,
   writeStoredOption,
 } from "./codeCardOptions";
 
@@ -21,10 +21,10 @@ export const CODE_CARD_STORAGE_KEY = "docusaurus.openapi.code-card";
 
 /**
  * The selected code card option, shared by every code card on the page (the
- * right panel and the Try it drawer) and kept across pages. The storage key
- * is constant because a storage slot keeps the key it was created with. The
- * local choice covers storage that cannot be written; any change to the
- * stored value replaces it.
+ * right panel and the Try it drawer) and kept across pages. All languages
+ * share one storage key, because a storage slot keeps the key it was created
+ * with. The local choice covers storage that cannot be written: it applies
+ * while the stored option it replaced does not change.
  */
 export default function useCodeCardOption(
   language: Language | undefined,
@@ -34,25 +34,28 @@ export default function useCodeCardOption(
   const [stored, storedSlot] = useStorageSlot(
     enabled ? CODE_CARD_STORAGE_KEY : null
   );
-  const [local, setLocal] = useState<{ language: string; value: string }>();
+  const [local, setLocal] = useState<{
+    language: string;
+    value: string;
+    replaced: string | undefined;
+  }>();
 
-  useEffect(() => {
-    setLocal(undefined);
-  }, [stored]);
+  const storedOption = language
+    ? storedCodeCardOption(language, stored)
+    : undefined;
+  const localOption =
+    local?.language === language?.language && local?.replaced === storedOption
+      ? local?.value
+      : undefined;
 
   const option = language
-    ? resolveCodeCardOption(
-        language,
-        options,
-        local?.language === language.language ? local.value : undefined,
-        readStoredOptions(stored)[language.language]
-      )
+    ? resolveCodeCardOption(language, options, localOption, storedOption)
     : undefined;
 
   const select = (value: string) => {
     if (!language) return;
-    setLocal({ language: language.language, value });
-    storedSlot.set(writeStoredOption(stored, language.language, value));
+    setLocal({ language: language.language, value, replaced: storedOption });
+    storedSlot.set(writeStoredOption(storedSlot.get(), language, value));
   };
 
   return [option, select];

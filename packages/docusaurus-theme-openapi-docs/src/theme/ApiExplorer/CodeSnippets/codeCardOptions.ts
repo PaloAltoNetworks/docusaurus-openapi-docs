@@ -63,16 +63,29 @@ export function codeCardSampleSource(language: Language, name: string): string {
   return language.samplesSources?.[language.samples?.indexOf(name) ?? -1] ?? "";
 }
 
-/** The stored choices: one option per language, in one storage value. */
-export function readStoredOptions(raw: string | null): Record<string, string> {
+/**
+ * A stored choice. `withSamples` tells whether the language had code samples
+ * when the reader chose it.
+ */
+export interface StoredCodeCardOption {
+  option: string;
+  withSamples: boolean;
+}
+
+/** The stored choices: one per language, in one storage value. */
+export function readStoredOptions(
+  raw: string | null
+): Record<string, StoredCodeCardOption> {
   try {
     const parsed = raw ? JSON.parse(raw) : undefined;
     if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
       return {};
     }
     return Object.fromEntries(
-      Object.entries(parsed).filter(
-        (entry): entry is [string, string] => typeof entry[1] === "string"
+      Object.entries(parsed).flatMap(([language, entry]: [string, any]) =>
+        typeof entry?.option === "string"
+          ? [[language, { option: entry.option, withSamples: !!entry.withSamples }]]
+          : []
       )
     );
   } catch {
@@ -82,8 +95,31 @@ export function readStoredOptions(raw: string | null): Record<string, string> {
 
 export function writeStoredOption(
   raw: string | null,
-  language: string,
+  language: Language,
   option: string
 ): string {
-  return JSON.stringify({ ...readStoredOptions(raw), [language]: option });
+  return JSON.stringify({
+    ...readStoredOptions(raw),
+    [language.language]: { option, withSamples: !!language.samples?.length },
+  });
+}
+
+/**
+ * The stored option of a language. A generated variant chosen where the
+ * language had no code samples does not replace the code samples of a page.
+ */
+export function storedCodeCardOption(
+  language: Language,
+  raw: string | null
+): string | undefined {
+  const entry = readStoredOptions(raw)[language.language];
+  if (
+    !entry ||
+    (!entry.withSamples &&
+      language.samples?.length &&
+      parseCodeCardOption(entry.option).kind === "variant")
+  ) {
+    return undefined;
+  }
+  return entry.option;
 }

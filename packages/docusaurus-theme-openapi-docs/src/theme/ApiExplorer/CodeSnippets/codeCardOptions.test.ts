@@ -12,6 +12,7 @@ import {
   parseCodeCardOption,
   readStoredOptions,
   resolveCodeCardOption,
+  storedCodeCardOption,
   writeStoredOption,
 } from "./codeCardOptions";
 
@@ -149,29 +150,58 @@ describe("codeCardSampleSource", () => {
 });
 
 describe("stored options", () => {
+  const java: Language = { ...python, language: "java", highlight: "java" };
+
   it("reads one option per language", () => {
     expect(
-      readStoredOptions('{"python":"variant:requests","java":"variant:okhttp"}')
-    ).toEqual({ python: "variant:requests", java: "variant:okhttp" });
+      readStoredOptions(
+        '{"python":{"option":"variant:requests","withSamples":true},"java":{"option":"variant:okhttp"}}'
+      )
+    ).toEqual({
+      python: { option: "variant:requests", withSamples: true },
+      java: { option: "variant:okhttp", withSamples: false },
+    });
   });
 
-  it("ignores values that are not a map of strings", () => {
+  it("ignores values that are not a map of options", () => {
     expect(readStoredOptions(null)).toEqual({});
     expect(readStoredOptions("not json")).toEqual({});
     expect(readStoredOptions('["variant:requests"]')).toEqual({});
     expect(readStoredOptions('"variant:requests"')).toEqual({});
-    expect(readStoredOptions('{"python":1,"go":"variant:native"}')).toEqual({
-      go: "variant:native",
-    });
+    expect(
+      readStoredOptions(
+        '{"python":"variant:requests","java":{"option":1},"go":{"option":"variant:native"}}'
+      )
+    ).toEqual({ go: { option: "variant:native", withSamples: false } });
   });
 
-  it("writes one language and keeps the others", () => {
-    const raw = writeStoredOption(null, "python", "variant:requests");
+  it("writes one language, records whether it had samples, and keeps the others", () => {
+    const raw = writeStoredOption(null, python, "variant:requests");
     expect(
-      readStoredOptions(writeStoredOption(raw, "java", "variant:okhttp"))
-    ).toEqual({ python: "variant:requests", java: "variant:okhttp" });
+      readStoredOptions(writeStoredOption(raw, java, "variant:okhttp"))
+    ).toEqual({
+      python: { option: "variant:requests", withSamples: false },
+      java: { option: "variant:okhttp", withSamples: false },
+    });
     expect(
-      readStoredOptions(writeStoredOption(raw, "python", "sample:python-sdk"))
-    ).toEqual({ python: "sample:python-sdk" });
+      readStoredOptions(writeStoredOption(raw, withSamples, "sample:python-sdk"))
+    ).toEqual({ python: { option: "sample:python-sdk", withSamples: true } });
+  });
+
+  it("does not let a variant chosen without samples replace the samples of a page", () => {
+    const raw = writeStoredOption(null, python, "variant:http.client");
+    expect(storedCodeCardOption(python, raw)).toBe("variant:http.client");
+    expect(storedCodeCardOption(withSamples, raw)).toBeUndefined();
+  });
+
+  it("keeps a variant chosen over samples on every page", () => {
+    const raw = writeStoredOption(null, withSamples, "variant:http.client");
+    expect(storedCodeCardOption(withSamples, raw)).toBe("variant:http.client");
+    expect(storedCodeCardOption(python, raw)).toBe("variant:http.client");
+  });
+
+  it("keeps a stored sample", () => {
+    const raw = writeStoredOption(null, withSamples, "sample:python-cli:v2");
+    expect(storedCodeCardOption(withSamples, raw)).toBe("sample:python-cli:v2");
   });
 });

@@ -236,6 +236,9 @@ function CodeSnippets({
     if (language && !!language.sample) {
       setCodeSampleCodeText(getCodeSampleSourceFromLanguage(language));
     }
+    if (cardSample !== undefined) {
+      return;
+    }
 
     if (language && !!language.options) {
       codegen.convert(
@@ -287,6 +290,7 @@ function CodeSnippets({
     server,
     cleanedPostmanRequest,
     mergedLangs,
+    cardSample,
     cardVariant,
   ]);
   // no dependencies was intentionally set for this particular hook. it's safe as long as if conditions are set
