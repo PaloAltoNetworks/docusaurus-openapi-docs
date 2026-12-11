@@ -589,16 +589,17 @@
     }
 
     > .openapi-markdown__details > summary {
-      --openapi-section-summary-padding-bottom: 0.75rem;
       display: flex;
       align-items: center;
       gap: 0.5rem;
-      padding: 0 0 var(--openapi-section-summary-padding-bottom) 1.25rem;
+      padding: 0 0 0.75rem;
       border-bottom: 1px solid var(--openapi-modern-border);
       font-size: 1.125rem;
 
       &::before {
-        top: calc((100% - var(--openapi-section-summary-padding-bottom)) / 2);
+        position: static;
+        flex: none;
+        translate: none;
       }
 
       h3,
@@ -829,6 +830,7 @@
         );
         top: calc(var(--openapi-schema-toggle-padding-y) + 0.5lh);
         left: 1rem;
+        translate: 0 -50%;
         opacity: 0.55;
       }
 

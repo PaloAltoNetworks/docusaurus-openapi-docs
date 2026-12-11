@@ -31,10 +31,7 @@
   --docusaurus-details-decoration-color: var(--ifm-font-color-base) !important;
 }
 
-/* Variants position the caret by its center: they set only `top`. */
-details.openapi-markdown__details > summary::before {
-  top: 50%;
-  translate: 0 -50%;
+.openapi-markdown__details > summary::before {
   content: "";
   background: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="16px" height="16px" viewBox="0 0 24 24"><path d="M7.41 15.41L12 10.83l4.59 4.58L18 14l-6-6-6 6z"></path></svg>')
     50% / 1.2rem 1.2rem;
@@ -45,6 +42,13 @@ details.openapi-markdown__details > summary::before {
   transition: transform var(--ifm-transition-fast) linear !important;
   border: none !important;
   transform-origin: unset !important;
+}
+
+/* Variants position the caret by its center: they set only `top`. */
+details.openapi-markdown__details:not(:where(.openapi-schema__children))
+  > summary::before {
+  top: 50%;
+  translate: 0 -50%;
 }
 
 .openapi-markdown__details ul {
