@@ -50,6 +50,8 @@ const bodyContentTypesTest =
   "<rootDir>/packages/docusaurus-theme-openapi-docs/src/theme/ApiExplorer/Body/index.test.ts";
 const ssrTest =
   "<rootDir>/packages/docusaurus-theme-openapi-docs/src/theme/RequestSchema/ssr.test.ts";
+const codeCardOptionTest =
+  "<rootDir>/packages/docusaurus-theme-openapi-docs/src/theme/ApiExplorer/CodeSnippets/useCodeCardOption.test.ts";
 const requestBodyTest =
   "<rootDir>/packages/docusaurus-theme-openapi-docs/src/theme/ApiExplorer/buildPostmanRequest.consumer.test.ts";
 const samplerModule =
@@ -97,7 +99,14 @@ module.exports = {
         bodyContentTypesTest.replace(/\./g, "\\.") + "$",
         requestBodyTest.replace(/\./g, "\\.") + "$",
         ssrTest.replace(/\./g, "\\.") + "$",
+        codeCardOptionTest.replace(/\./g, "\\.") + "$",
       ],
+    },
+    {
+      ...config,
+      displayName: "code-card",
+      testEnvironment: "jsdom",
+      testMatch: [codeCardOptionTest],
     },
     {
       ...config,

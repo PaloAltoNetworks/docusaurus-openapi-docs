@@ -1,6 +1,3 @@
-/**
- * @jest-environment jsdom
- */
 /* ============================================================================
  * Copyright (c) Palo Alto Networks
  *
