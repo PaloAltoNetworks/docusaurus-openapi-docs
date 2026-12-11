@@ -12,6 +12,7 @@ import React, { act } from "react";
 import codegen from "postman-code-generators";
 import * as sdk from "postman-collection";
 
+import buildPostmanRequest from "./buildPostmanRequest";
 import CodeSnippets from "./CodeSnippets";
 import Request from "./Request";
 import * as requestModule from "./Request/makeRequest";
@@ -100,6 +101,10 @@ function render(view: React.ReactNode) {
 
 beforeAll(() => {
   (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
+  // jsdom does not expose TextEncoder; browsers and Node both provide one.
+  if ((globalThis as any).TextEncoder === undefined) {
+    (globalThis as any).TextEncoder = require("util").TextEncoder;
+  }
 });
 
 beforeEach(() => {
@@ -167,6 +172,34 @@ it("keeps the unique-field upload selectable without a rendering error", () => {
   expect(
     host.querySelector("button[type=submit]")?.hasAttribute("disabled")
   ).toBe(false);
+});
+
+it("base64-encodes basic auth credentials as UTF-8", () => {
+  const postman = new sdk.Request({
+    url: "http://example.com/auth",
+    method: "GET",
+  });
+  const request = buildPostmanRequest(postman, {
+    queryParams: [],
+    pathParams: [],
+    cookieParams: [],
+    headerParams: [],
+    contentType: "",
+    accept: "",
+    body: { type: "empty" },
+    auth: {
+      data: { BasicAuth: { username: "user", password: "pass€word" } },
+      options: {
+        BasicAuth: [
+          { key: "BasicAuth", scopes: [], type: "http", scheme: "basic" },
+        ],
+      },
+      selected: "BasicAuth",
+    },
+  });
+  expect(request.headers.get("Authorization")).toBe(
+    `Basic ${Buffer.from("user:pass€word", "utf8").toString("base64")}`
+  );
 });
 
 it("blocks snippet generation for ambiguous uploads and recovers after a field is selected", () => {
