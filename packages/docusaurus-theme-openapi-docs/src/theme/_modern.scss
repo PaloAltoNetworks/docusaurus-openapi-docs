@@ -592,12 +592,14 @@
       display: flex;
       align-items: center;
       gap: 0.5rem;
-      padding: 0 0 0.75rem 1.25rem;
+      padding: 0 0 0.75rem;
       border-bottom: 1px solid var(--openapi-modern-border);
       font-size: 1.125rem;
 
       &::before {
-        top: 0.5rem;
+        position: static;
+        flex: none;
+        translate: none;
       }
 
       h3,
@@ -714,15 +716,22 @@
   color: inherit;
 
   > summary {
-    padding: 0.625rem 1rem 0.625rem 2rem;
+    --openapi-examples-summary-padding-y: 0.625rem;
+    padding: var(--openapi-examples-summary-padding-y) 1rem
+      var(--openapi-examples-summary-padding-y) 2rem;
     color: var(--openapi-modern-muted);
     font-size: 0.875rem;
     font-weight: var(--ifm-font-weight-semibold);
 
     &::before {
       content: "";
-      top: 0.875rem;
+      top: calc(
+        var(--openapi-examples-summary-padding-y) +
+          var(--ifm-line-height-base) * 0.5em
+      );
+      top: calc(var(--openapi-examples-summary-padding-y) + 0.5lh);
       left: 0.875rem;
+      translate: 0 -50%;
       width: 0.75rem;
       height: 0.75rem;
       border: none;
