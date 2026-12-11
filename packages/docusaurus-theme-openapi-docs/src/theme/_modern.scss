@@ -547,8 +547,10 @@
   }
 
   .openapi-schema-sample__title {
+    min-width: 0;
     font-size: 0.8125rem;
     font-weight: var(--ifm-font-weight-semibold);
+    overflow-wrap: anywhere;
   }
 
   .openapi-response-preview__description {
@@ -569,6 +571,10 @@
       font-size: 0.8125rem;
       scrollbar-width: thin;
     }
+  }
+
+  .openapi-schema-sample .openapi-response-preview__code pre {
+    max-height: none;
   }
 
   .openapi-response-preview__empty {

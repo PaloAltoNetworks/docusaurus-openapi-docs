@@ -250,10 +250,7 @@ export default function ApiItem(props: Props): JSX.Element {
                   <MDXComponent />
                 </div>
                 <div className="col col--5 openapi-right-panel__container">
-                  <SchemaSample
-                    title={`${frontMatter.title}`}
-                    sample={sample}
-                  />
+                  <SchemaSample title={frontMatter.title} sample={sample} />
                 </div>
               </div>
             </SchemaExpansionProvider>

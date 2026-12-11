@@ -23,16 +23,16 @@ jest.mock("@theme/ApiExplorer/useApiLayout", () => jest.fn());
 
 const layout = useApiLayout as jest.Mock;
 
-function markup() {
+function markup(title?: string) {
   return renderToStaticMarkup(
-    React.createElement(SchemaSample, { title: "Pet", sample: { id: 0 } })
+    React.createElement(SchemaSample, { title, sample: { id: 0 } })
   );
 }
 
 describe("SchemaSample", () => {
   it("shows the sample in a card with a title header in the modern layout", () => {
     layout.mockReturnValue("modern");
-    const html = markup();
+    const html = markup("Pet");
 
     expect(html).toContain(
       '<div class="openapi-response-preview openapi-schema-sample">'
@@ -43,9 +43,18 @@ describe("SchemaSample", () => {
     expect(html).toContain("&quot;id&quot;: 0");
   });
 
+  it("leaves out the card header when the schema has no title", () => {
+    layout.mockReturnValue("modern");
+    const html = markup(undefined);
+
+    expect(html).toContain("openapi-schema-sample");
+    expect(html).not.toContain("openapi-response-preview__header");
+    expect(html).not.toContain("undefined");
+  });
+
   it("keeps the plain code block in the classic layout", () => {
     layout.mockReturnValue("classic");
-    const html = markup();
+    const html = markup("Pet");
 
     expect(html).not.toContain("openapi-response-preview");
     expect(html).toContain('<pre data-language="json">');

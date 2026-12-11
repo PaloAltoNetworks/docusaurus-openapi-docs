@@ -11,7 +11,7 @@ import useApiLayout from "@theme/ApiExplorer/useApiLayout";
 import CodeBlock from "@theme/CodeBlock";
 
 export interface SchemaSampleProps {
-  title: string;
+  title?: string;
   sample: unknown;
 }
 
@@ -30,9 +30,11 @@ export default function SchemaSample({
   }
   return (
     <div className="openapi-response-preview openapi-schema-sample">
-      <div className="openapi-response-preview__header">
-        <span className="openapi-schema-sample__title">{title}</span>
-      </div>
+      {title && (
+        <div className="openapi-response-preview__header">
+          <span className="openapi-schema-sample__title">{title}</span>
+        </div>
+      )}
       <div className="openapi-response-preview__body">
         <CodeBlock language="json" className="openapi-response-preview__code">
           {code}
