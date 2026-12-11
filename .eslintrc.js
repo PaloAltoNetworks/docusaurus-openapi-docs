@@ -39,6 +39,7 @@ module.exports = {
       2,
     ],
     "import/newline-after-import": ["warn", { count: 1 }],
+    "react/jsx-key": ["error", { checkFragmentShorthand: true }],
     "import/no-extraneous-dependencies": [
       "warn",
       {
