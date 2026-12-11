@@ -546,6 +546,11 @@
     padding: 0.25rem;
   }
 
+  .openapi-schema-sample__title {
+    font-size: 0.8125rem;
+    font-weight: var(--ifm-font-weight-semibold);
+  }
+
   .openapi-response-preview__description {
     margin: 0.5rem 0.5rem 0.625rem;
     color: var(--openapi-modern-muted);

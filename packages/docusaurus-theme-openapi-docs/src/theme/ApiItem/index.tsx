@@ -18,7 +18,7 @@ import { normalizeParamValue } from "@theme/ApiExplorer/normalizeParamValue";
 import { createPersistenceMiddleware } from "@theme/ApiExplorer/persistenceMiddleware";
 import { createStorage } from "@theme/ApiExplorer/storage-utils";
 import DocItemLayout from "@theme/ApiItem/Layout";
-import CodeBlock from "@theme/CodeBlock";
+import SchemaSample from "@theme/ApiItem/SchemaSample";
 import type { Props } from "@theme/DocItem";
 import DocItemMetadata from "@theme/DocItem/Metadata";
 import MarkdownExport from "@theme/MarkdownExport";
@@ -250,9 +250,10 @@ export default function ApiItem(props: Props): JSX.Element {
                   <MDXComponent />
                 </div>
                 <div className="col col--5 openapi-right-panel__container">
-                  <CodeBlock language="json" title={`${frontMatter.title}`}>
-                    {JSON.stringify(sample, null, 2)}
-                  </CodeBlock>
+                  <SchemaSample
+                    title={`${frontMatter.title}`}
+                    sample={sample}
+                  />
                 </div>
               </div>
             </SchemaExpansionProvider>
