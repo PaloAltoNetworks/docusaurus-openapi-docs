@@ -9,6 +9,7 @@
  * ========================================================================== */
 
 /* eslint-disable import/no-extraneous-dependencies -- Declared by this theme workspace. */
+/* eslint-disable testing-library/no-unnecessary-act -- These are react-dom roots, not Testing Library renders. */
 
 import React, { act } from "react";
 
