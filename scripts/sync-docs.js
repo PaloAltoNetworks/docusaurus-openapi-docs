@@ -65,14 +65,17 @@ function toAdmonitions(markdown) {
   const out = [];
   let quote = [];
   let fence = null;
+  let pendingBlank = false;
   const flush = () => {
     if (!quote.length) return;
     quote[0] = quote[0].replace(/^Note:\s*/i, "");
+    if (out.length && out[out.length - 1].trim()) out.push("");
     out.push(":::note", ...quote, ":::");
     quote = [];
+    pendingBlank = true;
   };
   for (const line of markdown.split("\n")) {
-    const marker = /^\s*(`{3,}|~{3,})/.exec(line)?.[1];
+    const marker = /^ {0,3}(`{3,}|~{3,})/.exec(line)?.[1];
     if (!fence && marker) {
       fence = marker;
     } else if (
@@ -89,6 +92,8 @@ function toAdmonitions(markdown) {
       continue;
     }
     flush();
+    if (pendingBlank && line.trim()) out.push("");
+    pendingBlank = false;
     out.push(line);
   }
   flush();
@@ -134,7 +139,7 @@ async function formatReadme() {
   const prettier = require("prettier");
   const file = path.join(root, "README.md");
   const readme = readText(file);
-  const options = await prettier.resolveConfig(file);
+  const options = await prettier.resolveConfig(file, { editorconfig: true });
   const formatted = await prettier.format(readme, {
     ...options,
     filepath: file,

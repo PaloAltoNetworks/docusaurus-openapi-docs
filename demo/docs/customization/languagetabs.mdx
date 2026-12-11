@@ -38,7 +38,7 @@ The languages currently supported are:
 | `shell`       | `Shell`              | powershell        | `httpie`, `wget`                               |
 | `swift`       | `Swift`              | swift             | `urlsession`                                   |
 
-The default highlight is the syntax mode that postman-code-generators reports. Some of these names are not Prism languages (for example `golang` and `c_cpp`), so set `highlight` for those languages in `languageTabs`, as the demo config below does.
+The default highlight is the syntax mode that postman-code-generators reports. Some of these names are not Prism languages (for example `golang`, `c_cpp` and `text`). For those languages, set `highlight` in `languageTabs` to a Prism language, for example `go` or `c`. Prism loads only some languages by default; add the others to `themeConfig.prism.additionalLanguages`.
 
 ### Defining languages in languageTabs
 
@@ -149,7 +149,7 @@ languageTabs: [
     logoClass: "c",
   },
   {
-    highlight: "objective-c",
+    highlight: "objectivec",
     language: "objective-c",
     logoClass: "objective-c",
   },

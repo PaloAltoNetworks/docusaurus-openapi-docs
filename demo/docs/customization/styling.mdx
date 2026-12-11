@@ -24,7 +24,7 @@ themeConfig: {
 },
 ```
 
-The badge selectors and variables are wrapped in `:where()`, so any rule in your site CSS overrides them. To change only the colors, set these variables, for example in `:root`:
+The badge selectors and variables are wrapped in `:where()`, so any rule in your site CSS overrides them. To change only the colors, set these variables, for example in `:root`. The method badges of the modern layout use the same variables.
 
 | Variable                  | Default                         | Used for                               |
 | ------------------------- | ------------------------------- | -------------------------------------- |
@@ -515,13 +515,18 @@ To change the look of the modern layout, override these variables in your site C
 | `--openapi-modern-accent`      | `var(--ifm-color-primary)`               |
 | `--openapi-modern-panel-width` | `30rem` (the largest width of the right panel) |
 
-The theme sets them with zero specificity (`:where()`), so your rules win. Set them on `.openapi-layout--modern, .openapi-try-it`, so that the Try it drawer gets them too. For dark mode only, add `[data-theme="dark"]` before each selector:
+The theme sets them with zero specificity (`:where()`), so your rules win. Set them on `.openapi-layout--modern, .openapi-try-it`, so that the Try it drawer gets them too. A value that you set applies in light and dark mode. For a dark mode value, set the variable again with `[data-theme="dark"]` before each selector:
 
 ```css
 .openapi-layout--modern,
 .openapi-try-it {
   --openapi-modern-radius: 0.5rem;
-  --openapi-modern-accent: var(--ifm-color-success);
+  --openapi-modern-border: #d0d7de;
+}
+
+[data-theme="dark"] .openapi-layout--modern,
+[data-theme="dark"] .openapi-try-it {
+  --openapi-modern-border: #30363d;
 }
 ```
 

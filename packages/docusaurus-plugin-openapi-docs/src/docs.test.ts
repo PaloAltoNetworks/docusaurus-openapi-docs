@@ -50,9 +50,8 @@ describe("docs", () => {
     const config = OptionsSchema.describe().keys.config;
     const options = Object.keys(config.patterns[0].rule.keys);
     expect(options.length).toBeGreaterThan(10);
-    expect(
-      options.filter((name) => !tableOptions("### config").includes(name))
-    ).toEqual([]);
+    const documented = tableOptions("### config");
+    expect(options.filter((name) => !documented.includes(name))).toEqual([]);
   });
 
   it("keeps blockquotes in tilde and longer fences", () => {
@@ -66,6 +65,19 @@ describe("docs", () => {
       "````",
     ].join("\n");
     expect(toAdmonitions(markdown)).toBe(markdown);
+  });
+
+  it("keeps notes apart from the text around them", () => {
+    expect(toAdmonitions(["Text", "> quote", "more"].join("\n"))).toBe(
+      ["Text", "", ":::note", "quote", ":::", "", "more"].join("\n")
+    );
+  });
+
+  it("ignores backticks in indented code", () => {
+    const markdown = ["    ```", "> quote"].join("\n");
+    expect(toAdmonitions(markdown)).toBe(
+      ["    ```", "", ":::note", "quote", ":::"].join("\n")
+    );
   });
 
   it("turns blockquotes into notes, except in code fences", () => {

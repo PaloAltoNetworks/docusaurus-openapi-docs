@@ -18,10 +18,10 @@ rendered. To support Markdown, you can swizzle the component and update it to us
 Docusaurus 3.10 renders the card description in a separate `DocCard/Description` component, so you only need to eject that one. Run the swizzle command from your site directory:
 
 ```bash
-npx docusaurus swizzle @docusaurus/theme-classic DocCard/Description --eject --danger
+npx docusaurus swizzle @docusaurus/theme-classic DocCard/Description --eject --typescript --danger
 ```
 
-Docusaurus marks this component as unsafe to swizzle (`--danger`), because its code can change in a minor version. Check the ejected files when you upgrade Docusaurus.
+Use `--javascript` instead of `--typescript` for a JavaScript site, and remove the type annotations from the code below. Docusaurus marks this component as unsafe to swizzle (`--danger`), because its code can change in a minor version. Check the ejected files when you upgrade Docusaurus.
 
 This creates `src/theme/DocCard/Description/index.tsx` and `styles.module.css` in your project. Replace the contents of `index.tsx` with the following:
 

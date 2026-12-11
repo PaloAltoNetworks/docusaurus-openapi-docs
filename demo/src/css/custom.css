@@ -176,7 +176,8 @@ article li a:hover,
 /* ============================================================
  * Sidebar Method labels — Default (pill style)
  *
- * Shape and content labels only. Colors are in the theme file.
+ * Shape only. The labels come from the theme (sidebarMethodBadges) and the
+ * method colors from the demo theme file.
  * ============================================================ */
 
 .api-method > .menu__link,
@@ -204,42 +205,7 @@ article li a:hover,
   text-align: center;
 }
 
-/* Content labels */
-.get > .menu__link::before {
-  content: "get";
-}
-.post > .menu__link::before {
-  content: "post";
-}
-.delete > .menu__link::before {
-  content: "del";
-}
-.put > .menu__link::before {
-  content: "put";
-}
-.patch > .menu__link::before {
-  content: "patch";
-}
-.query > .menu__link::before {
-  content: "query";
-}
-
-/* HEAD / OPTIONS / TRACE / EVENT / SCHEMA — neutral colors, no theme needed */
-.head > .menu__link::before {
-  content: "head";
-}
-.options > .menu__link::before {
-  content: "opt";
-}
-.trace > .menu__link::before {
-  content: "trace";
-}
-.event > .menu__link::before {
-  content: "event";
-}
-.schema > .menu__link::before {
-  content: "schema";
-}
+/* HEAD / OPTIONS / TRACE / EVENT / SCHEMA — neutral colors */
 .head > .menu__link::before,
 .options > .menu__link::before,
 .trace > .menu__link::before,
