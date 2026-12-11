@@ -11,7 +11,7 @@ import { translate } from "@docusaurus/Translate";
 import CompactSelect from "@theme/ApiExplorer/CompactSelect";
 import useMimeSelection from "@theme/ApiExplorer/useMimeSelection";
 import Details from "@theme/Details";
-import { hasInlineExample } from "@theme/ExternalExample";
+import { externalOnlyValue, hasInlineExample } from "@theme/ExternalExample";
 import Markdown from "@theme/Markdown";
 import {
   ExampleFromSchema,
@@ -74,7 +74,12 @@ export default function BodySchema({
 
   const hasExamples =
     media !== undefined &&
-    ((media.examples !== undefined && Object.keys(media.examples).length > 0) ||
+    (Object.values(media.examples ?? {}).some(
+      (example: any) =>
+        example?.value !== undefined ||
+        externalOnlyValue(example) !== undefined ||
+        example?.summary
+    ) ||
       media.example != null ||
       (schema !== undefined &&
         Object.keys(schema).length > 0 &&
@@ -86,9 +91,13 @@ export default function BodySchema({
       ? (ResponseExamples({
           responseExamples: media.examples,
           mimeType: selected,
-        }) as React.ReactNode[])
-      : [];
-    const named = namedTabs.length > 0 ? namedTabs : null;
+        }) as React.ReactNode)
+      : null;
+    const named = Array.isArray(namedTabs)
+      ? namedTabs.length > 0
+        ? namedTabs
+        : null
+      : (namedTabs ?? null);
     const single =
       media.example != null
         ? (ResponseExample({

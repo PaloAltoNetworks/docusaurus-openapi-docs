@@ -128,8 +128,8 @@ function buildMedia(mimeType: string, media: any): PreviewMedia {
       });
     }
   }
-  const hasInlineExample = examples.some((e) => e.externalValue === undefined);
-  if (!hasInlineExample && media?.schema) {
+  const hasInlinePreview = examples.some((e) => e.externalValue === undefined);
+  if (!hasInlinePreview && media?.schema) {
     examples.unshift({
       key: "#schema",
       label: translate({

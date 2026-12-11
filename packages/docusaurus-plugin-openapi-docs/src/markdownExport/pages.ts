@@ -57,10 +57,11 @@ function exampleBlocks(media: MediaTypeObject, mediaType: string): string[] {
     const label = example.summary ? `${name} (${example.summary})` : name;
     blocks.push(`Example ${code(label)}:`);
     if (example.description) blocks.push(example.description.trim());
+    const url = externalUrl(example);
     if (example.value !== undefined) {
       blocks.push(exampleBlock(example.value, mediaType));
-    } else if (externalUrl(example)) {
-      blocks.push(`External value: ${externalUrl(example)}`);
+    } else if (url) {
+      blocks.push(`External value: ${url}`);
     }
   }
   return blocks;
@@ -242,14 +243,13 @@ function formatParameter(param: ParameterObject): string {
     ),
   ];
   for (const [name, example] of Object.entries(param.examples ?? {})) {
+    const url = externalUrl(example);
     if (example?.value !== undefined) {
       lines.push(
         `  Example ${code(name)}: ${code(formatValue(example.value))}`
       );
-    } else if (externalUrl(example)) {
-      lines.push(
-        `  Example ${code(name)}: External value: ${externalUrl(example)}`
-      );
+    } else if (url) {
+      lines.push(`  Example ${code(name)}: External value: ${url}`);
     }
   }
   return lines.join("\n");
