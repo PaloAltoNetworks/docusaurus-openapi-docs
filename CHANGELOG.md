@@ -1,3 +1,209 @@
+## 5.3.0 (2026-12-11)
+
+Minor release that adds an opt-in modern API page layout and makes generated pages readable without JavaScript.
+
+- **Modern layout** (`themeConfig.api.layout: "modern"` or `apiLayout` per spec): a two-column page with a code card (language and example menus), response examples, a "Try it" drawer and a "Copy page" menu.
+- **Markdown export**: each API page can be built as a `.md` file for LLMs and agents (on by default with the modern layout).
+- **Server-rendered schemas**: parameters and request/response schemas are in the static HTML, with URL anchors for every field (for example `#param-query-limit`).
+- **HTTP QUERY method** (RFC 10008) for OpenAPI 3.2 specs.
+- Many schema rendering fixes (discriminators, `allOf`/`oneOf`, `const`, circular arrays), API explorer fixes, and updated docs.
+
+#### :warning: Node.js 22.19 or later
+
+All packages now require Node.js 22.19 or later (5.2.0 declared `>=14`). Updated dependencies (`@apidevtools/json-schema-ref-parser` 16, `sass-loader` 17) need it, and Node.js 20 reached end of life in April 2026.
+
+#### :rocket: New Feature
+
+- feat(theme): label constraints by kind in the modern layout ([#1779](https://github.com/PaloAltoNetworks/docusaurus-openapi-docs/pull/1779))
+- feat(theme): show a collapsed node's description and a separate toggle ([#1778](https://github.com/PaloAltoNetworks/docusaurus-openapi-docs/pull/1778))
+- feat(theme): link to parameters and schema fields with URL anchors ([#1766](https://github.com/PaloAltoNetworks/docusaurus-openapi-docs/pull/1766))
+- feat(theme): render parameters and request/response schemas on the server ([#1765](https://github.com/PaloAltoNetworks/docusaurus-openapi-docs/pull/1765))
+- feat(plugin): enable markdown export by default with the modern layout ([#1756](https://github.com/PaloAltoNetworks/docusaurus-openapi-docs/pull/1756))
+- feat(theme): refine the modern API page layout ([#1748](https://github.com/PaloAltoNetworks/docusaurus-openapi-docs/pull/1748))
+- feat: add opt-in markdown export of generated API docs ([#1731](https://github.com/PaloAltoNetworks/docusaurus-openapi-docs/pull/1731))
+- feat(theme): two-column Try it drawer with inline send button ([#1730](https://github.com/PaloAltoNetworks/docusaurus-openapi-docs/pull/1730))
+- feat: support the HTTP QUERY method (RFC 10008) ([#1702](https://github.com/PaloAltoNetworks/docusaurus-openapi-docs/pull/1702))
+- feat(theme): refresh API explorer UX and add opt-in modern layout ([#1709](https://github.com/PaloAltoNetworks/docusaurus-openapi-docs/pull/1709))
+
+#### :bug: Bug Fix
+
+- fix: QUERY and TRACE sidebar badges, overridable theme variables (`:where()`), lowercase methods for uppercase operation keys ([#1789](https://github.com/PaloAltoNetworks/docusaurus-openapi-docs/pull/1789))
+- fix(theme): show examples that have only an externalValue ([#1787](https://github.com/PaloAltoNetworks/docusaurus-openapi-docs/pull/1787))
+- fix(theme): share the code card selection and match the menu to the code ([#1786](https://github.com/PaloAltoNetworks/docusaurus-openapi-docs/pull/1786))
+- fix(theme): show the schema page example in the modern card style ([#1788](https://github.com/PaloAltoNetworks/docusaurus-openapi-docs/pull/1788))
+- fix(theme): add missing list keys and enable react/jsx-key ([#1784](https://github.com/PaloAltoNetworks/docusaurus-openapi-docs/pull/1784))
+- fix(theme): add missing key to schema example tabs ([#1782](https://github.com/PaloAltoNetworks/docusaurus-openapi-docs/pull/1782))
+- fix(theme): position the modern Examples caret without translate ([#1783](https://github.com/PaloAltoNetworks/docusaurus-openapi-docs/pull/1783))
+- fix(theme): center every details caret and keep the body required badge on one line ([#1781](https://github.com/PaloAltoNetworks/docusaurus-openapi-docs/pull/1781))
+- fix(theme): center the caret of the classic schema toggle ([#1780](https://github.com/PaloAltoNetworks/docusaurus-openapi-docs/pull/1780))
+- fix: keep allOf oneOf choices next to a discriminator ([#1776](https://github.com/PaloAltoNetworks/docusaurus-openapi-docs/pull/1776))
+- fix: show union members with a falsy const ([#1775](https://github.com/PaloAltoNetworks/docusaurus-openapi-docs/pull/1775))
+- fix(theme): keep a oneOf member's discriminator from replacing the oneOf ([#1763](https://github.com/PaloAltoNetworks/docusaurus-openapi-docs/pull/1763))
+- fix(theme): show shared allOf fields with discriminators one time ([#1768](https://github.com/PaloAltoNetworks/docusaurus-openapi-docs/pull/1768))
+- fix(theme): name the item type for arrays of circular references ([#1767](https://github.com/PaloAltoNetworks/docusaurus-openapi-docs/pull/1767))
+- fix(create): regenerate the starter template docs and set Prism themes ([#1760](https://github.com/PaloAltoNetworks/docusaurus-openapi-docs/pull/1760))
+- fix(theme): use the Prism theme background for modern code panels ([#1761](https://github.com/PaloAltoNetworks/docusaurus-openapi-docs/pull/1761))
+- fix(theme): give the response description room below the status tabs ([#1759](https://github.com/PaloAltoNetworks/docusaurus-openapi-docs/pull/1759))
+- fix(theme): keep many status codes from overlapping the response media type ([#1758](https://github.com/PaloAltoNetworks/docusaurus-openapi-docs/pull/1758))
+- fix(theme): keep modern body Examples styles independent of CSS order ([#1755](https://github.com/PaloAltoNetworks/docusaurus-openapi-docs/pull/1755))
+- fix(theme): give page actions and Try it their own row on mobile ([#1732](https://github.com/PaloAltoNetworks/docusaurus-openapi-docs/pull/1732))
+- fix(plugin): keep untyped const/enum and falsy const values in schema examples ([#1722](https://github.com/PaloAltoNetworks/docusaurus-openapi-docs/pull/1722))
+- fix(theme): dedupe auth scheme reused by OR security alternatives ([#1707](https://github.com/PaloAltoNetworks/docusaurus-openapi-docs/pull/1707))
+- fix(explorer): serialize scalar query parameter defaults ([#1655](https://github.com/PaloAltoNetworks/docusaurus-openapi-docs/pull/1655))
+- fix(theme): exclude @faker-js/faker from the client bundle ([#1694](https://github.com/PaloAltoNetworks/docusaurus-openapi-docs/pull/1694))
+- fix(theme): serialize supplied request examples ([#1678](https://github.com/PaloAltoNetworks/docusaurus-openapi-docs/pull/1678))
+- fix: use the sidebar base path rule when building info_path ([#1651](https://github.com/PaloAltoNetworks/docusaurus-openapi-docs/pull/1651))
+- fix(cli): make clean-api-docs delete only the files it generated ([#1624](https://github.com/PaloAltoNetworks/docusaurus-openapi-docs/pull/1624))
+- fix(explorer): keep scalar query and header values on exploded parameters ([#1625](https://github.com/PaloAltoNetworks/docusaurus-openapi-docs/pull/1625))
+- Preserve Markdown code while cleaning descriptions ([#1607](https://github.com/PaloAltoNetworks/docusaurus-openapi-docs/pull/1607))
+- Keep attachment filenames and avoid decoding downloaded bodies ([#1668](https://github.com/PaloAltoNetworks/docusaurus-openapi-docs/pull/1668))
+- Normalize request media types without a new plugin dependency ([#1676](https://github.com/PaloAltoNetworks/docusaurus-openapi-docs/pull/1676))
+- Resolve parameters embedded in path segments ([#1669](https://github.com/PaloAltoNetworks/docusaurus-openapi-docs/pull/1669))
+- Preserve request bodies when selecting form media types ([#1677](https://github.com/PaloAltoNetworks/docusaurus-openapi-docs/pull/1677))
+
+#### :house: Refactoring
+
+- refactor: reduce lodash footprint (follow-up to #1509) ([#1524](https://github.com/PaloAltoNetworks/docusaurus-openapi-docs/pull/1524))
+
+#### :memo: Documentation
+
+- docs: update the docs for 5.3.0 and require Node.js 22.19 ([#1789](https://github.com/PaloAltoNetworks/docusaurus-openapi-docs/pull/1789))
+- docs: spell the authPersistence option as the theme reads it ([#1626](https://github.com/PaloAltoNetworks/docusaurus-openapi-docs/pull/1626))
+
+#### :test_tube: Testing
+
+- test(theme): check the example tabs render and isolate the #1752 key test ([#1785](https://github.com/PaloAltoNetworks/docusaurus-openapi-docs/pull/1785))
+- test(explorer): add buildPostmanRequest unit tests ([#1652](https://github.com/PaloAltoNetworks/docusaurus-openapi-docs/pull/1652))
+
+#### :robot: Dependencies
+
+- chore(deps): bump cross-spawn from 7.1.0 to 7.1.1 ([#1777](https://github.com/PaloAltoNetworks/docusaurus-openapi-docs/pull/1777))
+- chore(deps): bump sass from 1.101.3 to 1.108.2 ([#1773](https://github.com/PaloAltoNetworks/docusaurus-openapi-docs/pull/1773))
+- chore(deps): bump openapi-to-postmanv2 from 6.4.2 to 6.4.5 ([#1772](https://github.com/PaloAltoNetworks/docusaurus-openapi-docs/pull/1772))
+- chore(deps): bump @reduxjs/toolkit from 2.13.0 to 2.16.0 ([#1771](https://github.com/PaloAltoNetworks/docusaurus-openapi-docs/pull/1771))
+- chore(deps): bump the codeql-action group with 2 updates ([#1769](https://github.com/PaloAltoNetworks/docusaurus-openapi-docs/pull/1769))
+- chore(deps): bump follow-redirects from 1.16.0 to 1.16.3 ([#1757](https://github.com/PaloAltoNetworks/docusaurus-openapi-docs/pull/1757))
+- chore(deps): bump terser from 5.46.0 to 5.51.4 ([#1746](https://github.com/PaloAltoNetworks/docusaurus-openapi-docs/pull/1746))
+- chore(deps): bump ws from 7.5.13 to 7.5.14 ([#1745](https://github.com/PaloAltoNetworks/docusaurus-openapi-docs/pull/1745))
+- chore(deps): bump http-proxy-middleware from 2.0.10 to 2.0.12 ([#1744](https://github.com/PaloAltoNetworks/docusaurus-openapi-docs/pull/1744))
+- chore(deps): bump cross-spawn from 7.0.6 to 7.1.0 ([#1743](https://github.com/PaloAltoNetworks/docusaurus-openapi-docs/pull/1743))
+- chore(deps): bump the codeql-action group with 2 updates ([#1742](https://github.com/PaloAltoNetworks/docusaurus-openapi-docs/pull/1742))
+- chore(deps): bump form-data from 3.0.4 to 3.0.5 ([#1741](https://github.com/PaloAltoNetworks/docusaurus-openapi-docs/pull/1741))
+- chore(deps): bump brace-expansion from 1.1.12 to 1.1.22 ([#1740](https://github.com/PaloAltoNetworks/docusaurus-openapi-docs/pull/1740))
+- chore(deps): bump webpack-dev-middleware from 7.4.5 to 7.4.6 ([#1739](https://github.com/PaloAltoNetworks/docusaurus-openapi-docs/pull/1739))
+- chore(deps): bump socket.io-parser from 3.3.4 to 3.3.6 ([#1738](https://github.com/PaloAltoNetworks/docusaurus-openapi-docs/pull/1738))
+- chore(deps): bump mdast-util-from-markdown from 2.0.2 to 2.1.0 ([#1734](https://github.com/PaloAltoNetworks/docusaurus-openapi-docs/pull/1734))
+- chore(deps): bump commander from 15.0.0 to 15.1.0 ([#1736](https://github.com/PaloAltoNetworks/docusaurus-openapi-docs/pull/1736))
+- chore(deps): bump @redocly/openapi-core from 2.72.1 to 2.79.0 ([#1733](https://github.com/PaloAltoNetworks/docusaurus-openapi-docs/pull/1733))
+- chore(deps): bump the codeql-action group with 2 updates ([#1723](https://github.com/PaloAltoNetworks/docusaurus-openapi-docs/pull/1723))
+- chore(deps): bump fs-extra from 11.4.0 to 11.4.1 ([#1725](https://github.com/PaloAltoNetworks/docusaurus-openapi-docs/pull/1725))
+- chore(deps): bump unist-util-visit from 5.1.0 to 5.2.0 ([#1727](https://github.com/PaloAltoNetworks/docusaurus-openapi-docs/pull/1727))
+- chore(deps): bump react-redux from 9.3.0 to 9.3.1 ([#1728](https://github.com/PaloAltoNetworks/docusaurus-openapi-docs/pull/1728))
+- chore(deps): bump joi from 17.13.3 to 17.13.9 ([#1720](https://github.com/PaloAltoNetworks/docusaurus-openapi-docs/pull/1720))
+- chore(deps): bump @redocly/openapi-core from 2.71.0 to 2.72.1 ([#1715](https://github.com/PaloAltoNetworks/docusaurus-openapi-docs/pull/1715))
+- chore(deps): bump sass-loader from 17.0.1 to 17.1.0 ([#1713](https://github.com/PaloAltoNetworks/docusaurus-openapi-docs/pull/1713))
+- chore(deps): bump @apidevtools/json-schema-ref-parser ([#1711](https://github.com/PaloAltoNetworks/docusaurus-openapi-docs/pull/1711))
+- chore(deps): bump the codeql-action group with 2 updates ([#1710](https://github.com/PaloAltoNetworks/docusaurus-openapi-docs/pull/1710))
+- chore(deps): bump openapi-to-postmanv2 from 6.3.3 to 6.4.2 ([#1701](https://github.com/PaloAltoNetworks/docusaurus-openapi-docs/pull/1701))
+- chore(deps): bump react-hook-form from 7.89.0 to 7.91.0 ([#1697](https://github.com/PaloAltoNetworks/docusaurus-openapi-docs/pull/1697))
+- chore(deps): bump @redocly/openapi-core from 2.39.0 to 2.71.0 ([#1686](https://github.com/PaloAltoNetworks/docusaurus-openapi-docs/pull/1686))
+- chore(deps): bump @reduxjs/toolkit from 2.12.0 to 2.13.0 ([#1688](https://github.com/PaloAltoNetworks/docusaurus-openapi-docs/pull/1688))
+- chore(deps): bump the codeql-action group with 2 updates ([#1684](https://github.com/PaloAltoNetworks/docusaurus-openapi-docs/pull/1684))
+- chore(deps): bump body-parser from 1.20.6 to 1.20.9 ([#1682](https://github.com/PaloAltoNetworks/docusaurus-openapi-docs/pull/1682))
+- chore(deps): bump systeminformation from 5.31.17 to 5.33.18 ([#1679](https://github.com/PaloAltoNetworks/docusaurus-openapi-docs/pull/1679))
+- chore(deps): bump postcss-selector-parser from 6.1.4 to 6.1.5 ([#1680](https://github.com/PaloAltoNetworks/docusaurus-openapi-docs/pull/1680))
+- chore(deps): bump fast-uri from 3.1.8 to 3.1.9 ([#1681](https://github.com/PaloAltoNetworks/docusaurus-openapi-docs/pull/1681))
+- chore(deps): bump github/codeql-action/init from 4.38.3 to 4.39.0 ([#1670](https://github.com/PaloAltoNetworks/docusaurus-openapi-docs/pull/1670))
+- chore(deps): bump the react group with 2 updates ([#1672](https://github.com/PaloAltoNetworks/docusaurus-openapi-docs/pull/1672))
+- chore(deps): bump launch-editor from 2.14.1 to 2.14.2 ([#1667](https://github.com/PaloAltoNetworks/docusaurus-openapi-docs/pull/1667))
+- chore(deps): bump github/codeql-action/analyze from 4.38.3 to 4.39.0 ([#1671](https://github.com/PaloAltoNetworks/docusaurus-openapi-docs/pull/1671))
+- chore(deps): bump sass-loader from 17.0.0 to 17.0.1 ([#1660](https://github.com/PaloAltoNetworks/docusaurus-openapi-docs/pull/1660))
+- chore(deps): bump react-live from 4.1.8 to 5.0.1 ([#1663](https://github.com/PaloAltoNetworks/docusaurus-openapi-docs/pull/1663))
+- chore(deps): bump react-hook-form from 7.82.0 to 7.89.0 ([#1664](https://github.com/PaloAltoNetworks/docusaurus-openapi-docs/pull/1664))
+- chore(deps): bump actions/upload-artifact from 7.0.1 to 7.0.2 ([#1657](https://github.com/PaloAltoNetworks/docusaurus-openapi-docs/pull/1657))
+- chore(deps): bump actions/setup-node from 7.0.0 to 7.1.0 ([#1658](https://github.com/PaloAltoNetworks/docusaurus-openapi-docs/pull/1658))
+- chore(deps): bump actions/download-artifact from 8.0.1 to 8.0.2 ([#1659](https://github.com/PaloAltoNetworks/docusaurus-openapi-docs/pull/1659))
+- chore(deps): bump github/codeql-action/init from 4.38.2 to 4.38.3 ([#1665](https://github.com/PaloAltoNetworks/docusaurus-openapi-docs/pull/1665))
+- chore(deps): bump github/codeql-action/analyze from 4.38.2 to 4.38.3 ([#1666](https://github.com/PaloAltoNetworks/docusaurus-openapi-docs/pull/1666))
+- chore(deps): bump handlebars from 4.7.9 to 4.7.10 ([#1650](https://github.com/PaloAltoNetworks/docusaurus-openapi-docs/pull/1650))
+- chore(deps): bump nx from 22.7.8 to 22.7.12 ([#1649](https://github.com/PaloAltoNetworks/docusaurus-openapi-docs/pull/1649))
+- chore(deps): bump source-map-js from 1.2.1 to 1.2.2 ([#1648](https://github.com/PaloAltoNetworks/docusaurus-openapi-docs/pull/1648))
+- chore(deps): bump proxy-addr from 2.0.7 to 2.0.8 ([#1647](https://github.com/PaloAltoNetworks/docusaurus-openapi-docs/pull/1647))
+- chore(deps): bump postcss-selector-parser from 6.1.2 to 6.1.4 ([#1646](https://github.com/PaloAltoNetworks/docusaurus-openapi-docs/pull/1646))
+- chore(deps): bump compression from 1.8.1 to 1.8.2 ([#1645](https://github.com/PaloAltoNetworks/docusaurus-openapi-docs/pull/1645))
+- chore(deps): bump github/codeql-action/init from 4.38.1 to 4.38.2 ([#1639](https://github.com/PaloAltoNetworks/docusaurus-openapi-docs/pull/1639))
+- chore(deps): bump github/codeql-action/analyze from 4.38.1 to 4.38.2 ([#1640](https://github.com/PaloAltoNetworks/docusaurus-openapi-docs/pull/1640))
+- chore(deps): bump the react group with 2 updates ([#1641](https://github.com/PaloAltoNetworks/docusaurus-openapi-docs/pull/1641))
+- chore(deps): bump openapi-to-postmanv2 from 6.3.2 to 6.3.3 ([#1644](https://github.com/PaloAltoNetworks/docusaurus-openapi-docs/pull/1644))
+- chore(deps): bump github/codeql-action/analyze from 4.37.9 to 4.38.1 ([#1637](https://github.com/PaloAltoNetworks/docusaurus-openapi-docs/pull/1637))
+- chore(deps): bump github/codeql-action/init from 4.37.9 to 4.38.1 ([#1636](https://github.com/PaloAltoNetworks/docusaurus-openapi-docs/pull/1636))
+- chore(deps): bump ip-address from 10.4.0 to 10.7.2 ([#1635](https://github.com/PaloAltoNetworks/docusaurus-openapi-docs/pull/1635))
+- chore(deps): bump fast-uri from 3.1.7 to 3.1.8 ([#1638](https://github.com/PaloAltoNetworks/docusaurus-openapi-docs/pull/1638))
+- chore(deps): bump @swc/html from 1.15.46 to 1.16.2 ([#1629](https://github.com/PaloAltoNetworks/docusaurus-openapi-docs/pull/1629))
+- chore(deps): bump colord from 2.9.3 to 2.10.0 ([#1630](https://github.com/PaloAltoNetworks/docusaurus-openapi-docs/pull/1630))
+- chore(deps): bump svgo from 3.3.4 to 3.3.5 ([#1631](https://github.com/PaloAltoNetworks/docusaurus-openapi-docs/pull/1631))
+- chore(deps): bump fast-uri from 3.1.5 to 3.1.7 ([#1622](https://github.com/PaloAltoNetworks/docusaurus-openapi-docs/pull/1622))
+- chore(deps): bump browserslist from 4.28.1 to 4.28.9 ([#1623](https://github.com/PaloAltoNetworks/docusaurus-openapi-docs/pull/1623))
+- chore(deps): bump github/codeql-action/analyze from 4.37.6 to 4.37.9 ([#1627](https://github.com/PaloAltoNetworks/docusaurus-openapi-docs/pull/1627))
+- chore(deps): bump github/codeql-action/init from 4.37.6 to 4.37.9 ([#1628](https://github.com/PaloAltoNetworks/docusaurus-openapi-docs/pull/1628))
+- chore(deps): bump react-redux from 9.2.0 to 9.3.0 ([#1608](https://github.com/PaloAltoNetworks/docusaurus-openapi-docs/pull/1608))
+- chore(deps): bump github/codeql-action/init from 4.37.3 to 4.37.6 ([#1599](https://github.com/PaloAltoNetworks/docusaurus-openapi-docs/pull/1599))
+- chore(deps): bump nanoid from 3.3.16 to 3.3.18 ([#1605](https://github.com/PaloAltoNetworks/docusaurus-openapi-docs/pull/1605))
+- chore(deps): bump github/codeql-action/analyze from 4.37.3 to 4.37.6 ([#1602](https://github.com/PaloAltoNetworks/docusaurus-openapi-docs/pull/1602))
+- chore(deps): bump openapi-to-postmanv2 from 6.0.1 to 6.3.2 ([#1597](https://github.com/PaloAltoNetworks/docusaurus-openapi-docs/pull/1597))
+- chore(deps): bump fs-extra from 11.3.6 to 11.4.0 ([#1596](https://github.com/PaloAltoNetworks/docusaurus-openapi-docs/pull/1596))
+
+#### :wrench: Maintenance
+
+- chore(deps-dev): bump start-server-and-test from 3.0.11 to 3.0.13 ([#1774](https://github.com/PaloAltoNetworks/docusaurus-openapi-docs/pull/1774))
+- chore(deps-dev): bump @typescript-eslint/parser from 8.72.0 to 8.74.0 ([#1770](https://github.com/PaloAltoNetworks/docusaurus-openapi-docs/pull/1770))
+- chore(deps-dev): bump @babel/core from 8.0.1 to 8.1.2 ([#1737](https://github.com/PaloAltoNetworks/docusaurus-openapi-docs/pull/1737))
+- chore(deps-dev): bump cypress from 16.2.1 to 16.3.0 ([#1735](https://github.com/PaloAltoNetworks/docusaurus-openapi-docs/pull/1735))
+- chore(deps-dev): bump eslint-plugin-prettier from 5.5.6 to 5.5.7 ([#1724](https://github.com/PaloAltoNetworks/docusaurus-openapi-docs/pull/1724))
+- chore(deps-dev): bump @typescript-eslint/eslint-plugin ([#1726](https://github.com/PaloAltoNetworks/docusaurus-openapi-docs/pull/1726))
+- chore(deps-dev): bump lerna from 9.0.7 to 10.1.1 ([#1712](https://github.com/PaloAltoNetworks/docusaurus-openapi-docs/pull/1712))
+- chore: require Node >=22 in engines ([#1719](https://github.com/PaloAltoNetworks/docusaurus-openapi-docs/pull/1719))
+- chore(deps-dev): bump fast-xml-parser from 5.11.2 to 5.12.0 ([#1716](https://github.com/PaloAltoNetworks/docusaurus-openapi-docs/pull/1716))
+- chore(deps-dev): bump cypress from 15.20.1 to 16.2.1 ([#1714](https://github.com/PaloAltoNetworks/docusaurus-openapi-docs/pull/1714))
+- chore(deps-dev): bump playwright from 1.62.1 to 1.64.1 ([#1698](https://github.com/PaloAltoNetworks/docusaurus-openapi-docs/pull/1698))
+- chore(deps-dev): bump prettier from 3.9.4 to 3.9.10 ([#1699](https://github.com/PaloAltoNetworks/docusaurus-openapi-docs/pull/1699))
+- chore(deps-dev): bump @types/lodash from 4.17.25 to 4.17.27 ([#1700](https://github.com/PaloAltoNetworks/docusaurus-openapi-docs/pull/1700))
+- chore(theme): replace crypto-js with an inline SHA-1 ([#1695](https://github.com/PaloAltoNetworks/docusaurus-openapi-docs/pull/1695))
+- chore(deps-dev): bump fast-xml-parser from 5.11.0 to 5.11.2 ([#1687](https://github.com/PaloAltoNetworks/docusaurus-openapi-docs/pull/1687))
+- chore(deps-dev): bump @typescript-eslint/parser from 8.67.0 to 8.72.0 ([#1674](https://github.com/PaloAltoNetworks/docusaurus-openapi-docs/pull/1674))
+- chore(deps-dev): bump @eslint-community/eslint-utils ([#1675](https://github.com/PaloAltoNetworks/docusaurus-openapi-docs/pull/1675))
+- chore(deps-dev): bump docusaurus-plugin-sass from 0.2.6 to 0.2.7 ([#1673](https://github.com/PaloAltoNetworks/docusaurus-openapi-docs/pull/1673))
+- chore(deps-dev): bump pixelmatch from 7.2.0 to 8.0.0 ([#1661](https://github.com/PaloAltoNetworks/docusaurus-openapi-docs/pull/1661))
+- chore(deps-dev): bump lint-staged from 17.5.0 to 17.6.0 ([#1662](https://github.com/PaloAltoNetworks/docusaurus-openapi-docs/pull/1662))
+- chore(deps-dev): bump @types/lodash from 4.17.24 to 4.17.25 ([#1642](https://github.com/PaloAltoNetworks/docusaurus-openapi-docs/pull/1642))
+- chore(deps-dev): bump eslint-plugin-cypress from 7.0.0 to 7.0.2 ([#1643](https://github.com/PaloAltoNetworks/docusaurus-openapi-docs/pull/1643))
+- chore(deps-dev): bump lint-staged from 17.0.4 to 17.5.0 ([#1632](https://github.com/PaloAltoNetworks/docusaurus-openapi-docs/pull/1632))
+- chore(deps-dev): bump fast-xml-parser from 5.10.1 to 5.11.0 ([#1619](https://github.com/PaloAltoNetworks/docusaurus-openapi-docs/pull/1619))
+- chore(deps-dev): bump @typescript-eslint/eslint-plugin ([#1611](https://github.com/PaloAltoNetworks/docusaurus-openapi-docs/pull/1611))
+- chore(deps-dev): bump eslint-plugin-cypress from 3.6.0 to 7.0.0 ([#1615](https://github.com/PaloAltoNetworks/docusaurus-openapi-docs/pull/1615))
+- chore(deps-dev): bump @babel/core from 7.29.7 to 8.0.1 ([#1617](https://github.com/PaloAltoNetworks/docusaurus-openapi-docs/pull/1617))
+- chore(deps-dev): bump @types/pako from 2.0.4 to 3.0.0 ([#1612](https://github.com/PaloAltoNetworks/docusaurus-openapi-docs/pull/1612))
+- chore(deps-dev): bump @typescript-eslint/parser from 6.21.0 to 8.67.0 ([#1610](https://github.com/PaloAltoNetworks/docusaurus-openapi-docs/pull/1610))
+- chore(deps-dev): bump cypress from 15.19.0 to 15.20.1 ([#1609](https://github.com/PaloAltoNetworks/docusaurus-openapi-docs/pull/1609))
+- chore(deps-dev): bump cypress from 15.18.1 to 15.19.0 ([#1601](https://github.com/PaloAltoNetworks/docusaurus-openapi-docs/pull/1601))
+- chore(deps-dev): bump playwright from 1.61.1 to 1.62.1 ([#1600](https://github.com/PaloAltoNetworks/docusaurus-openapi-docs/pull/1600))
+- chore(deps-dev): bump eslint-plugin-jest-dom from 5.5.0 to 5.10.1 ([#1598](https://github.com/PaloAltoNetworks/docusaurus-openapi-docs/pull/1598))
+
+#### Committers: 12
+
+- 4nuR4g01
+- Abir Kolin
+- dependabot[bot]
+- fly1d
+- Jeff Lenamon
+- Rene Turcios
+- sean0407
+- Shriraj Jadhav
+- Siarhei Lukashenka
+- Steven Serrata
+- Thomas
+- Toyeshh Medikonda
+
 ## 5.2.0 (2026-08-11)
 
 Minor release adding support for OpenAPI 3.2 hierarchical tags. You can now group the sidebar by `tagParent` via `groupPathsBy`, using the new `tags[].parent` field to build nested tag hierarchies. Also includes a theme fix that bundles code snippet language icons locally (no more external icon requests) and a batch of dependency updates.
