@@ -5,7 +5,7 @@
  * LICENSE file in the root directory of this source tree.
  * ========================================================================== */
 
-import { useState } from "react";
+import { useMemo, useSyncExternalStore } from "react";
 
 import { useStorageSlot } from "@docusaurus/theme-common";
 
@@ -19,43 +19,66 @@ import {
 
 export const CODE_CARD_STORAGE_KEY = "docusaurus.openapi.code-card";
 
+// The choices that storage could not save, and the stored value they replace.
+let unsaved: { raw: string; over: string | null } | undefined;
+const unsavedListeners = new Set<() => void>();
+
+function setUnsaved(next: typeof unsaved) {
+  unsaved = next;
+  unsavedListeners.forEach((listener) => listener());
+}
+
+function subscribeUnsaved(listener: () => void) {
+  unsavedListeners.add(listener);
+  return () => {
+    unsavedListeners.delete(listener);
+  };
+}
+
+const getUnsaved = () => unsaved;
+
+/** For tests. */
+export function resetUnsavedCodeCardOptions() {
+  setUnsaved(undefined);
+}
+
 /**
  * The selected code card option, shared by every code card on the page (the
  * right panel and the Try it drawer) and kept across pages. All languages
  * share one storage key, because a storage slot keeps the key it was created
- * with. The local choice covers storage that cannot be written: it applies
- * while the stored option it replaced does not change.
+ * with. When storage cannot save a choice, the choice stays in memory until
+ * the stored value changes.
  */
 export default function useCodeCardOption(
   language: Language | undefined,
-  options: CodeCardOption[],
-  enabled: boolean
+  options: CodeCardOption[]
 ): [string | undefined, (value: string) => void] {
-  const [stored, storedSlot] = useStorageSlot(
-    enabled ? CODE_CARD_STORAGE_KEY : null
+  const [stored, storedSlot] = useStorageSlot(CODE_CARD_STORAGE_KEY);
+  const pending = useSyncExternalStore(subscribeUnsaved, getUnsaved, () => {
+    return undefined;
+  });
+  const raw = pending && pending.over === stored ? pending.raw : stored;
+
+  const option = useMemo(
+    () =>
+      language
+        ? resolveCodeCardOption(
+            language,
+            options,
+            storedCodeCardOption(language, raw)
+          )
+        : undefined,
+    [language, options, raw]
   );
-  const [local, setLocal] = useState<{
-    language: string;
-    value: string;
-    replaced: string | undefined;
-  }>();
-
-  const storedOption = language
-    ? storedCodeCardOption(language, stored)
-    : undefined;
-  const localOption =
-    local?.language === language?.language && local?.replaced === storedOption
-      ? local?.value
-      : undefined;
-
-  const option = language
-    ? resolveCodeCardOption(language, options, localOption, storedOption)
-    : undefined;
 
   const select = (value: string) => {
     if (!language) return;
-    setLocal({ language: language.language, value, replaced: storedOption });
-    storedSlot.set(writeStoredOption(storedSlot.get(), language, value));
+    const current = storedSlot.get();
+    const live = unsaved && unsaved.over === current ? unsaved.raw : current;
+    const next = writeStoredOption(live, language, value);
+    storedSlot.set(next);
+    const saved = storedSlot.get();
+    setUnsaved(saved === next ? undefined : { raw: next, over: saved });
   };
 
   return [option, select];

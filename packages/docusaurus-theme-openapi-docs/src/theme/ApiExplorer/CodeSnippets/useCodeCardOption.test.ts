@@ -12,7 +12,10 @@ import React, { act } from "react";
 
 import { Language } from "./code-snippets-types";
 import { codeCardOptions } from "./codeCardOptions";
-import useCodeCardOption, { CODE_CARD_STORAGE_KEY } from "./useCodeCardOption";
+import useCodeCardOption, {
+  CODE_CARD_STORAGE_KEY,
+  resetUnsavedCodeCardOptions,
+} from "./useCodeCardOption";
 
 const { createRoot } = require("react-dom/client");
 
@@ -58,19 +61,10 @@ const java = lang("java", ["okhttp", "unirest"]);
 
 const selectors: Record<string, (value: string) => void> = {};
 
-function Card({
-  id,
-  language,
-  enabled = true,
-}: {
-  id: string;
-  language: Language;
-  enabled?: boolean;
-}) {
+function Card({ id, language }: { id: string; language: Language }) {
   const [option, select] = useCodeCardOption(
     language,
-    codeCardOptions(language),
-    enabled
+    codeCardOptions(language)
   );
   selectors[id] = select;
   return React.createElement("output", { id }, option);
@@ -94,6 +88,7 @@ beforeEach(() => {
   mockStorage.clear();
   mockListeners.clear();
   mockState.failWrites = false;
+  act(() => resetUnsavedCodeCardOptions());
   container = document.createElement("div");
   document.body.appendChild(container);
 });
@@ -186,8 +181,7 @@ describe("useCodeCardOption", () => {
     function Watched() {
       const [option, select] = useCodeCardOption(
         python,
-        codeCardOptions(python),
-        true
+        codeCardOptions(python)
       );
       selectors.watched = select;
       seen.push(option);
@@ -201,16 +195,25 @@ describe("useCodeCardOption", () => {
     expect(seen).toEqual(["variant:http.client"]);
   });
 
-  it("does not use storage when disabled", () => {
-    mount(
-      React.createElement(Card, {
-        id: "panel",
-        language: python,
-        enabled: false,
-      })
-    );
+  it("shares a choice that storage could not save with every card", () => {
+    mockState.failWrites = true;
+    mount(React.createElement(Card, { id: "panel", language: python }));
+    mount(React.createElement(Card, { id: "drawer", language: python }));
     act(() => selectors.panel("variant:requests"));
-    expect(shown("panel")).toBe("variant:requests");
+    expect(shown("drawer")).toBe("variant:requests");
     expect(mockStorage.size).toBe(0);
+  });
+
+  it("does not bring back an old choice when the stored value returns to an earlier value", () => {
+    mockStorage.set(
+      CODE_CARD_STORAGE_KEY,
+      '{"python":{"option":"variant:http.client"}}'
+    );
+    mount(React.createElement(Card, { id: "panel", language: python }));
+    mount(React.createElement(Card, { id: "drawer", language: python }));
+    act(() => selectors.panel("variant:requests"));
+    act(() => selectors.drawer("variant:http.client"));
+    expect(shown("panel")).toBe("variant:http.client");
+    expect(shown("drawer")).toBe("variant:http.client");
   });
 });

@@ -209,8 +209,7 @@ function CodeSnippets({
   );
   const [cardOption, selectCardOption] = useCodeCardOption(
     language,
-    cardOptions,
-    isModern
+    cardOptions
   );
   const parsedCardOption = cardOption
     ? parseCodeCardOption(cardOption)
