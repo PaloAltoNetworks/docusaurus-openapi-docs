@@ -295,6 +295,7 @@ function CodeSnippets({
   // no dependencies was intentionally set for this particular hook. it's safe as long as if conditions are set
   useEffect(function onSelectedVariantUpdate() {
     if (
+      !isModern &&
       cleanedPostmanRequest &&
       selectedVariant &&
       selectedVariant !== language?.variant
