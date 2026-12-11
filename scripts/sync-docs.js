@@ -84,6 +84,11 @@ function toAdmonitions(markdown) {
   return out.join("\n");
 }
 
+/** Reads a text file with LF line endings, whatever the checkout uses. */
+function readText(file) {
+  return fs.readFileSync(file, "utf8").replace(/\r\n/g, "\n");
+}
+
 function readmeLine(readme, startPattern) {
   const line = readme.split("\n").find((l) => startPattern.test(l));
   if (!line) {
@@ -104,7 +109,7 @@ function renderIntro(readme) {
 
 /** The generated files, keyed by path relative to the repository root. */
 function renderDocs() {
-  const readme = fs.readFileSync(path.join(root, "README.md"), "utf8");
+  const readme = readText(path.join(root, "README.md"));
   return {
     "packages/docusaurus-plugin-openapi-docs/README.md": readme,
     "demo/docs/intro.mdx": renderIntro(readme),
@@ -116,9 +121,7 @@ function main() {
   const stale = [];
   for (const [file, content] of Object.entries(renderDocs())) {
     const target = path.join(root, file);
-    const current = fs.existsSync(target)
-      ? fs.readFileSync(target, "utf8")
-      : null;
+    const current = fs.existsSync(target) ? readText(target) : null;
     if (current === content) continue;
     if (check) {
       stale.push(file);
@@ -137,4 +140,4 @@ function main() {
 
 if (require.main === module) main();
 
-module.exports = { renderDocs, renderIntro, toAdmonitions };
+module.exports = { readText, renderDocs, renderIntro, toAdmonitions };

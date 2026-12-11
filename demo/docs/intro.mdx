@@ -66,7 +66,7 @@ Key Features:
 | 2.2.3 (end-of-support)  | `2.4.1 - 2.4.3` |
 | 1.7.3 (end-of-support)  | `2.0.1 - 2.2.0` |
 
-Version 5.x requires Node.js 20 or later, the same as Docusaurus 3.10.
+Version 5.x requires Node.js 22.19 or later.
 
 ## Quick Start (new Docusaurus site)
 
@@ -448,9 +448,9 @@ Every parameter and schema field row has a stable `id` and a "#" link that shows
 
 | Field               | Anchor                   | Example                  |
 | ------------------- | ------------------------ | ------------------------ |
-| Parameter           | `param-<in>-<name>`      | `#param-query-limit`     |
-| Request body field  | `request-<path>`         | `#request-category.name` |
-| Response body field | `response-<code>-<path>` | `#response-200-data.id`  |
+| Parameter           | `param-{in}-{name}`      | `#param-query-limit`     |
+| Request body field  | `request-{path}`         | `#request-category.name` |
+| Response body field | `response-{code}-{path}` | `#response-200-data.id`  |
 
 Nested fields join the property names with `.`. When a page opens with a field anchor, the theme expands the collapsed sections and selects the tabs that contain the field, then scrolls to it. Fields inside callbacks have no anchors.
 
@@ -460,7 +460,7 @@ The plugin extracts a number of vendor extensions from the OpenAPI spec to enric
 
 | Extension                                  | Purpose                                                               |
 | ------------------------------------------ | --------------------------------------------------------------------- |
-| `x-codeSamples`                            | Operation level code snippets displayed in the API Explorer.          |
+| `x-codeSamples`                            | Operation level code snippets displayed in the code panel.            |
 | `x-tagGroups`                              | Groups tags in the sidebar navigation.                                |
 | `x-tags`                                   | Assigns tags to schema objects so they appear with tagged operations. |
 | `x-position`                               | Controls ordering of items in the sidebar.                            |

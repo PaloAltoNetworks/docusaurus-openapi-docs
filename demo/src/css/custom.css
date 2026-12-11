@@ -227,26 +227,24 @@ article li a:hover,
 /* HEAD / OPTIONS / TRACE / EVENT / SCHEMA — neutral colors, no theme needed */
 .head > .menu__link::before {
   content: "head";
-  background-color: var(--ifm-color-emphasis-200);
-  color: var(--ifm-color-emphasis-700);
 }
 .options > .menu__link::before {
   content: "opt";
-  background-color: var(--ifm-color-emphasis-200);
-  color: var(--ifm-color-emphasis-700);
 }
 .trace > .menu__link::before {
   content: "trace";
-  background-color: var(--ifm-color-emphasis-200);
-  color: var(--ifm-color-emphasis-700);
 }
 .event > .menu__link::before {
   content: "event";
-  background-color: var(--ifm-color-emphasis-200);
-  color: var(--ifm-color-emphasis-700);
 }
 .schema > .menu__link::before {
   content: "schema";
+}
+.head > .menu__link::before,
+.options > .menu__link::before,
+.trace > .menu__link::before,
+.event > .menu__link::before,
+.schema > .menu__link::before {
   background-color: var(--ifm-color-emphasis-200);
   color: var(--ifm-color-emphasis-700);
 }

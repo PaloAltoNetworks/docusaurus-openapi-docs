@@ -95,7 +95,7 @@
     "webpack-dev-server": "^5.2.1"
   },
   "engines": {
-    "node": ">=20"
+    "node": ">=22.19"
   },
   "packageManager": "yarn@1.22.1"
 }

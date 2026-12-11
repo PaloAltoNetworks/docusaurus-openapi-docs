@@ -42,6 +42,7 @@ export default function DocCardDescription({ description }: Props): ReactNode {
         ThemeClassNames.docs.docCard.description,
         styles.cardDescription
       )}
+      title={description}
     >
       <Markdown>{description}</Markdown>
     </div>

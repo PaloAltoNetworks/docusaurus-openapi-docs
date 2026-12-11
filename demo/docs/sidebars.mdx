@@ -83,7 +83,7 @@ The OpenAPI docs plugin provides out-of-the-box support for grouping paths by "t
 
 ### Grouping by TagGroup
 
-The OpenAPI docs plugin provides out-of-the-box support for grouping paths by "tagGroup". Add [`x-tagGroups`](https://redocly.com/docs/api-reference-docs/specification-extensions/x-tag-groups/) to the root OpenAPI object and set `groupPathsBy: "tagGroup"`. The plugin generates a category for each tag group, and inside it a category for each of the group's tags.
+The OpenAPI docs plugin provides out-of-the-box support for grouping paths by "tagGroup". Add [`x-tagGroups`](https://redocly.com/docs/api-reference-docs/specification-extensions/x-tag-groups/) to the root OpenAPI object and set `groupPathsBy: "tagGroup"`. The plugin generates a category for each tag group, and inside it a category for each of the group's tags. Each tag group category also shows the info page and, when the spec has operations without tags, its own `UNTAGGED` category. To avoid these repeats, give every operation a tag that is in a tag group.
 
 Tag group categories are always collapsible and collapsed, whatever the `sidebarCollapsible` and `sidebarCollapsed` options are. The tag categories inside them use those options.
 
@@ -149,11 +149,11 @@ What this means is that when the `groupPathsBy` sidebar option is set to `tag`, 
 
 Each generated sidebar item has CSS classes that you can use to style it:
 
-| Item                 | Classes                                                                       |
-| -------------------- | ----------------------------------------------------------------------------- |
-| Operation            | `api-method` and the lowercase HTTP method, for example `get` or `query`      |
-| Webhook             | `api-method` and `event`                                                      |
-| Schema page          | `schema`                                                                      |
-| Deprecated operation | `menu__list-item--deprecated`, in addition to the classes above               |
+| Item                           | Classes                                                                  |
+| ------------------------------ | ------------------------------------------------------------------------ |
+| Operation                      | `api-method` and the lowercase HTTP method, for example `get` or `query` |
+| Webhook                        | `api-method` and `event`                                                 |
+| Schema page                    | `schema`                                                                 |
+| Deprecated operation or schema | `menu__list-item--deprecated`, in addition to the classes above          |
 
-Set `themeConfig.api.sidebarMethodBadges: true` to show method badges with these classes, or write your own styles. See [Styling](./customization/styling.mdx) for examples.
+The default `createDocItem` adds these classes. If you replace it with `sidebarGenerators.createDocItem`, add them yourself to keep the badges. Set `themeConfig.api.sidebarMethodBadges: true` to show method badges with these classes, or write your own styles. See [Styling](./customization/styling.mdx) for examples.

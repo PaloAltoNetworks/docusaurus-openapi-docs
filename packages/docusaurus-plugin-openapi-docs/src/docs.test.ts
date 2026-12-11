@@ -5,17 +5,16 @@
  * LICENSE file in the root directory of this source tree.
  * ========================================================================== */
 
-import fs from "fs";
 import path from "path";
 
 import { OptionsSchema } from "./options";
 
 const root = path.resolve(__dirname, "../../..");
-const { renderDocs, toAdmonitions } = require(
+const { readText, renderDocs, toAdmonitions } = require(
   path.join(root, "scripts/sync-docs.js")
 );
 
-const readme = fs.readFileSync(path.join(root, "README.md"), "utf8");
+const readme: string = readText(path.join(root, "README.md"));
 
 /** Option names in the first column of the table after `heading`. */
 function tableOptions(heading: string): string[] {
@@ -42,7 +41,7 @@ describe("docs", () => {
     )) {
       expect({
         file,
-        upToDate: fs.readFileSync(path.join(root, file), "utf8") === content,
+        upToDate: readText(path.join(root, file)) === content,
       }).toEqual({ file, upToDate: true });
     }
   });
