@@ -8,46 +8,51 @@ description: Configuring language tabs for the API Demo Panel.
 
 ## Overview
 
-The Docusaurus OpenAPI docs plugin comes with support for 18 languages which you can render as code snippets on an API operation page. 
-
+The Docusaurus OpenAPI docs plugin generates code snippets for an API operation page with [postman-code-generators](https://github.com/postmanlabs/postman-code-generators). By default, all of its languages are enabled.
 
 ### Supported Languages and Variants
 
 The languages currently supported are:
 
-| Language     | Prism Highlighter | Variants                                         |
-| ------------ | ----------------- | ------------------------------------------------ |
-| `curl`       | bash              | `curl`                                           |
-| `python`     | python            | `requests`, `http.client`                        |
-| `go`         | go                | `native`                                         |
-| `nodejs`     | javascript        | `axios`, `native`, `request`, `unirest`          |
-| `ruby`       | ruby              | `net::http`                                      |
-| `csharp`     | csharp            | `httpclient`, `restsharp`                        |
-| `php`        | php               | `curl`, `guzzle`, `pecl_http`, `http_request2`   |
-| `java`       | java              | `okhttp`, `unirest`                              |
-| `powershell` | powershell        | `restmethod`                                     |
-| `dart`       | dart              | `dio`, `http`                                    |
-| `javascript` | javascript        | `fetch`, `jquery`, `xhr`                         |
-| `kotlin`     | kotlin            | `okhttp`                                         |
-| `c`          | c_cpp             | `libcurl`                                        |
-| `objective-c`| objectivec        | `nsurlsession`                                   |
-| `ocaml`      | ocaml             | `cohttp`                                         |
-| `r`          | r                 | `httr`, `rcurl`                                  |
-| `rust`       | rust              | `reqwest`                                        |
-| `swift`      | swift             | `urlsession`                                     |
+| Language      | `codeSampleLanguage` | Default highlight | Variants (default first)                       |
+| ------------- | -------------------- | ----------------- | ---------------------------------------------- |
+| `csharp`      | `C#`                 | csharp            | `httpclient`, `restsharp`                      |
+| `curl`        | `cURL`               | powershell        | `curl`                                         |
+| `dart`        | `Dart`               | dart              | `dio`, `http`                                  |
+| `go`          | `Go`                 | golang            | `native`                                       |
+| `http`        | `HTTP`               | text              | `http`                                         |
+| `java`        | `Java`               | java              | `okhttp`, `unirest`                            |
+| `javascript`  | `JavaScript`         | javascript        | `fetch`, `jquery`, `xhr`                       |
+| `kotlin`      | `Kotlin`             | kotlin            | `okhttp`                                       |
+| `c`           | `C`                  | c_cpp             | `libcurl`                                      |
+| `nodejs`      | `NodeJs`             | javascript        | `axios`, `native`, `request`, `unirest`        |
+| `objective-c` | `Objective-C`        | objectivec        | `nsurlsession`                                 |
+| `ocaml`       | `OCaml`              | ocaml             | `cohttp`                                       |
+| `php`         | `PHP`                | php               | `curl`, `guzzle`, `http_request2`, `pecl_http` |
+| `postman-cli` | `Postman CLI`        | powershell        | `postman cli`                                  |
+| `powershell`  | `PowerShell`         | powershell        | `restmethod`                                   |
+| `python`      | `Python`             | python            | `http.client`, `requests`                      |
+| `r`           | `R`                  | r                 | `httr`, `rcurl`                                |
+| `ruby`        | `Ruby`               | ruby              | `net::http`                                    |
+| `rust`        | `Rust`               | rust              | `reqwest`                                      |
+| `shell`       | `Shell`              | powershell        | `httpie`, `wget`                               |
+| `swift`       | `Swift`              | swift             | `urlsession`                                   |
+
+The default highlight is the syntax mode that postman-code-generators reports. Some of these names are not Prism languages (for example `golang`, `c_cpp` and `text`). For those languages, set `highlight` in `languageTabs` to a Prism language, for example `go` or `c`. Prism loads only some languages by default; add the others to `themeConfig.prism.additionalLanguages`.
 
 ### Defining languages in languageTabs
 
-The enabled languages are defined for your site in a `languageTabs` array in the `themeConfig` object in your config file. If you do not define this configuration item all of the languages above are enabled. The config schema for each language is as follows:
+The enabled languages are defined for your site in a `languageTabs` array in the `themeConfig` object in your config file. If you do not define this configuration item, all of the languages above are enabled. The config schema for each language is as follows:
 
 | Name              | Type      | Default              | Description                                                                                                            |
 | ----------------- | --------- | -------------------- | ---------------------------------------------------------------------------------------------------------------------- |
 | `language`        | `string`  | `null`               | The programming language to use when generating the example.                                                           |
+| `codeSampleLanguage` | `string` | _language dependent_ | _Optional:_ The `lang` value of the [`x-codeSamples`](../vendor-extensions.mdx#x-codesamples) entries to show for this language, for example `Python` or `cURL`. |
 | `highlight`       | `string`  | _language dependent_ | _Optional:_ The prism syntax highlighting language to use.                                                             |
 | `logoClass`       | `string`  | _language dependent_ | _Optional:_ The CSS class suffix to be added to render the appropriate logo.                                           |
-| `variant`         | `string`  | _language dependent_ | _Optional:_ The default language variant to use when generating the code snippet. |
+| `variant`         | `string`  | _language dependent_ | _Optional:_ The default language variant to use when generating the code snippet. When the operation has code samples for the language, the first sample is shown instead. |
 | `variants`        | `array`   | _language dependent_ | _Optional:_ An array of strings representing the variants available for the language.                            |
-| `options`         | `object`  | _language dependent_ | _Optional:_ Set of options for language customization. See below for common options, exact options depend on language.  |
+| `options`         | `object`  | _language dependent_ | _Optional:_ Set of options for language customization. See below for common options, exact options depend on language. An `options` object replaces the default options; it is not merged with them. |
 | &nbsp;&nbsp;&nbsp;&nbsp;`followRedirect`  | `boolean` | _language dependent_ | _Optional:_ Follow redirects when handling requests.                                                                   |
 | &nbsp;&nbsp;&nbsp;&nbsp;`trimRequestBody` | `boolean` | _language dependent_ | _Optional:_ Trim request body fields.                                                                                  |
 | &nbsp;&nbsp;&nbsp;&nbsp;`indentCount`     | `integer` | _language dependent_ | _Optional:_ Alter the number of indentations used when generating the examples.                                        |
@@ -58,12 +63,23 @@ The order you define the languages under `languageTabs` is the order in which th
 :::
 
 :::danger
-Individual languages may only be defined once, meaning you cannot define a language multiple times with different variants. For example, you cannot define both `nodejs\axios` and `nodejs\unirest` or `python/requests` and `python/http.client`.
+Individual languages may only be defined once, meaning you cannot define a language multiple times with different variants. For example, you cannot define both `nodejs/axios` and `nodejs/unirest` or `python/requests` and `python/http.client`.
 :::
+
+### Choosing a language and an example
+
+In the classic layout, the code panel shows one tab per language, with a tab for each code sample and variant of the selected language.
+
+In the modern layout, the code card has a **Language** menu. Next to it, an **Example** menu lists the language's [code samples](../vendor-extensions.mdx#x-codesamples) first, then its variants. The **Example** menu shows only when there is more than one choice.
+
+The reader's choices are kept in local storage:
+
+- The language is shared by all code panels and kept across pages (`docusaurus.tab.code-samples`).
+- In the modern layout, the example is kept for each language (`docusaurus.openapi.code-card`). The code card in the right panel and the code card in the Try it drawer always show the same example.
 
 ### Languages in Demo
 
-The demo site defines all supported languages using the following `languageTabs` config object.
+The demo site defines these languages (all except `http`, `postman-cli` and `shell`) with the following `languageTabs` config object.
 
 :::note
 Only the `language` property is required. The `highlight` and `logoClass` properties are provided only for reference.
@@ -79,7 +95,7 @@ languageTabs: [
   {
     highlight: "bash",
     language: "curl",
-    logoClass: "bash",
+    logoClass: "curl",
   },
   {
     highlight: "csharp",
@@ -133,7 +149,7 @@ languageTabs: [
     logoClass: "c",
   },
   {
-    highlight: "objective-c",
+    highlight: "objectivec",
     language: "objective-c",
     logoClass: "objective-c",
   },

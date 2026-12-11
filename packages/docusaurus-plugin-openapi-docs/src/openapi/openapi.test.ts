@@ -654,6 +654,27 @@ describe("openapi", () => {
       expect(getItem.api.postman.method).toBe("GET");
     });
 
+    it("lowercases the method of an uppercase operation key", async () => {
+      const openapiData = {
+        openapi: "3.2.0",
+        info: { title: "Query API", version: "1.0.0" },
+        paths: {
+          "/pets/search": {
+            QUERY: searchPets(),
+          },
+        },
+      };
+
+      const [items] = await processOpenapiFile(
+        openapiData as any,
+        options,
+        sidebarOptions
+      );
+
+      const [queryItem] = items.filter((item) => item.type === "api") as any[];
+      expect(queryItem.api.method).toBe("query");
+    });
+
     it("skips query operations before OpenAPI 3.2", async () => {
       const openapiData = {
         openapi: "3.1.0",

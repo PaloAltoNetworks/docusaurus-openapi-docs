@@ -59,7 +59,7 @@ import BrowserWindow from '@site/src/components/BrowserWindow';
 
 ## Downloading API responses
 
-The API explorer downloads successful responses with a `Content-Disposition: attachment` header, as well as supported binary content types. Downloaded bodies show a short placeholder instead of being decoded as text. Event streams and responses with an exposed `Transfer-Encoding: chunked` header use the explorer’s streaming reader instead. It uses the server's `filename*` or `filename` when available and adds a known Content-Type extension if the name has none or ends in a version/date suffix such as `.v2` or `.2024-10`.
+The API explorer downloads successful responses with a `Content-Disposition: attachment` header, as well as supported binary content types. Downloaded bodies show a short placeholder instead of being decoded as text. A download uses the server's `filename*` or `filename` when available and adds a known Content-Type extension if the name has none or ends in a version/date suffix such as `.v2` or `.2024-10`. Event streams (`text/event-stream`) are never downloaded; the explorer shows events as they arrive.
 
 For a cross-origin API, the server must expose the header so the browser can read it:
 

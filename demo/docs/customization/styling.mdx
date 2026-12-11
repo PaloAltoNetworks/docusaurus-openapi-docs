@@ -8,11 +8,36 @@ description: Styling tweaks for docusaurus-openapi-docs.
 
 ## Overview
 
-In the API demos on this site, you'll see some features which are not included in the default Docusaurus styling including the operation method sidebar badges. To add these to your site you can use one of the two options outlined below.
+In the API demos on this site, you'll see some features which are not included in the default Docusaurus styling, including the operation method sidebar badges. You can turn on the built-in badges, or write your own CSS, starting from one of the examples below.
 
-The method labels are pure CSS and as a result there are few, if any, limits on how you style / present these on your site.
+The method labels are pure CSS and as a result there are few, if any, limits on how you style / present these on your site. They use the [sidebar item classes](../sidebars.mdx#sidebar-item-classes) that the plugin adds to each generated sidebar item.
 
-## Method Badge Styles
+## Built-in Method Badges
+
+Set `sidebarMethodBadges` to `true` to load the theme's badge styles:
+
+```ts title="docusaurus.config.ts"
+themeConfig: {
+  api: {
+    sidebarMethodBadges: true,
+  },
+},
+```
+
+The badge selectors and variables are wrapped in `:where()`, so any rule in your site CSS overrides them. To change only the colors, set these variables, for example in `:root`. The method badges of the modern layout use the same variables.
+
+| Variable                  | Default                         | Used for                               |
+| ------------------------- | ------------------------------- | -------------------------------------- |
+| `--openapi-badge-get`     | `var(--ifm-color-primary)`      | GET and QUERY                          |
+| `--openapi-badge-post`    | `var(--ifm-color-success)`      | POST                                   |
+| `--openapi-badge-put`     | `var(--ifm-color-info)`         | PUT                                    |
+| `--openapi-badge-patch`   | `var(--ifm-color-warning)`      | PATCH                                  |
+| `--openapi-badge-delete`  | `var(--ifm-color-danger)`       | DELETE                                 |
+| `--openapi-badge-neutral` | `var(--ifm-color-emphasis-600)` | HEAD, OPTIONS, TRACE, EVENT and SCHEMA |
+
+This demo site turns on `sidebarMethodBadges` and changes the badge shape and colors with its own CSS (see [`custom.css`](https://github.com/PaloAltoNetworks/docusaurus-openapi-docs/blob/main/demo/src/css/custom.css)).
+
+## Custom Method Badge Styles
 
 ```mdx-code-block
 import Tabs from '@theme/Tabs';
@@ -21,61 +46,61 @@ import BrowserWindow from '@site/src/components/BrowserWindow';
 ```
 
 <Tabs>
-<TabItem value="demo" label="Demo Styles">
+<TabItem value="demo" label="Solid">
 
-These are the styles implemented on this very demo site.
+Solid badges with white text.
 
-<BrowserWindow bodyStyle={{height: 250, overflow: "auto"}} url="https://docusaurus-openapi.tryingpan.dev/customization/styling#method-badge-styles">
+<BrowserWindow bodyStyle={{height: 250, overflow: "auto"}} url="https://docusaurus-openapi.tryingpan.dev/customization/styling#custom-method-badge-styles">
 
   <ul
     className="menu__list"
   >
-    <li className="theme-doc-sidebar-item-link theme-doc-sidebar-item-link-level-3 menu__list-item schema">
+    <li className="theme-doc-sidebar-item-link theme-doc-sidebar-item-link-level-3 menu__list-item schema-solid">
       <a className="menu__link" tabIndex="0" href="#">
         Cat
       </a>
     </li>
-    <li className="theme-doc-sidebar-item-link theme-doc-sidebar-item-link-level-3 menu__list-item api-method post">
+    <li className="theme-doc-sidebar-item-link theme-doc-sidebar-item-link-level-3 menu__list-item api-method-solid post-solid">
       <a className="menu__link" tabIndex="0" href="#">
         Add a new pet to the store
       </a>
     </li>
-    <li className="theme-doc-sidebar-item-link theme-doc-sidebar-item-link-level-3 menu__list-item api-method put">
+    <li className="theme-doc-sidebar-item-link theme-doc-sidebar-item-link-level-3 menu__list-item api-method-solid put-solid">
       <a className="menu__link" tabIndex="0" href="#">
         Update an existing pet
       </a>
     </li>
-    <li className="theme-doc-sidebar-item-link theme-doc-sidebar-item-link-level-3 menu__list-item api-method get">
+    <li className="theme-doc-sidebar-item-link theme-doc-sidebar-item-link-level-3 menu__list-item api-method-solid get-solid">
       <a className="menu__link" tabIndex="0" href="#">
         Find pet by ID
       </a>
     </li>
-    <li className="theme-doc-sidebar-item-link theme-doc-sidebar-item-link-level-3 menu__list-item api-method post">
+    <li className="theme-doc-sidebar-item-link theme-doc-sidebar-item-link-level-3 menu__list-item api-method-solid post-solid">
       <a className="menu__link" tabIndex="0" href="#">
         Updates a pet in the store with form data
       </a>
     </li>
-    <li className="theme-doc-sidebar-item-link theme-doc-sidebar-item-link-level-3 menu__list-item api-method delete">
+    <li className="theme-doc-sidebar-item-link theme-doc-sidebar-item-link-level-3 menu__list-item api-method-solid delete-solid">
       <a className="menu__link" tabIndex="0" href="#">
         Deletes a pet
       </a>
     </li>
-    <li className="theme-doc-sidebar-item-link theme-doc-sidebar-item-link-level-3 menu__list-item api-method post">
+    <li className="theme-doc-sidebar-item-link theme-doc-sidebar-item-link-level-3 menu__list-item api-method-solid post-solid">
       <a className="menu__link" tabIndex="0" href="#">
         uploads an image
       </a>
     </li>
-    <li className="theme-doc-sidebar-item-link theme-doc-sidebar-item-link-level-3 menu__list-item api-method get">
+    <li className="theme-doc-sidebar-item-link theme-doc-sidebar-item-link-level-3 menu__list-item api-method-solid get-solid">
       <a className="menu__link" tabIndex="0" href="#">
         Finds Pets by status
       </a>
     </li>
-    <li className="theme-doc-sidebar-item-link theme-doc-sidebar-item-link-level-3 menu__list-item menu__list-item--deprecated api-method get">
+    <li className="theme-doc-sidebar-item-link theme-doc-sidebar-item-link-level-3 menu__list-item menu__list-item--deprecated api-method-solid get-solid">
       <a className="menu__link" tabIndex="0" href="#">
         Finds Pets by tags
       </a>
     </li>
-    <li className="theme-doc-sidebar-item-link theme-doc-sidebar-item-link-level-3 menu__list-item api-method event">
+    <li className="theme-doc-sidebar-item-link theme-doc-sidebar-item-link-level-3 menu__list-item api-method-solid event-solid">
       <a className="menu__link" tabIndex="0" href="#">
         New pet
       </a>
@@ -84,7 +109,7 @@ These are the styles implemented on this very demo site.
 
 </BrowserWindow>
 
-```css title="Demo Styles"
+```css title="Solid"
 .api-method > .menu__link,
 .schema > .menu__link {
   align-items: center;
@@ -143,6 +168,16 @@ These are the styles implemented on this very demo site.
   background-color: var(--ifm-color-secondary-darkest);
 }
 
+.options > .menu__link::before {
+  content: "opt";
+  background-color: var(--ifm-color-secondary-darkest);
+}
+
+.trace > .menu__link::before {
+  content: "trace";
+  background-color: var(--ifm-color-secondary-darkest);
+}
+
 .event > .menu__link::before {
   content: "event";
   background-color: var(--ifm-color-secondary-darkest);
@@ -159,7 +194,7 @@ These are the styles implemented on this very demo site.
 
 In [this issue](https://github.com/PaloAltoNetworks/docusaurus-openapi-docs/issues/249) community member [@ThomasHeartman](https://github.com/thomasheartman) shared some alternative CSS with better contrast and some other stylistic tweaks to the method labels. The CSS to replicate this is below:
 
-<BrowserWindow bodyStyle={{height: 250, overflow: "auto"}} url="https://docusaurus-openapi.tryingpan.dev/customization/styling#method-badge-styles">
+<BrowserWindow bodyStyle={{height: 250, overflow: "auto"}} url="https://docusaurus-openapi.tryingpan.dev/customization/styling#custom-method-badge-styles">
 
   <ul
     className="menu__list"
@@ -290,6 +325,20 @@ In [this issue](https://github.com/PaloAltoNetworks/docusaurus-openapi-docs/issu
   border-color: var(--ifm-color-secondary-dark);
 }
 
+.options > .menu__link::before {
+  content: "opt";
+  background-color: var(--ifm-color-secondary-contrast-background);
+  color: var(--ifm-color-secondary-contrast-foreground);
+  border-color: var(--ifm-color-secondary-dark);
+}
+
+.trace > .menu__link::before {
+  content: "trace";
+  background-color: var(--ifm-color-secondary-contrast-background);
+  color: var(--ifm-color-secondary-contrast-foreground);
+  border-color: var(--ifm-color-secondary-dark);
+}
+
 .event > .menu__link::before {
   content: "event";
   background-color: var(--ifm-color-secondary-contrast-background);
@@ -311,7 +360,7 @@ In [this issue](https://github.com/PaloAltoNetworks/docusaurus-openapi-docs/issu
 
 These styles are more similar to the ones found on https://pan.dev.
 
-<BrowserWindow bodyStyle={{height: 250, overflow: "auto"}} url="https://docusaurus-openapi.tryingpan.dev/customization/styling#method-badge-styles">
+<BrowserWindow bodyStyle={{height: 250, overflow: "auto"}} url="https://docusaurus-openapi.tryingpan.dev/customization/styling#custom-method-badge-styles">
 
   <ul
     className="menu__list"
@@ -425,6 +474,16 @@ These styles are more similar to the ones found on https://pan.dev.
   color: var(--ifm-color-secondary-contrast-foreground);
 }
 
+.options > .menu__link::before {
+  content: "opt";
+  color: var(--ifm-color-secondary-contrast-foreground);
+}
+
+.trace > .menu__link::before {
+  content: "trace";
+  color: var(--ifm-color-secondary-contrast-foreground);
+}
+
 .event > .menu__link::before {
   content: "event";
   color: var(--ifm-color-secondary-contrast-foreground);
@@ -438,3 +497,49 @@ These styles are more similar to the ones found on https://pan.dev.
 
 </TabItem>
 </Tabs>
+
+## Modern Layout
+
+With `themeConfig.api.layout: "modern"`, API and schema pages get the `openapi-layout--modern` class. Its styles are scoped to that class and to the Try it drawer, so they do not change other pages.
+
+To change the look of the modern layout, override these variables in your site CSS:
+
+| Variable                       | Default                                  |
+| ------------------------------ | ---------------------------------------- |
+| `--openapi-modern-radius`      | `0.875rem`                               |
+| `--openapi-modern-radius-sm`   | `0.5rem`                                 |
+| `--openapi-modern-border`      | `var(--ifm-color-emphasis-200)`          |
+| `--openapi-modern-surface`     | `var(--ifm-background-surface-color)`    |
+| `--openapi-modern-muted`       | the base font color at 72% opacity       |
+| `--openapi-modern-subtle`      | the base font color at 52% opacity       |
+| `--openapi-modern-accent`      | `var(--ifm-color-primary)`               |
+| `--openapi-modern-panel-width` | `30rem` (the largest width of the right panel) |
+
+The theme sets them with zero specificity (`:where()`), so your rules win. Set them on `.openapi-layout--modern, .openapi-try-it`, so that the Try it drawer gets them too. A value that you set applies in light and dark mode. For a dark mode value, set the variable again with `[data-theme="dark"]` before each selector:
+
+```css
+.openapi-layout--modern,
+.openapi-try-it {
+  --openapi-modern-radius: 0.5rem;
+  --openapi-modern-border: #d0d7de;
+}
+
+[data-theme="dark"] .openapi-layout--modern,
+[data-theme="dark"] .openapi-try-it {
+  --openapi-modern-border: #30363d;
+}
+```
+
+These classes are stable hooks for more styling:
+
+| Class                                            | Element                                                                  |
+| ------------------------------------------------ | ------------------------------------------------------------------------ |
+| `openapi-left-panel__container`                  | The left column: the description, parameters and schemas                 |
+| `openapi-right-panel__container`                 | The right panel: the code card and the response examples                 |
+| `openapi-method-badge`, `openapi-method-badge--{method}` | The method badge next to the path                                |
+| `openapi-code-card` and `openapi-code-card__*`   | The code card, with its language menu and "Example" menu                 |
+| `openapi-tabs__code-item--{logoClass}`           | A language logo, in the code tabs and the code card language menu        |
+| `openapi-try-it` and `openapi-try-it__*`         | The Try it drawer                                                        |
+| `openapi-page-actions` and `openapi-page-actions__*` | The "Copy page" menu                                                 |
+
+To hide the table of contents on API pages, set `themeConfig.api.hideTableOfContents: true`.

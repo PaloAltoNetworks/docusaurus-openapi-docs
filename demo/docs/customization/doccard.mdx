@@ -15,151 +15,56 @@ rendered. To support Markdown, you can swizzle the component and update it to us
 
 ## Swizzling the component
 
-Run the swizzle command from your site directory and choose the **eject** option
-when prompted:
+Docusaurus 3.10 renders the card description in a separate `DocCard/Description` component, so you only need to eject that one. Run the swizzle command from your site directory:
 
 ```bash
-npx docusaurus swizzle @docusaurus/theme-classic DocCard
+npx docusaurus swizzle @docusaurus/theme-classic DocCard/Description --eject --typescript --danger
 ```
 
-This will create `src/theme/DocCard/index.tsx` in your project. Replace its
-contents with the following:
+Use `--javascript` instead of `--typescript` for a JavaScript site, and remove the type annotations from the code below. Docusaurus marks this component as unsafe to swizzle (`--danger`), because its code can change in a minor version. Check the ejected files when you upgrade Docusaurus.
 
-```tsx title="src/theme/DocCard/index.tsx"
+This creates `src/theme/DocCard/Description/index.tsx` and `styles.module.css` in your project. Replace the contents of `index.tsx` with the following:
+
+```tsx title="src/theme/DocCard/Description/index.tsx"
 import React, { type ReactNode } from "react";
 
-import isInternalUrl from "@docusaurus/isInternalUrl";
-import Link from "@docusaurus/Link";
-import type {
-  PropSidebarItemCategory,
-  PropSidebarItemLink,
-} from "@docusaurus/plugin-content-docs";
-import {
-  useDocById,
-  findFirstSidebarItemLink,
-} from "@docusaurus/plugin-content-docs/lib/client/docsUtils";
-import { usePluralForm } from "@docusaurus/theme-common";
-import { translate } from "@docusaurus/Translate";
-import type { Props } from "@theme/DocCard";
-import Heading from "@theme/Heading";
+import { ThemeClassNames } from "@docusaurus/theme-common";
+import type { Props } from "@theme/DocCard/Description";
 import Markdown from "@theme/Markdown";
 import clsx from "clsx";
 
 import styles from "./styles.module.css";
 
-function useCategoryItemsPlural() {
-  const { selectMessage } = usePluralForm();
-  return (count: number) =>
-    selectMessage(
-      count,
-      translate(
-        {
-          message: "1 item|{count} items",
-          id: "theme.docs.DocCard.categoryDescription.plurals",
-          description:
-            "The default description for a category card in the generated index about how many items this category includes",
-        },
-        { count }
-      )
-    );
-}
-
-function CardContainer({
-  className,
-  href,
-  children,
-}: {
-  className?: string;
-  href: string;
-  children: ReactNode;
-}): ReactNode {
+export default function DocCardDescription({ description }: Props): ReactNode {
   return (
-    <Link
-      href={href}
-      className={clsx("card padding--lg", styles.cardContainer, className)}
-    >
-      {children}
-    </Link>
-  );
-}
-
-function CardLayout({
-  className,
-  href,
-  icon,
-  title,
-  description,
-}: {
-  className?: string;
-  href: string;
-  icon: ReactNode;
-  title: string;
-  description?: string;
-}): ReactNode {
-  return (
-    <CardContainer href={href} className={className}>
-      <Heading
-        as="h2"
-        className={clsx("text--truncate", styles.cardTitle)}
-        title={title}
-      >
-        {icon} {title}
-      </Heading>
-      {description && (
-        <Markdown
-          className={clsx("text--truncate", styles.cardDescription)}
-          title={description}
-        >
-          {description}
-        </Markdown>
+    <div
+      className={clsx(
+        ThemeClassNames.docs.docCard.description,
+        styles.cardDescription
       )}
-    </CardContainer>
+      title={description}
+    >
+      <Markdown>{description}</Markdown>
+    </div>
   );
-}
-
-function CardCategory({ item }: { item: PropSidebarItemCategory }): ReactNode {
-  const href = findFirstSidebarItemLink(item);
-  const categoryItemsPlural = useCategoryItemsPlural();
-
-  // Unexpected: categories that don't have a link have been filtered upfront
-  if (!href) {
-    return null;
-  }
-
-  return (
-    <CardLayout
-      className={item.className}
-      href={href}
-      icon="🗃️"
-      title={item.label}
-      description={item.description ?? categoryItemsPlural(item.items.length)}
-    />
-  );
-}
-
-function CardLink({ item }: { item: PropSidebarItemLink }): ReactNode {
-  const icon = isInternalUrl(item.href) ? "📄️" : "🔗";
-  const doc = useDocById(item.docId ?? undefined);
-  return (
-    <CardLayout
-      className={item.className}
-      href={item.href}
-      icon={icon}
-      title={item.label}
-      description={item.description ?? doc?.description}
-    />
-  );
-}
-
-export default function DocCard({ item }: Props): ReactNode {
-  switch (item.type) {
-    case "link":
-      return <CardLink item={item} />;
-    case "category":
-      return <CardCategory item={item} />;
-    default:
-      throw new Error(`unknown item type ${JSON.stringify(item)}`);
-  }
 }
 ```
 
+`@theme/Markdown` (from `docusaurus-theme-openapi-docs`) renders the description in a paragraph and ignores a `className` prop, so put the classes on the wrapper. To keep the description on one line, as in the default card, add this rule to `styles.module.css`:
+
+```css title="src/theme/DocCard/Description/styles.module.css"
+.cardDescription {
+  font-size: 0.8rem;
+}
+
+.cardDescription p {
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+```
+
+:::caution
+The whole card is a link, so do not put links in a description. A link inside the card is a nested `<a>` element, which is not valid HTML and causes a React hydration error.
+:::

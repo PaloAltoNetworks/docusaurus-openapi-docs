@@ -233,7 +233,7 @@ const config: Config = {
         logoClass: "c",
       },
       {
-        highlight: "objective-c",
+        highlight: "objectivec",
         language: "objective-c",
         logoClass: "objective-c",
       },

@@ -42,6 +42,10 @@ GitHub. This will automatically create a fork and pull request with the change.
 See:
 [Make a small change with a Pull Request](https://www.freecodecamp.org/news/how-to-make-your-first-pull-request-on-github/)
 
+The plugin README (`packages/docusaurus-plugin-openapi-docs/README.md`) and the
+demo overview page (`demo/docs/intro.mdx`) are generated from the root
+`README.md`. To change them, edit `README.md` and run `yarn docs:sync`.
+
 ## Bug fixes and features
 
 For something that is bigger than a one or two line fix, go through the process

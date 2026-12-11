@@ -6,9 +6,9 @@
  * ========================================================================== */
 
 /* Opt-in sidebar HTTP method badges (themeConfig.api.sidebarMethodBadges).
- * Selectors are wrapped in :where() so any site CSS overrides them. */
+ * Selectors and variables are wrapped in :where() so any site CSS overrides them. */
 
-:root {
+:where(:root) {
   --openapi-badge-get: var(--ifm-color-primary);
   --openapi-badge-post: var(--ifm-color-success);
   --openapi-badge-put: var(--ifm-color-info);
@@ -43,40 +43,49 @@
   );
 }
 
-:where(.get) > :where(.menu__link)::before {
+:where(.api-method.get) > :where(.menu__link)::before {
   content: "get";
   --openapi-badge-color: var(--openapi-badge-get);
 }
 
-:where(.post) > :where(.menu__link)::before {
+:where(.api-method.post) > :where(.menu__link)::before {
   content: "post";
   --openapi-badge-color: var(--openapi-badge-post);
 }
 
-:where(.put) > :where(.menu__link)::before {
+:where(.api-method.put) > :where(.menu__link)::before {
   content: "put";
   --openapi-badge-color: var(--openapi-badge-put);
 }
 
-:where(.patch) > :where(.menu__link)::before {
+:where(.api-method.patch) > :where(.menu__link)::before {
   content: "patch";
   --openapi-badge-color: var(--openapi-badge-patch);
 }
 
-:where(.delete) > :where(.menu__link)::before {
+:where(.api-method.delete) > :where(.menu__link)::before {
   content: "del";
   --openapi-badge-color: var(--openapi-badge-delete);
 }
 
-:where(.head) > :where(.menu__link)::before {
+:where(.api-method.query) > :where(.menu__link)::before {
+  content: "query";
+  --openapi-badge-color: var(--openapi-badge-get);
+}
+
+:where(.api-method.head) > :where(.menu__link)::before {
   content: "head";
 }
 
-:where(.options) > :where(.menu__link)::before {
+:where(.api-method.options) > :where(.menu__link)::before {
   content: "opt";
 }
 
-:where(.event) > :where(.menu__link)::before {
+:where(.api-method.trace) > :where(.menu__link)::before {
+  content: "trace";
+}
+
+:where(.api-method.event) > :where(.menu__link)::before {
   content: "event";
 }
 
