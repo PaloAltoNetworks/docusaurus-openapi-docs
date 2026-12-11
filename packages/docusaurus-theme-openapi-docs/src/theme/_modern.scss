@@ -546,6 +546,13 @@
     padding: 0.25rem;
   }
 
+  .openapi-schema-sample__title {
+    min-width: 0;
+    font-size: 0.8125rem;
+    font-weight: var(--ifm-font-weight-semibold);
+    overflow-wrap: anywhere;
+  }
+
   .openapi-response-preview__description {
     margin: 0.5rem 0.5rem 0.625rem;
     color: var(--openapi-modern-muted);
@@ -566,12 +573,32 @@
     }
   }
 
+  .openapi-schema-sample .openapi-response-preview__header {
+    padding-block: 0.5rem;
+  }
+
+  .openapi-schema-sample .openapi-response-preview__code pre {
+    max-height: max(20rem, calc(100vh - var(--ifm-navbar-height) - 7rem));
+  }
+
   .openapi-response-preview__empty {
     margin-bottom: 0.75rem;
     padding: 0 0.5rem 0.5rem;
     color: var(--ifm-color-emphasis-700);
     font-size: 0.8125rem;
     font-style: italic;
+  }
+}
+
+// The sticky right panel scrolls, so the schema sample needs no cap of its own.
+@media (min-width: 997px) {
+  @container not (max-width: 56rem) {
+    .openapi-layout--modern
+      .openapi-schema-sample
+      .openapi-response-preview__code
+      pre {
+      max-height: none;
+    }
   }
 }
 
