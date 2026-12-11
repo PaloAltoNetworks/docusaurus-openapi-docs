@@ -109,7 +109,7 @@ function Server({ labelId }: ServerProps) {
           Object.keys(value.variables).map((key) => {
             if (value.variables?.[key].enum !== undefined) {
               return (
-                <FormItem>
+                <FormItem key={key}>
                   <FormSelect
                     label={key}
                     options={value.variables[key].enum}
@@ -126,7 +126,7 @@ function Server({ labelId }: ServerProps) {
               );
             }
             return (
-              <FormItem>
+              <FormItem key={key}>
                 <FormTextInput
                   label={key}
                   placeholder={value.variables?.[key].default}

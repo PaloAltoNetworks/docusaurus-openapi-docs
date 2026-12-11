@@ -32,6 +32,7 @@ export const ResponseHeaders: React.FC<{
       {Object.entries(responseHeaders).map(([name, schema]) => {
         return (
           <SchemaItem
+            key={name}
             name={name}
             collapsible={false}
             schemaName={getSchemaName(schema)}
