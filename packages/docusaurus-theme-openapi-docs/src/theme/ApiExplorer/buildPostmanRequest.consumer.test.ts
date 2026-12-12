@@ -12,6 +12,7 @@ import React, { act } from "react";
 import codegen from "postman-code-generators";
 import * as sdk from "postman-collection";
 
+import buildPostmanRequest from "./buildPostmanRequest";
 import CodeSnippets from "./CodeSnippets";
 import Request from "./Request";
 import * as requestModule from "./Request/makeRequest";
@@ -61,8 +62,7 @@ jest.mock("@theme/ApiExplorer/useApiLayout", () => ({
 
 jest.mock("@theme/ApiItem/hooks", () => ({
   useTypedSelector: (select: (state: any) => any) => select(mockState),
-  useTypedDispatch: (select?: (state: any) => any) =>
-    select ? select(mockState) : mockDispatch,
+  useTypedDispatch: () => mockDispatch,
 }));
 jest.mock("@theme/ApiExplorer/Accept", () => () => null);
 jest.mock("@theme/ApiExplorer/Authorization", () => () => null);
@@ -100,6 +100,10 @@ function render(view: React.ReactNode) {
 
 beforeAll(() => {
   (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
+  // jsdom does not expose TextEncoder; browsers and Node both provide one.
+  if ((globalThis as any).TextEncoder === undefined) {
+    (globalThis as any).TextEncoder = require("util").TextEncoder;
+  }
 });
 
 beforeEach(() => {
@@ -167,6 +171,73 @@ it("keeps the unique-field upload selectable without a rendering error", () => {
   expect(
     host.querySelector("button[type=submit]")?.hasAttribute("disabled")
   ).toBe(false);
+});
+
+it("base64-encodes basic auth credentials as UTF-8", () => {
+  const postman = new sdk.Request({
+    url: "http://example.com/auth",
+    method: "GET",
+  });
+  const request = buildPostmanRequest(postman, {
+    queryParams: [],
+    pathParams: [],
+    cookieParams: [],
+    headerParams: [],
+    contentType: "",
+    accept: "",
+    body: { type: "empty" },
+    auth: {
+      data: { BasicAuth: { username: "user", password: "pass€word" } },
+      options: {
+        BasicAuth: [
+          { key: "BasicAuth", scopes: [], type: "http", scheme: "basic" },
+        ],
+      },
+      selected: "BasicAuth",
+    },
+  });
+  expect(request.headers.get("Authorization")).toBe(
+    `Basic ${Buffer.from("user:pass€word", "utf8").toString("base64")}`
+  );
+});
+
+function acceptSections() {
+  return Array.from(host.querySelectorAll("summary")).map(
+    (node) => node.textContent
+  );
+}
+
+it("renders the Accept section when more than one media type is offered", () => {
+  mockState.accept.options = ["application/json", "application/xml"];
+  mockState.contentType = { value: undefined };
+  mockState.body = { type: "empty" };
+  const postman = new sdk.Request({
+    url: "http://example.com/pets",
+    method: "GET",
+  });
+  render(
+    React.createElement(Request, {
+      item: { postman: postman.toJSON(), method: "get" } as any,
+    })
+  );
+  expect(acceptSections()).toContain("Accept");
+});
+
+it("omits the Accept section when only one media type is offered", () => {
+  mockState.accept.options = ["application/json"];
+  mockState.contentType = { value: "application/json" };
+  mockState.body = { type: "empty" };
+  const postman = new sdk.Request({
+    url: "http://example.com/pets",
+    method: "GET",
+  });
+  render(
+    React.createElement(Request, {
+      item: { postman: postman.toJSON(), method: "get" } as any,
+    })
+  );
+  expect(acceptSections()).toContain("Body");
+  expect(acceptSections()).not.toContain("Accept");
 });
 
 it("blocks snippet generation for ambiguous uploads and recovers after a field is selected", () => {
