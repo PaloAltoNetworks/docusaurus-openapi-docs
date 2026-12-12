@@ -225,7 +225,7 @@ it("renders the Accept section when more than one media type is offered", () => 
 
 it("omits the Accept section when only one media type is offered", () => {
   mockState.accept.options = ["application/json"];
-  mockState.contentType = { value: undefined };
+  mockState.contentType = { value: "application/json" };
   mockState.body = { type: "empty" };
   const postman = new sdk.Request({
     url: "http://example.com/pets",
@@ -236,6 +236,7 @@ it("omits the Accept section when only one media type is offered", () => {
       item: { postman: postman.toJSON(), method: "get" } as any,
     })
   );
+  expect(acceptSections()).toContain("Body");
   expect(acceptSections()).not.toContain("Accept");
 });
 
