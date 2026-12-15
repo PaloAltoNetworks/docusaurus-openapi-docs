@@ -5840,12 +5840,12 @@ algoliasearch@^5.37.0:
     "@algolia/requester-fetch" "5.46.3"
     "@algolia/requester-node-http" "5.46.3"
 
-allof-merge@^0.6.6:
-  version "0.6.8"
-  resolved "https://registry.yarnpkg.com/allof-merge/-/allof-merge-0.6.8.tgz#5813a23c860407d279f85053ef541c8f946c5021"
-  integrity sha512-RJrHVDqITsU1kjE2L7s1hy4AYZSTlO1m9jTleYhVCEOfOpbbygRGfcEgrp+bW3oX/PcMUwVkt6MSJyXoyI6lRA==
+allof-merge@^1.1.0:
+  version "1.1.0"
+  resolved "https://registry.yarnpkg.com/allof-merge/-/allof-merge-1.1.0.tgz#07b920cb90dbb196d684767247d16f89910e096b"
+  integrity sha512-us5c3/fqcdqRunLsxGOKlSAoHzn64TaHNPSXwfev0+rkqdyHpFev30IYdZM9u3YfJ33dmsxxLpX7f2Mi4OZi3g==
   dependencies:
-    json-crawl "^0.5.3"
+    json-crawl "^1.2.0"
 
 ansi-align@^3.0.1:
   version "3.0.1"
@@ -11504,10 +11504,10 @@ json-buffer@3.0.1:
   resolved "https://registry.yarnpkg.com/json-buffer/-/json-buffer-3.0.1.tgz#9338802a30d3b6605fbe0613e094008ca8c05a13"
   integrity sha512-4bV5BfR2mqfQTJm+V5tPPdf+ZpuhiIvTuAB5g8kcrXOZpTT/QwwVRWBywX1ozr6lEuPdbHxwaJlm9G6mI2sfSQ==
 
-json-crawl@^0.5.3:
-  version "0.5.3"
-  resolved "https://registry.yarnpkg.com/json-crawl/-/json-crawl-0.5.3.tgz#3a2e1d308d4fc5a444902f1f94f4a9e03d584c6b"
-  integrity sha512-BEjjCw8c7SxzNK4orhlWD5cXQh8vCk2LqDr4WgQq4CV+5dvopeYwt1Tskg67SuSLKvoFH5g0yuYtg7rcfKV6YA==
+json-crawl@^1.2.0:
+  version "1.3.0"
+  resolved "https://registry.yarnpkg.com/json-crawl/-/json-crawl-1.3.0.tgz#de6cbd05c92c658e27b0a2a052ead7963355df2c"
+  integrity sha512-eebBbsoULkzy4aq2s2RS0/+VSxpMuLdH/VRkAJZco0pEv/jL974qpKY0+IhMytC6J4/YAZw8NAQSiQ575BOhgw==
 
 json-parse-even-better-errors@^2.3.0, json-parse-even-better-errors@^2.3.1:
   version "2.3.1"
@@ -15037,9 +15037,9 @@ qs@^6.12.3, qs@~6.14.0:
     side-channel "^1.1.0"
 
 qs@~6.14.1:
-  version "6.14.3"
-  resolved "https://registry.yarnpkg.com/qs/-/qs-6.14.3.tgz#5dfd93afa8db8a5bcbc1bc49494d43f4a01232c8"
-  integrity sha512-rQNAwFzg3KZjjfANpCQOAoZwHQvcpWuabal4khEuSStXNnVh6iLM+yscBqdSZuj+dRNl99Cgq5OuVyDBJZWq6Q==
+  version "6.14.4"
+  resolved "https://registry.yarnpkg.com/qs/-/qs-6.14.4.tgz#b52302f908685d50fddd4ff438da6e7e4c68b6e9"
+  integrity sha512-6evF4NIhjTcihAw9SIp2R4bJ1sf6laNgeJyfBVhwOy+cuX6xIGSWsPtDO+1sZGEPQOIiFp0rv3IUF0CM99IFjw==
   dependencies:
     side-channel "^1.1.1"
 
