@@ -44,7 +44,7 @@
   "dependencies": {
     "@hookform/error-message": "^2.0.1",
     "@reduxjs/toolkit": "^2.8.2",
-    "allof-merge": "^0.6.6",
+    "allof-merge": "^1.1.0",
     "buffer": "^6.0.3",
     "clsx": "^2.1.1",
     "copy-text-to-clipboard": "^3.2.0",
