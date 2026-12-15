@@ -15037,9 +15037,9 @@ qs@^6.12.3, qs@~6.14.0:
     side-channel "^1.1.0"
 
 qs@~6.14.1:
-  version "6.14.3"
-  resolved "https://registry.yarnpkg.com/qs/-/qs-6.14.3.tgz#5dfd93afa8db8a5bcbc1bc49494d43f4a01232c8"
-  integrity sha512-rQNAwFzg3KZjjfANpCQOAoZwHQvcpWuabal4khEuSStXNnVh6iLM+yscBqdSZuj+dRNl99Cgq5OuVyDBJZWq6Q==
+  version "6.14.4"
+  resolved "https://registry.yarnpkg.com/qs/-/qs-6.14.4.tgz#b52302f908685d50fddd4ff438da6e7e4c68b6e9"
+  integrity sha512-6evF4NIhjTcihAw9SIp2R4bJ1sf6laNgeJyfBVhwOy+cuX6xIGSWsPtDO+1sZGEPQOIiFp0rv3IUF0CM99IFjw==
   dependencies:
     side-channel "^1.1.1"
 
@@ -15804,9 +15804,9 @@ sass-loader@^16.0.2:
     neo-async "^2.6.2"
 
 sass-loader@^17.0.0:
-  version "17.1.0"
-  resolved "https://registry.yarnpkg.com/sass-loader/-/sass-loader-17.1.0.tgz#1100c176be08afd664baeecbb542aa02fd85d9c1"
-  integrity sha512-EZ/u/bLkAErTKvIq/f81Bz6tgL/5Brt8hWOABdTsVdO+nX0PWx2rQhR6fyxVME+MhnQrrwecMDlm2G1y07hhpQ==
+  version "17.1.1"
+  resolved "https://registry.yarnpkg.com/sass-loader/-/sass-loader-17.1.1.tgz#755fb6703c4db02d012706e96b76e9f09ae1deb2"
+  integrity sha512-/0DqgO+5tTsXYdbnErt5XzPbRQqD+49brZ8+vKnzOTIRbrgPlPJGghGVFq6xgAjv9pf2TLHvLdrgEYYPEKGtGQ==
 
 sass@^1.89.2:
   version "1.108.2"
