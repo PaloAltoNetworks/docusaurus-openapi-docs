@@ -321,6 +321,28 @@ describe("buildPostmanRequest", () => {
     }
   );
 
+  it.each([undefined, "simple"])(
+    "keeps a JSON value as typed when the schema is a string (style %s)",
+    (style) => {
+      const value = '{"token":"abc","sessionId":"s1"}';
+      const schema = { type: "string" };
+      const options = {
+        queryParams: [
+          { name: "filter", in: "query", explode: true, schema, value },
+        ],
+        pathParams: [{ name: "petId", in: "path", schema, value }],
+        headerParams: [
+          { name: "X-Payload", in: "header", style, schema, value },
+        ],
+        cookieParams: [{ name: "session", in: "cookie", schema, value }],
+      };
+      expect(query(options)).toEqual([["filter", value]]);
+      expect(pathVariable(options)).toBe(value);
+      expect(headers(options)).toContainEqual(["X-Payload", value]);
+      expect(cookie(options)).toContain(`session=${encodeURIComponent(value)}`);
+    }
+  );
+
   it("excludes null and serializes raw objects and allowEmptyValue booleans", () => {
     expect(
       query({
