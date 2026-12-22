@@ -19,6 +19,8 @@ import useCanSendRequest from "@theme/ApiExplorer/useCanSendRequest";
 import type { ApiItem } from "docusaurus-plugin-openapi-docs/src/types";
 import * as sdk from "postman-collection";
 
+import { BodyInitializer } from "./Body";
+
 const NO_CODE_SAMPLES: any[] = [];
 
 function ApiExplorer({
@@ -54,6 +56,13 @@ function ApiExplorer({
   if (layout === "modern") {
     return (
       <div className="openapi-explorer--modern">
+        {!canSend && (
+          <BodyInitializer
+            jsonRequestBodyExample={item.jsonRequestBodyExample}
+            requestBodyMetadata={item.requestBody}
+            required={item.requestBody?.required}
+          />
+        )}
         {snippets}
         <ResponsePreview responses={item.responses as any} />
         {canSend && (
