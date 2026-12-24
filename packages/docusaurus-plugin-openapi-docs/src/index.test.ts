@@ -35,13 +35,21 @@ async function settle(files: string[]) {
   await new Promise((resolve) => setTimeout(resolve, 20));
 }
 
-function cleanApiDocs(siteDir: string) {
+function runCommand(
+  siteDir: string,
+  commandName: string,
+  apiOptions: Record<string, any> = {}
+) {
   const plugin: any = pluginOpenAPIDocs(
     { siteDir, siteConfig: { presets: [], plugins: [] } } as any,
     {
       id: "openapi",
       config: {
-        petstore: { specPath: "petstore.yaml", outputDir: "docs/petstore" },
+        petstore: {
+          specPath: "petstore.yaml",
+          outputDir: "docs/petstore",
+          ...apiOptions,
+        },
       },
     } as any
   );
@@ -62,7 +70,11 @@ function cleanApiDocs(siteDir: string) {
     },
   };
   plugin.extendCli(cli);
-  return actions["clean-api-docs"]("petstore", { opts: () => ({}) });
+  return actions[commandName]("petstore", { opts: () => ({}) });
+}
+
+function cleanApiDocs(siteDir: string) {
+  return runCommand(siteDir, "clean-api-docs");
 }
 
 describe("clean-api-docs", () => {
@@ -120,6 +132,62 @@ describe("clean-api-docs", () => {
     fs.unlinkSync(path.join(schemasDir, "_category_.json"));
     await run();
     expect(fs.existsSync(schemasDir)).toBe(false);
+  });
+});
+
+describe("gen-api-docs info_path (#1692)", () => {
+  let siteDir: string;
+  let apiDir: string;
+
+  const spec = {
+    openapi: "3.0.3",
+    info: { title: "Minimal API", version: "1.0.0" },
+    security: [{ key: [] }],
+    paths: {
+      "/ping": {
+        get: { operationId: "ping", responses: { 200: { description: "ok" } } },
+      },
+    },
+    components: {
+      securitySchemes: {
+        key: { type: "apiKey", in: "header", name: "X-API-KEY" },
+      },
+    },
+  };
+
+  beforeEach(() => {
+    siteDir = fs.mkdtempSync(path.join(os.tmpdir(), "openapi-docs-"));
+    apiDir = path.join(siteDir, "docs");
+    fs.writeFileSync(path.join(siteDir, "spec.json"), JSON.stringify(spec));
+    jest.spyOn(console, "log").mockImplementation(() => {});
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+    fs.rmSync(siteDir, { recursive: true, force: true });
+  });
+
+  async function generate(apiOptions: Record<string, any> = {}) {
+    await runCommand(siteDir, "gen-api-docs", {
+      specPath: "spec.json",
+      outputDir: apiDir,
+      ...apiOptions,
+    });
+    return fs.readFileSync(path.join(apiDir, "ping.api.mdx"), "utf8");
+  }
+
+  it("points at the info page that it generates", async () => {
+    const page = await generate();
+    expect(fs.existsSync(path.join(apiDir, "minimal-api.info.mdx"))).toBe(true);
+    expect(page).toMatch(/^info_path: .*\/minimal-api$/m);
+  });
+
+  it("is omitted when showInfoPage is false", async () => {
+    const page = await generate({ showInfoPage: false });
+    expect(fs.existsSync(path.join(apiDir, "minimal-api.info.mdx"))).toBe(
+      false
+    );
+    expect(page).not.toContain("info_path");
   });
 });
 

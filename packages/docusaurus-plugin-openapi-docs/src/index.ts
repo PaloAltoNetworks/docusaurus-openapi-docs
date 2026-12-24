@@ -368,6 +368,12 @@ custom_edit_url: null
         schema: (pageData) => schemaPageGenerator(pageData, parseMarkdown),
       };
 
+      // Ids of the info pages this run creates. An API has none when
+      // `showInfoPage` is false, so its pages must not link to one.
+      const infoPageIds = new Set(
+        loadedApi.filter((item) => item.type === "info").map((item) => item.id)
+      );
+
       loadedApi.map(async (item) => {
         if (downloadUrl) {
           item.downloadUrl = downloadUrl;
@@ -420,7 +426,9 @@ custom_edit_url: null
               item.infoId
             );
           }
-          if (item.infoId) item.infoPath = infoBasePath;
+          if (item.infoId && infoPageIds.has(item.infoId)) {
+            item.infoPath = infoBasePath;
+          }
         }
 
         const generatePage = (template: string) =>
