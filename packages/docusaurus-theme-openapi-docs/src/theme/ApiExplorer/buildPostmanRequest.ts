@@ -53,7 +53,8 @@ function setQueryParams(postman: sdk.Request, queryParams: NormalizedParam[]) {
             key: param.name,
             value: param.value.join("|"),
           });
-        } else if (param.explode) {
+        } else if (param.explode ?? (param.style ?? "form") === "form") {
+          // OpenAPI: explode defaults to true for form, the default query style
           return param.value.map(
             (val) =>
               new sdk.QueryParam({

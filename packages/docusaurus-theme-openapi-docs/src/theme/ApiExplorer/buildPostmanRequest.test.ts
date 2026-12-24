@@ -254,6 +254,23 @@ describe("buildPostmanRequest", () => {
         ],
       ],
       ["form", false, [["tags", "a,b"]]],
+      [
+        "form",
+        undefined,
+        [
+          ["tags", "a"],
+          ["tags", "b"],
+        ],
+      ],
+      [
+        undefined,
+        undefined,
+        [
+          ["tags", "a"],
+          ["tags", "b"],
+        ],
+      ],
+      ["deepObject", undefined, [["tags", "a,b"]]],
     ])(
       "serializes an array with style %s and explode %s",
       (style, explode, expected) => {
