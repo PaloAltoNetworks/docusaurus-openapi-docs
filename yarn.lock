@@ -13635,9 +13635,9 @@ open@^8.4.0:
     is-wsl "^2.2.0"
 
 openapi-to-postmanv2@^6.4.0:
-  version "6.4.5"
-  resolved "https://registry.yarnpkg.com/openapi-to-postmanv2/-/openapi-to-postmanv2-6.4.5.tgz#db8484dfe2a93b39e2dea3dfc90a1a20be2357d1"
-  integrity sha512-hPuXVc8a62DLt5DZxFmURrzC5F1uaK51NGDfpuJY0os5bGfA9Vo39YG5ewD5zE57M6k4s9LUsUn2Pj8TswkJ+A==
+  version "6.4.6"
+  resolved "https://registry.yarnpkg.com/openapi-to-postmanv2/-/openapi-to-postmanv2-6.4.6.tgz#f88ca5fcebaf19d800e2673953685d128a3fd65a"
+  integrity sha512-6GjS/5nh+SErvNbZacauRHm4n9y38YNuxTMtEmRCb9O+YazsqulEZ15E2m4BcfIrbHzeYGQsYd7kiW1DW6j5TA==
   dependencies:
     ajv "^8.11.0"
     ajv-draft-04 "1.0.0"
@@ -15037,9 +15037,9 @@ qs@^6.12.3, qs@~6.14.0:
     side-channel "^1.1.0"
 
 qs@~6.14.1:
-  version "6.14.3"
-  resolved "https://registry.yarnpkg.com/qs/-/qs-6.14.3.tgz#5dfd93afa8db8a5bcbc1bc49494d43f4a01232c8"
-  integrity sha512-rQNAwFzg3KZjjfANpCQOAoZwHQvcpWuabal4khEuSStXNnVh6iLM+yscBqdSZuj+dRNl99Cgq5OuVyDBJZWq6Q==
+  version "6.14.4"
+  resolved "https://registry.yarnpkg.com/qs/-/qs-6.14.4.tgz#b52302f908685d50fddd4ff438da6e7e4c68b6e9"
+  integrity sha512-6evF4NIhjTcihAw9SIp2R4bJ1sf6laNgeJyfBVhwOy+cuX6xIGSWsPtDO+1sZGEPQOIiFp0rv3IUF0CM99IFjw==
   dependencies:
     side-channel "^1.1.1"
 
