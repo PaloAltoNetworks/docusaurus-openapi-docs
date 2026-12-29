@@ -34,7 +34,7 @@
   },
   "dependencies": {
     "commander": "^15.0.0",
-    "cross-spawn": "^7.0.0",
+    "cross-spawn": "^8.0.0",
     "prompts": "^2.4.2"
   },
   "devDependencies": {
