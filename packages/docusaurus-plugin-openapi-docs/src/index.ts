@@ -69,6 +69,53 @@ export function getInfoPath(
     .replace(/^\/+/g, "");
 }
 
+/**
+ * Served path of the info page for an outputDir in the versioned docs of a docs
+ * plugin instance, by the rules Docusaurus uses for its version paths.
+ */
+export function getVersionedInfoPath(
+  docData: any,
+  outputDir: string,
+  versionNames: string[],
+  infoId: string | undefined
+): string | undefined {
+  const prefix = getDocsInstancePrefix(docData);
+  const [versionedDir, versionDir, ...subPath] = outputDir.split("/");
+  if (
+    versionedDir !== `${prefix}versioned_docs` ||
+    !versionDir?.startsWith("version-")
+  ) {
+    return undefined;
+  }
+  const version = versionDir.slice("version-".length);
+  const included = docData?.onlyIncludeVersions ?? versionNames;
+  const lastVersion =
+    docData?.lastVersion ??
+    versionNames.find((name) => included.includes(name));
+  const versionPath =
+    docData?.versions?.[version]?.path ??
+    (version === lastVersion ? "" : version);
+
+  return [docData?.routeBasePath ?? "docs", versionPath, ...subPath, infoId]
+    .filter(Boolean)
+    .join("/")
+    .replace(/\/{2,}/g, "/")
+    .replace(/^\/+/g, "");
+}
+
+/** Docusaurus adds the id of a non-default instance to its version files. */
+function getDocsInstancePrefix(docData: any): string {
+  return docData?.id && docData.id !== "default" ? `${docData.id}_` : "";
+}
+
+function readDocsVersionNames(siteDir: string, docData: any): string[] {
+  const file = path.join(
+    siteDir,
+    `${getDocsInstancePrefix(docData)}versions.json`
+  );
+  return fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, "utf8")) : [];
+}
+
 export function getDocsPluginConfig(
   presetsPlugins: any[],
   plugin: string,
@@ -368,6 +415,8 @@ custom_edit_url: null
         schema: (pageData) => schemaPageGenerator(pageData, parseMarkdown),
       };
 
+      const docsVersionNames = readDocsVersionNames(siteDir, docData);
+
       // An API has no generated info page when `showInfoPage` is false, but the
       // site can have its own page in the same place.
       const infoPageIds = new Set(
@@ -431,6 +480,13 @@ custom_edit_url: null
               item.infoId
             );
           }
+          infoBasePath =
+            getVersionedInfoPath(
+              docData,
+              outputDir,
+              docsVersionNames,
+              item.infoId
+            ) ?? infoBasePath;
           if (item.infoId && hasInfoPage(item.infoId)) {
             item.infoPath = infoBasePath;
           }
