@@ -37,8 +37,8 @@ async function settle(files: string[]) {
 
 function runCommand(
   siteDir: string,
-  commandName: string,
-  apiOptions: Record<string, any> = {}
+  name: string,
+  options: Record<string, unknown> = {}
 ) {
   const plugin: any = pluginOpenAPIDocs(
     { siteDir, siteConfig: { presets: [], plugins: [] } } as any,
@@ -48,7 +48,7 @@ function runCommand(
         petstore: {
           specPath: "petstore.yaml",
           outputDir: "docs/petstore",
-          ...apiOptions,
+          ...options,
         },
       },
     } as any
@@ -70,12 +70,10 @@ function runCommand(
     },
   };
   plugin.extendCli(cli);
-  return actions[commandName]("petstore", { opts: () => ({}) });
+  return actions[name]("petstore", { opts: () => ({}) });
 }
 
-function cleanApiDocs(siteDir: string) {
-  return runCommand(siteDir, "clean-api-docs");
-}
+const cleanApiDocs = (siteDir: string) => runCommand(siteDir, "clean-api-docs");
 
 describe("clean-api-docs", () => {
   let siteDir: string;
@@ -132,6 +130,65 @@ describe("clean-api-docs", () => {
     fs.unlinkSync(path.join(schemasDir, "_category_.json"));
     await run();
     expect(fs.existsSync(schemasDir)).toBe(false);
+  });
+});
+
+describe("gen-api-docs tag pages", () => {
+  let siteDir: string;
+  let apiDir: string;
+
+  const spec = (operationId: string) => ({
+    openapi: "3.0.0",
+    info: { title: "Petstore", version: "1.0.0" },
+    tags: [{ name: "models" }],
+    paths: {
+      "/pets": {
+        get: { operationId, responses: { "200": { description: "OK" } } },
+      },
+    },
+    components: {
+      schemas: { Pet: { title: "Pet", type: "object", "x-tags": ["models"] } },
+    },
+  });
+
+  const generate = async (operationId: string) => {
+    fs.writeFileSync(
+      path.join(siteDir, "petstore.yaml"),
+      JSON.stringify(spec(operationId))
+    );
+    await runCommand(siteDir, "gen-api-docs", {
+      outputDir: apiDir,
+      sidebarOptions: { groupPathsBy: "tag", categoryLinkSource: "tag" },
+    });
+    return fs.readdirSync(apiDir).filter((file) => /^models\./.test(file));
+  };
+
+  beforeEach(() => {
+    siteDir = fs.mkdtempSync(path.join(os.tmpdir(), "openapi-docs-"));
+    apiDir = path.join(siteDir, "docs", "petstore");
+    fs.mkdirSync(apiDir, { recursive: true });
+    jest.spyOn(console, "log").mockImplementation(() => {});
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+    fs.rmSync(siteDir, { recursive: true, force: true });
+  });
+
+  it("writes the page of a tag that only a schema uses", async () => {
+    expect(await generate("listPets")).toEqual(["models.tag.mdx"]);
+  });
+
+  it.each(["models.md", "models.mdx"])(
+    "does not write a tag page next to a handwritten %s",
+    async (file) => {
+      fs.writeFileSync(path.join(apiDir, file), "# Models");
+      expect(await generate("listPets")).toEqual([file]);
+    }
+  );
+
+  it("does not write a tag page with the id of an operation", async () => {
+    expect(await generate("models")).toEqual(["models.api.mdx"]);
   });
 });
 
