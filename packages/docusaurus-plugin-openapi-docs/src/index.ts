@@ -528,7 +528,16 @@ custom_edit_url: null
         }
 
         if (item.type === "tag") {
-          if (!fs.existsSync(`${outputDir}/${item.id}.tag.mdx`)) {
+          // Two docs with the same id stop the Docusaurus build
+          const idIsTaken =
+            [".md", ".mdx"].some((ext) =>
+              fs.existsSync(`${outputDir}/${item.id}${ext}`)
+            ) ||
+            loadedApi.some(
+              ({ type, id }) =>
+                (type === "api" || type === "info") && id === item.id
+            );
+          if (!idIsTaken && !fs.existsSync(`${outputDir}/${item.id}.tag.mdx`)) {
             try {
               fs.writeFileSync(
                 `${outputDir}/${item.id}.tag.mdx`,

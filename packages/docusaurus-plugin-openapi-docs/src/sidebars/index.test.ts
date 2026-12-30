@@ -223,4 +223,91 @@ describe("generateSidebarSlice", () => {
       expect(labelsOf(result)).toContain("Cakes");
     });
   });
+
+  describe("Schemas category with x-tags", () => {
+    const apiItem = {
+      type: "api",
+      id: "list-pets",
+      unversionedId: "list-pets",
+      title: "List pets",
+      description: "",
+      source: "",
+      sourceDirName: "",
+      permalink: "/list-pets",
+      frontMatter: {},
+      api: {
+        method: "get",
+        path: "/pets",
+        tags: ["pets"],
+        jsonRequestBodyExample: "",
+        info: { title: "Test API", version: "1.0.0" },
+      },
+    } as ApiMetadata;
+
+    const schemaItem = (id: string, xTags?: string[]): ApiMetadata =>
+      ({
+        type: "schema",
+        id,
+        unversionedId: id,
+        title: id,
+        description: "",
+        source: "",
+        sourceDirName: "",
+        permalink: `/schemas/${id}`,
+        frontMatter: {},
+        schema: { type: "object", ...(xTags && { "x-tags": xTags }) },
+      }) as ApiMetadata;
+
+    const groupings = ["tag", "tagGroup", "tagParent"] as const;
+
+    function generate(
+      groupPathsBy: (typeof groupings)[number],
+      schemaItems: ApiMetadata[]
+    ): any[] {
+      return generateSidebarSlice(
+        { groupPathsBy },
+        { outputDir: "docs/test", specPath: "", showSchemas: true },
+        [apiItem, ...schemaItems],
+        [[{ name: "pets" }]],
+        "",
+        [{ name: "Animals", tags: ["pets"] }]
+      );
+    }
+
+    function schemasCategories(sidebar: any[]): any[] {
+      return sidebar.filter((item) => item.label === "Schemas");
+    }
+
+    it.each(groupings)(
+      "omits the category when every schema has x-tags (%s)",
+      (groupPathsBy) => {
+        const result = generate(groupPathsBy, [
+          schemaItem("pet", ["pets"]),
+          schemaItem("owner", ["pets"]),
+        ]);
+
+        expect(schemasCategories(result)).toEqual([]);
+        expect(JSON.stringify(result)).toContain("schemas/pet");
+        expect(JSON.stringify(result)).toContain("schemas/owner");
+      }
+    );
+
+    it.each(groupings)(
+      "lists the schemas with no x-tags or an empty list (%s)",
+      (groupPathsBy) => {
+        const result = generate(groupPathsBy, [
+          schemaItem("pet", ["pets"]),
+          schemaItem("owner"),
+          schemaItem("toy", []),
+        ]);
+
+        const categories = schemasCategories(result);
+        expect(categories).toHaveLength(1);
+        expect(categories[0].items.map((i: any) => i.label)).toEqual([
+          "owner",
+          "toy",
+        ]);
+      }
+    );
+  });
 });
