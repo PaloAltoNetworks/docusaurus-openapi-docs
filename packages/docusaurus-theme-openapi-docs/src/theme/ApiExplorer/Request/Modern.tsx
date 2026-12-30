@@ -73,7 +73,7 @@ function Request({
   const headerParams = useTypedSelector((state: any) => state.params.header);
   const body = useTypedSelector((state: any) => state.body);
   const accept = useTypedSelector((state: any) => state.accept.value);
-  const acceptOptions = useTypedDispatch((state: any) => state.accept.options);
+  const acceptOptions = useTypedSelector((state: any) => state.accept.options);
   const authSelected = useTypedSelector((state: any) => state.auth.selected);
   const server = useTypedSelector((state: any) => state.server.value);
   const serverOptions = useTypedSelector((state: any) => state.server.options);
@@ -310,7 +310,7 @@ function Request({
   };
 
   const showServerOptions = serverOptions.length > 0;
-  const showAcceptOptions = acceptOptions.length > 1;
+  const showAcceptOptions = item.method !== "event" && acceptOptions.length > 1;
   const showRequestBody = contentType !== undefined;
   const showAuth = authSelected !== undefined;
   const showParams = allParams.length > 0;

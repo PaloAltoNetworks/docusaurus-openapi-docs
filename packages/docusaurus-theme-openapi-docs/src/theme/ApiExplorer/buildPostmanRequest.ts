@@ -369,6 +369,13 @@ function tryDecodeJsonParam(value: string, decode = decodeURI): any {
   }
 }
 
+function base64EncodeUtf8(value: string): string {
+  const bytes = Array.from(new TextEncoder().encode(value), (byte) =>
+    String.fromCharCode(byte)
+  ).join("");
+  return window.btoa(bytes);
+}
+
 function isScalarSchema(schema: any): boolean {
   if (schema?.type) {
     return [schema.type]
@@ -707,7 +714,7 @@ function buildPostmanRequest(
       }
       otherHeaders.push({
         key: "Authorization",
-        value: `Basic ${window.btoa(`${username}:${password}`)}`,
+        value: `Basic ${base64EncodeUtf8(`${username}:${password}`)}`,
       });
       continue;
     }
