@@ -227,6 +227,60 @@ describe("buildPostmanRequest", () => {
       ]);
     });
 
+    it.each(["form", "deepObject"])(
+      "keeps a JSON array typed in the form as one value with style %s",
+      (style) => {
+        const value = encodeURIComponent("[1,2]");
+        expect(
+          query({
+            queryParams: [
+              { name: "ids", in: "query", style, explode: true, value },
+            ],
+          })
+        ).toEqual([["ids", value]]);
+      }
+    );
+
+    describe("object typed in the form", () => {
+      const typed = {
+        minPrice: 10,
+        "sort by": "a&b=c#d",
+        time: "10:30, 100%",
+        city: "Zürich",
+      };
+      // The text input stores query values encoded with encodeURIComponent.
+      const options = (style: string) => ({
+        queryParams: [
+          {
+            name: "filters",
+            in: "query",
+            style,
+            explode: true,
+            schema: { type: "object" },
+            value: encodeURIComponent(JSON.stringify(typed)),
+          },
+        ],
+      });
+
+      it.each([
+        ["form", (key: string) => key],
+        ["deepObject", (key: string) => `filters[${key}]`],
+      ])(
+        "sends each key and value intact with style %s",
+        async (style, name) => {
+          const { url } = await sendRequest(build(options(style)), {
+            type: "empty",
+          });
+          expect([...new URL(url).searchParams]).toEqual(
+            Object.entries(typed).map(([key, value]) => [
+              name(key),
+              String(value),
+            ])
+          );
+        }
+      );
+    });
+
     it("serializes a deepObject as name[key]=value pairs", () => {
       expect(
         query({
