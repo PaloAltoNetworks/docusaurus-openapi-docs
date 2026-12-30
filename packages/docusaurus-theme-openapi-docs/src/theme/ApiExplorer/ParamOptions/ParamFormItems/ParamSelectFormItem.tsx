@@ -5,7 +5,7 @@
  * LICENSE file in the root directory of this source tree.
  * ========================================================================== */
 
-import React, { useEffect } from "react";
+import React, { useEffect, useId } from "react";
 
 import { translate } from "@docusaurus/Translate";
 import { ErrorMessage } from "@hookform/error-message";
@@ -29,13 +29,16 @@ export default function ParamSelectFormItem({
   type,
   required,
 }: ParamProps) {
+  // Each parameter needs its own form field, or all of them show one value.
+  const fieldName = useId();
+
   const {
     control,
     formState: { errors },
     setValue,
   } = useFormContext();
 
-  const showErrorMessage = errors?.paramSelect;
+  const showErrorMessage = errors?.[fieldName];
 
   const dispatch = useTypedDispatch();
 
@@ -43,7 +46,7 @@ export default function ParamSelectFormItem({
 
   useEffect(() => {
     if (typeof param.value === "string" && options.includes(param.value)) {
-      setValue("paramSelect", param.value);
+      setValue(fieldName, param.value);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -60,7 +63,7 @@ export default function ParamSelectFormItem({
               })
             : false,
         }}
-        name="paramSelect"
+        name={fieldName}
         render={({ field: { onChange, value } }) => (
           <FormSelect
             label={label}
@@ -84,7 +87,7 @@ export default function ParamSelectFormItem({
       {showErrorMessage && (
         <ErrorMessage
           errors={errors}
-          name="paramSelect"
+          name={fieldName}
           render={({ message }) => (
             <div className="openapi-explorer__input-error">{message}</div>
           )}
