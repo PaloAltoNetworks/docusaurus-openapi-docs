@@ -12,7 +12,11 @@ const int = { type: "integer" };
 
 function mergeWithMessages(schema: any) {
   const messages: string[] = [];
-  const result = mergeSchema(schema, (message) => messages.push(message));
+  const result = mergeSchema(
+    schema,
+    (message) => messages.push(message),
+    () => {}
+  );
   return { result, messages };
 }
 
@@ -187,6 +191,139 @@ describe("mergeSchema", () => {
     });
     expect(result.properties.a).toEqual(str);
     expect(messages).toEqual([]);
+  });
+
+  it("keeps the fields when the members have contradictory types", () => {
+    const object = { type: "object", properties: { a: str }, required: ["a"] };
+    const { result, messages } = mergeWithMessages({ allOf: [object, str] });
+    expect(result).toEqual({ properties: { a: str }, required: ["a"] });
+    expect(messages).toHaveLength(1);
+    expect(
+      mergeWithMessages({
+        allOf: [{ properties: { q: object } }, { properties: { q: str } }],
+      }).result
+    ).toEqual({
+      properties: { q: { properties: { a: str }, required: ["a"] } },
+    });
+  });
+
+  it("combines the fields of members with contradictory types", () => {
+    const { result } = mergeWithMessages({
+      allOf: [
+        { type: "object", properties: { a: str, n: int } },
+        { type: "array", properties: { b: str, n: { type: "number" } } },
+      ],
+      description: "Text",
+    });
+    expect(result).toEqual({
+      description: "Text",
+      properties: { a: str, b: str, n: int },
+    });
+  });
+
+  it("combines additionalProperties of contradictory members", () => {
+    const member = (type: string, name: string) => ({
+      type,
+      additionalProperties: { properties: { [name]: str } },
+    });
+    expect(
+      mergeWithMessages({
+        allOf: [member("object", "a"), member("array", "b")],
+      }).result
+    ).toEqual({ additionalProperties: { properties: { a: str, b: str } } });
+  });
+
+  it("keeps the choices of every member that cannot be merged", () => {
+    const { result } = mergeWithMessages({
+      allOf: [
+        {
+          properties: { a: str },
+          oneOf: [{ properties: { c: str } }],
+          unevaluatedProperties: false,
+        },
+        { properties: { b: str }, oneOf: [{ properties: { d: str } }] },
+      ],
+    });
+    expect(result.properties).toEqual({ a: str, b: str });
+    expect(result.oneOf).toEqual([{ properties: { c: str, d: str } }]);
+  });
+
+  it("lists every option when there are too many combinations", () => {
+    const group = (name: string) => ({
+      oneOf: Array.from({ length: 12 }, (_, index) => ({
+        properties: { [`${name}${index}`]: str },
+      })),
+    });
+    const { result } = mergeWithMessages({
+      allOf: [group("a"), group("b"), group("c")],
+    });
+    expect(result.allOf).toBeUndefined();
+    expect(result.oneOf).toHaveLength(36);
+  });
+
+  it("removes combinations that are not possible", () => {
+    const { result } = mergeWithMessages({
+      allOf: [{ oneOf: [str, int] }, { oneOf: [str, { type: "boolean" }] }],
+    });
+    expect(result).toEqual({ oneOf: [str] });
+  });
+
+  it("keeps an option that contradicts itself", () => {
+    const option = {
+      properties: { a: str },
+      allOf: [{ type: "object" }, { type: "array" }],
+    };
+    expect(
+      mergeWithMessages({ allOf: [{ oneOf: [option, int] }, {}] }).result
+    ).toEqual({ oneOf: [{ properties: { a: str } }, int] });
+  });
+
+  it("shows the last definition of a contradictory field in a choice", () => {
+    const choice = (value: string) => ({
+      oneOf: [{ properties: { k: { ...str, enum: [value] } } }],
+    });
+    expect(
+      mergeWithMessages({ allOf: [choice("a"), choice("c")] }).result
+    ).toEqual(choice("c"));
+    const nested = {
+      anyOf: [
+        { allOf: [{ properties: { k: str } }, { properties: { k: int } }] },
+      ],
+    };
+    expect(
+      mergeWithMessages({ allOf: [nested, { description: "Text" }] }).result
+    ).toEqual({ anyOf: [{ properties: { k: int } }], description: "Text" });
+  });
+
+  it.each(["additionalProperties", "patternProperties"])(
+    "shows the last definition of contradictory %s",
+    (key) => {
+      const member = (schema: any) => ({
+        [key]: key === "patternProperties" ? { "^x": schema } : schema,
+      });
+      expect(
+        mergeWithMessages({ allOf: [member(str), member(int)] }).result
+      ).toEqual(member(int));
+    }
+  );
+
+  it("keeps additionalProperties when a member sets it to false", () => {
+    expect(
+      mergeWithMessages({
+        allOf: [{ additionalProperties: false }, { type: "object" }],
+      }).result
+    ).toEqual({ type: "object", additionalProperties: false });
+  });
+
+  it("warns about a value that is not valid", () => {
+    const warnings: string[] = [];
+    const result = mergeSchema(
+      { allOf: [{ ...int, minimum: "3" }, { maximum: 1 }] },
+      () => {},
+      (message) => warnings.push(message)
+    );
+    expect(result).toEqual({ ...int, maximum: 1 });
+    expect(warnings).toEqual([expect.stringContaining("minimum")]);
   });
 
   it("does not change its input", () => {

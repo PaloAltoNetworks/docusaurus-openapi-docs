@@ -5,7 +5,7 @@
  * LICENSE file in the root directory of this source tree.
  * ========================================================================== */
 
-import { jsonSchemaMergeRules, last, merge } from "allof-merge";
+import { jsonSchemaMergeRules, last, merge, MergeIssue } from "allof-merge";
 
 import { circularName } from "./circular";
 
@@ -22,8 +22,17 @@ const SCHEMA_KEYS = [
   "then",
   "else",
 ];
-const SCHEMA_LIST_KEYS = ["oneOf", "anyOf", "prefixItems"];
+const CHOICE_KEYS = ["oneOf", "anyOf"];
+const SCHEMA_LIST_KEYS = [...CHOICE_KEYS, "prefixItems"];
 const SCHEMA_MAP_KEYS = ["properties", "patternProperties"];
+const CHILD_KEYS = [
+  ...CHOICE_KEYS,
+  ...SCHEMA_MAP_KEYS,
+  "items",
+  "additionalProperties",
+];
+
+const MAX_COMBINATIONS = 1024;
 
 // Docs show the last format when members disagree, not an impossible schema.
 const RULES = jsonSchemaMergeRules("draft-06", { "/format": { $: last } });
@@ -112,97 +121,195 @@ function flattenMembers(schema: any): any[] {
   ];
 }
 
+/** Merges the allOf of a protected schema. `false` means no value matches. */
+function mergeProtected(schema: any, onIssue?: (issue: MergeIssue) => void) {
+  const merged: any = merge(schema, { rules: RULES, onIssue });
+  return isObject(merged) ? completeMerge(merged, [schema]) : false;
+}
+
+function typesDisagree(members: any[]): boolean {
+  const common = members
+    .filter((member) => member.type !== undefined)
+    .map((member) => [member.type].flat())
+    .map((types) => (types.includes("number") ? [...types, "integer"] : types))
+    .reduce<any[] | undefined>(
+      (shared, types) =>
+        shared ? shared.filter((type) => types.includes(type)) : types,
+      undefined
+    );
+  return common?.length === 0;
+}
+
+/** Merges the definitions of one field, or combines them when they conflict. */
+function mergeDefinitions(definitions: any[]): any {
+  if (definitions.includes(false)) return undefined;
+  const schemas = definitions.filter(isObject);
+  if (schemas.length === 0) return definitions[definitions.length - 1];
+  const merged = mergeProtected({ allOf: schemas });
+  if (merged !== false) return merged;
+  const members = schemas.flatMap(flattenMembers);
+  const hasChildren = members.some((member) =>
+    CHILD_KEYS.some((key) => member[key] !== undefined)
+  );
+  if (hasChildren) return combineMembers(members);
+  const last = schemas[schemas.length - 1];
+  const own = mergeProtected(last);
+  return own === false ? combineMembers(flattenMembers(last)) : own;
+}
+
+function definitionsOf(members: any[], key: string, name?: string): any[] {
+  return members
+    .map((member) => (name === undefined ? member[key] : member[key]?.[name]))
+    .filter((definition) => definition !== undefined);
+}
+
+/** An option of a choice. A contradictory option still shows its fields. */
+function mergeOption(option: any): any {
+  if (!isObject(option)) return option;
+  const merged = mergeProtected(option);
+  return merged === false ? combineMembers(flattenMembers(option)) : merged;
+}
+
 /**
- * The merge writes `false` for a field that no value can satisfy. Shows the
- * last definition of the field instead, or removes the field when the spec
- * itself sets it to `false`.
+ * Every possible combination of one option from each group. Lists the options
+ * of all the groups one after another when there are too many combinations,
+ * or when no combination is possible.
  */
-function resolveImpossible(merged: any, sources: any[]): any {
-  if (!isObject(merged)) return merged;
-  const members = sources.flatMap(flattenMembers);
-  const resolve = (value: any, definitions: any[]) => {
-    if (value !== false) return resolveImpossible(value, definitions);
-    if (definitions.includes(false)) return undefined;
-    const definition = definitions.filter(isObject).pop();
-    return definition && mergeSchema(definition, () => {});
-  };
-  const result = { ...merged };
-  if (isObject(merged.properties)) {
-    result.properties = {};
-    for (const [name, value] of Object.entries(merged.properties)) {
-      const resolved = resolve(
-        value,
-        members
-          .map((member) => member.properties?.[name])
-          .filter((definition) => definition !== undefined)
+function combineChoices(groups: any[][]): any[] {
+  const [first, ...others] = groups.map((group) => group.map(mergeOption));
+  if (others.length === 0) return first;
+  const size = groups.reduce((total, group) => total * group.length, 1);
+  if (size <= MAX_COMBINATIONS) {
+    const combined = others
+      .reduce<any[][]>(
+        (rows, group) =>
+          rows.flatMap((row) => group.map((option) => [...row, option])),
+        first.map((option) => [option])
+      )
+      .map((options) => mergeProtected({ allOf: options }))
+      .filter((option) => option !== false);
+    if (combined.length > 0) return combined;
+  }
+  return [first, ...others].flat();
+}
+
+/**
+ * Combines members that the merge cannot, so that every field still shows.
+ * The last value of a keyword wins, and a contradictory type is left out.
+ */
+function combineMembers(members: any[]): any {
+  const { allOf: _allOf, ...result } = Object.assign({}, ...members);
+  if (typesDisagree(members)) {
+    delete result.type;
+  }
+  const required = members.flatMap((member) =>
+    Array.isArray(member.required) ? member.required : []
+  );
+  if (required.length > 0) {
+    result.required = [...new Set(required)];
+  }
+  for (const key of SCHEMA_MAP_KEYS) {
+    const names = members.flatMap((member) => Object.keys(member[key] ?? {}));
+    if (names.length > 0) {
+      result[key] = Object.fromEntries(
+        [...new Set(names)]
+          .map((name) => [
+            name,
+            mergeDefinitions(definitionsOf(members, key, name)),
+          ])
+          .filter(([, definition]) => definition !== undefined)
       );
-      if (resolved !== undefined) {
-        result.properties[name] = resolved;
-      }
     }
   }
-  if (merged.items !== undefined && !Array.isArray(merged.items)) {
-    result.items = resolve(
-      merged.items,
-      members
-        .map((member) => member.items)
-        .filter((definition) => definition !== undefined)
-    );
-    if (result.items === undefined) delete result.items;
+  for (const key of ["items", "additionalProperties"]) {
+    const definitions = definitionsOf(members, key);
+    if (definitions.includes(false)) {
+      result[key] = false;
+    } else if (isObject(result[key])) {
+      result[key] = mergeDefinitions(definitions.filter(isObject));
+    }
+  }
+  for (const key of CHOICE_KEYS) {
+    const groups = definitionsOf(members, key).filter(Array.isArray);
+    if (groups.length > 0) {
+      result[key] = combineChoices(groups);
+    }
   }
   return result;
 }
 
 /**
- * The merge keeps an allOf for parts that have no exact merged form, such as
- * two `if` conditions. The renderers expect none, so the last part wins. An
- * allOf with an unresolved `$ref` stays, so that the reference is not lost.
+ * Completes a merged schema with the parts that the merge could not write.
+ * It writes `false` for a field that no value can match, and it keeps an
+ * allOf for parts that have no exact merged form. An allOf with an unresolved
+ * `$ref` stays, so that the reference is not lost.
  */
-function flattenKeptAllOf(schema: any): any {
-  if (
-    !Array.isArray(schema.allOf) ||
-    schema.allOf.some((member: any) => member?.$ref !== undefined)
-  ) {
-    return schema;
+function completeMerge(merged: any, sources: any[]): any {
+  if (!isObject(merged)) return merged;
+  const members = sources.flatMap(flattenMembers);
+  if (Array.isArray(merged.allOf)) {
+    return merged.allOf.some((member: any) => member?.$ref !== undefined)
+      ? merged
+      : combineMembers(members);
   }
-  const { allOf, ...own } = schema;
-  const parts = [...allOf.filter(isObject).map(flattenKeptAllOf), own];
-  const result = Object.assign({}, ...parts);
-  if (parts.some((part) => part.properties)) {
-    result.properties = Object.assign(
-      {},
-      ...parts.map((part) => part.properties)
-    );
+  const complete = (value: any, definitions: any[]) =>
+    value === false
+      ? mergeDefinitions(definitions)
+      : completeMerge(value, definitions);
+  const result = { ...merged };
+  for (const key of SCHEMA_MAP_KEYS) {
+    if (isObject(merged[key])) {
+      result[key] = withoutUndefined(
+        Object.fromEntries(
+          Object.entries(merged[key]).map(([name, value]) => [
+            name,
+            complete(value, definitionsOf(members, key, name)),
+          ])
+        )
+      );
+    }
   }
-  const required = parts.flatMap((part) =>
-    Array.isArray(part.required) ? part.required : []
-  );
-  if (required.length > 0) {
-    result.required = [...new Set(required)];
+  for (const key of ["items", "additionalProperties"]) {
+    const definitions = definitionsOf(members, key);
+    if (merged[key] === false && definitions.includes(false)) continue;
+    if (merged[key] !== undefined && !Array.isArray(merged[key])) {
+      result[key] = complete(merged[key], definitions);
+    }
+  }
+  for (const key of CHOICE_KEYS) {
+    const groups = definitionsOf(members, key).filter(Array.isArray);
+    if (groups.length === 0) continue;
+    result[key] =
+      groups.length === 1 && groups[0].length === merged[key]?.length
+        ? merged[key].map((option: any, index: number) =>
+            completeMerge(option, [groups[0][index]])
+          )
+        : combineChoices(groups);
   }
   return result;
 }
 
 /**
  * Merges the allOf of `schema` into one schema that the docs can show.
- * Calls `onMergeError` only when no value can match all the members.
+ * Calls `onMergeError` when no value can match all the members, and
+ * `onWarning` when the merge ignores a value that is not valid.
  */
 export function mergeSchema(
   schema: any,
-  onMergeError: (message: string) => void
+  onMergeError: (message: string) => void,
+  onWarning: (message: string) => void = (message) => console.warn(message)
 ): any {
   const source = protectCircular(schema);
-  let merged: any = merge(source, {
-    rules: RULES,
-    onIssue: ({ code, message }) => {
-      if (code.startsWith("unsatisfiable")) {
-        onMergeError(message);
-      }
-    },
+  let merged = mergeProtected(source, ({ code, message, path }) => {
+    if (code.startsWith("unsatisfiable")) {
+      onMergeError(message);
+    } else if (code.startsWith("malformed-")) {
+      onWarning(path?.length ? `${message}: ${path.join(".")}` : message);
+    }
   });
-  if (!isObject(merged)) return {};
-  merged = resolveImpossible(merged, [source]);
-  merged = flattenKeptAllOf(merged);
+  if (merged === false) {
+    merged = combineMembers(flattenMembers(source));
+  }
   if (
     schema.allOf &&
     isObject(merged.properties) &&
