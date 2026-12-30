@@ -36,7 +36,7 @@ export interface Props {
 function TabList({
   className,
   block,
-  selectedValue: selectedValueProp,
+  selectedValue,
   selectValue,
   tabValues,
   schemaType,
@@ -51,24 +51,16 @@ function TabList({
   const dispatch = useTypedDispatch();
   const isRequestSchema = schemaType?.toLowerCase() === "request";
 
-  const [selectedValue, setSelectedValue] = useState(selectedValueProp);
-  const contentTypeVal = useTypedSelector(
-    (state: RootState) => state.contentType.value
-  );
-  const acceptTypeVal = useTypedSelector(
-    (state: RootState) => state.accept.value
+  const { value: storeValue, options: storeOptions } = useTypedSelector(
+    (state: RootState) => (isRequestSchema ? state.contentType : state.accept)
   );
 
   useEffect(() => {
-    if (tabRefs.length > 1) {
-      if (isRequestSchema) {
-        setSelectedValue(contentTypeVal);
-      } else {
-        setSelectedValue(acceptTypeVal);
-      }
+    if (tabValues.some(({ value }) => value === storeValue)) {
+      selectValue(storeValue);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [contentTypeVal, acceptTypeVal]);
+  }, [storeValue]);
 
   const handleTabChange = (
     event:
@@ -82,10 +74,11 @@ function TabList({
     const newTabValue = tabValues[newTabIndex].value;
     // custom
     if (newTabValue !== selectedValue) {
-      if (isRequestSchema) {
-        dispatch(setContentType(newTabValue));
-      } else {
-        dispatch(setAccept(newTabValue));
+      // A type that only an error response has is not a valid Accept value
+      if (storeOptions?.includes(newTabValue)) {
+        dispatch(
+          isRequestSchema ? setContentType(newTabValue) : setAccept(newTabValue)
+        );
       }
       blockElementScrollPositionUntilNextRender(newTab);
       selectValue(newTabValue);
