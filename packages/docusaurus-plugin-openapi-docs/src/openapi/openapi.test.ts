@@ -1,4 +1,6 @@
-/* ============================================================================
+/* =====================================================================    });
+  });
+
  * Copyright (c) Palo Alto Networks
  *
  * This source code is licensed under the MIT license found in the
@@ -153,6 +155,32 @@ describe("openapi", () => {
       expect(await tagPageIds(true, { categoryLinkSource: "auto" })).toEqual(
         []
       );
+    });
+  });
+
+  describe("schema pages from x-tags", () => {
+    it("treats an empty x-tags list as untagged when showSchemas is disabled", async () => {
+      const openapiData = {
+        openapi: "3.0.0",
+        info: { title: "Tagged Schemas", version: "1.0.0" },
+        paths: {},
+        components: {
+          schemas: {
+            Pet: { title: "Pet", type: "object", "x-tags": ["pets"] },
+            Toy: { title: "Toy", type: "object", "x-tags": [] },
+            Owner: { title: "Owner", type: "object" },
+          },
+        },
+      };
+
+      const [items] = await processOpenapiFile(
+        openapiData as any,
+        { specPath: "", outputDir: "build", showSchemas: false },
+        {}
+      );
+
+      const schemaItems = items.filter((item) => item.type === "schema");
+      expect(schemaItems.map((item) => item.id)).toEqual(["pet"]);
     });
   });
 
