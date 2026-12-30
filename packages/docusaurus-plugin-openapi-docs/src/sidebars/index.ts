@@ -257,17 +257,20 @@ function groupByTags(
     ];
   }
 
+  const untaggedSchemaItems = schemaItems.filter(
+    ({ schema }) => !schema["x-tags"]?.length
+  );
   let schemas: SidebarItemCategory[] = [];
-  if (showSchemas && schemaItems.length > 0) {
+  if (showSchemas && untaggedSchemaItems.length > 0) {
     schemas = [
       {
         type: "category" as const,
         label: "Schemas",
         collapsible: sidebarCollapsible!,
         collapsed: sidebarCollapsed!,
-        items: schemaItems
-          .filter(({ schema }) => !schema["x-tags"])
-          .map((item) => createDocItemFn(item, createDocItemFnContext)),
+        items: untaggedSchemaItems.map((item) =>
+          createDocItemFn(item, createDocItemFnContext)
+        ),
       },
     ];
   }

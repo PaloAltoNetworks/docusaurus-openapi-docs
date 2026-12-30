@@ -17,6 +17,7 @@ import type {
   ServerObject,
 } from "docusaurus-plugin-openapi-docs/src/openapi/types";
 import cloneDeep from "lodash/cloneDeep";
+import isPlainObject from "lodash/isPlainObject";
 import * as sdk from "postman-collection";
 
 type Param = {
@@ -30,6 +31,12 @@ function normalizeParams(params: Param[]): NormalizedParam[] {
     ...param,
     value: normalizeParamValue(param.value),
   }));
+}
+
+// OpenAPI: explode defaults to true for form, the default style of query and
+// cookie params.
+function isExploded(param: NormalizedParam) {
+  return param.explode ?? (param.style ?? "form") === "form";
 }
 
 function setQueryParams(postman: sdk.Request, queryParams: NormalizedParam[]) {
@@ -53,7 +60,7 @@ function setQueryParams(postman: sdk.Request, queryParams: NormalizedParam[]) {
             key: param.name,
             value: param.value.join("|"),
           });
-        } else if (param.explode) {
+        } else if (isExploded(param)) {
           return param.value.map(
             (val) =>
               new sdk.QueryParam({
@@ -71,24 +78,24 @@ function setQueryParams(postman: sdk.Request, queryParams: NormalizedParam[]) {
 
       // Handle object values
       if (param.style === "deepObject") {
-        const jsonResult = tryDecodeJsonParam(param.value);
-        if (jsonResult && typeof jsonResult === "object") {
+        const jsonResult = decodeParamValue(param);
+        if (isPlainObject(jsonResult)) {
           return Object.entries(jsonResult).map(
             ([key, val]) =>
               new sdk.QueryParam({
-                key: `${param.name}[${key}]`,
-                value: String(val),
+                key: `${param.name}[${encodeURIComponent(key)}]`,
+                value: encodeURIComponent(String(val)),
               })
           );
         }
-      } else if (param.explode) {
-        const jsonResult = tryDecodeJsonParam(param.value);
-        if (jsonResult && typeof jsonResult === "object") {
+      } else if (isExploded(param)) {
+        const jsonResult = decodeParamValue(param);
+        if (isPlainObject(jsonResult)) {
           return Object.entries(jsonResult).map(
             ([key, val]) =>
               new sdk.QueryParam({
-                key: key,
-                value: String(val),
+                key: encodeURIComponent(key),
+                value: encodeURIComponent(String(val)),
               })
           );
         }
@@ -147,7 +154,7 @@ function setPathParams(
       });
     }
 
-    const jsonResult = tryDecodeJsonParam(param.value);
+    const jsonResult = decodeParamValue(param);
 
     if (jsonResult && typeof jsonResult === "object") {
       if (param.style === "matrix") {
@@ -230,11 +237,11 @@ function buildCookie(cookieParams: NormalizedParam[]) {
   const cookies = cookieParams
     .map((param) => {
       if (param.value) {
-        const jsonResult = tryDecodeJsonParam(param.value as string);
+        const jsonResult = decodeParamValue(param);
         if (jsonResult && typeof jsonResult === "object") {
           if (param.style === "form" || param.style === undefined) {
             // Handle form style
-            if (param.explode) {
+            if (isExploded(param)) {
               // Serialize each key-value pair as a separate cookie
               return Object.entries(jsonResult).map(
                 ([key, val]) =>
@@ -320,7 +327,7 @@ function setHeaders(
         return;
       }
 
-      const jsonResult = tryDecodeJsonParam(param.value);
+      const jsonResult = decodeParamValue(param);
       if (jsonResult && typeof jsonResult === "object") {
         if (param.style === "simple" || param.style === undefined) {
           if (param.explode) {
@@ -354,9 +361,9 @@ function setHeaders(
   }
 }
 
-function tryDecodeJsonParam(value: string): any {
+function tryDecodeJsonParam(value: string, decode = decodeURI): any {
   try {
-    return JSON.parse(decodeURI(value));
+    return JSON.parse(decode(value));
   } catch (e) {
     return false;
   }
@@ -367,6 +374,32 @@ function base64EncodeUtf8(value: string): string {
     String.fromCharCode(byte)
   ).join("");
   return window.btoa(bytes);
+}
+
+function isScalarSchema(schema: any): boolean {
+  if (schema?.type) {
+    return [schema.type]
+      .flat()
+      .every((type) => type !== "object" && type !== "array");
+  }
+  const members = schema?.anyOf ?? schema?.oneOf;
+  if (members) {
+    return members.every(isScalarSchema);
+  }
+  return schema?.allOf?.some(isScalarSchema) ?? false;
+}
+
+// Scalar params, and params serialized by their media type, are sent as typed,
+// even when the value is valid JSON.
+function decodeParamValue(param: NormalizedParam): any {
+  if (param.content || isScalarSchema(param.schema)) {
+    return false;
+  }
+  return tryDecodeJsonParam(
+    param.value as string,
+    // The form stores query values encoded with encodeURIComponent.
+    param.in === "query" ? decodeURIComponent : decodeURI
+  );
 }
 
 function setBodyMode(body: sdk.RequestBody, mode: string) {
@@ -702,6 +735,7 @@ function buildPostmanRequest(
       enhancedQueryParams.push({
         name: a.name,
         in: "query",
+        schema: { type: "string" },
         value: apiKey || `<${a.name ?? a.type}>`,
       });
       continue;
@@ -713,6 +747,7 @@ function buildPostmanRequest(
       enhancedCookieParams.push({
         name: a.name,
         in: "cookie",
+        schema: { type: "string" },
         value: apiKey || `<${a.name ?? a.type}>`,
       });
       continue;
