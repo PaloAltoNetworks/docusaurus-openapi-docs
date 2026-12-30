@@ -308,6 +308,23 @@ describe("buildPostmanRequest", () => {
         ],
       ],
       ["form", false, [["tags", "a,b"]]],
+      [
+        "form",
+        undefined,
+        [
+          ["tags", "a"],
+          ["tags", "b"],
+        ],
+      ],
+      [
+        undefined,
+        undefined,
+        [
+          ["tags", "a"],
+          ["tags", "b"],
+        ],
+      ],
+      ["deepObject", undefined, [["tags", "a,b"]]],
     ])(
       "serializes an array with style %s and explode %s",
       (style, explode, expected) => {
@@ -396,6 +413,100 @@ describe("buildPostmanRequest", () => {
       expect(cookie(options)).toContain(`session=${encodeURIComponent(value)}`);
     }
   );
+
+  describe("default explode of an object", () => {
+    const value = '{"a":1,"b":2}';
+    const object = { type: "object" };
+    const pairs = [
+      ["a", "1"],
+      ["b", "2"],
+    ];
+
+    it.each([
+      ["form", undefined, pairs],
+      [undefined, undefined, pairs],
+      ["form", false, [["obj", value]]],
+      [undefined, false, [["obj", value]]],
+      ["spaceDelimited", undefined, [["obj", value]]],
+      ["pipeDelimited", undefined, [["obj", value]]],
+    ])(
+      "serializes a query object with style %s and explode %s",
+      (style, explode, expected) => {
+        expect(
+          query({
+            queryParams: [
+              {
+                name: "obj",
+                in: "query",
+                style,
+                explode,
+                schema: object,
+                value,
+              },
+            ],
+          })
+        ).toEqual(expected);
+      }
+    );
+
+    it.each([
+      ["form", undefined, "a=1; b=2"],
+      [undefined, undefined, "a=1; b=2"],
+      [undefined, false, "obj=a%2C1%2Cb%2C2"],
+    ])(
+      "serializes a cookie object with style %s and explode %s",
+      (style, explode, expected) => {
+        expect(
+          cookie({
+            cookieParams: [
+              {
+                name: "obj",
+                in: "cookie",
+                style,
+                explode,
+                schema: object,
+                value,
+              },
+            ],
+          })
+        ).toBe(expected);
+      }
+    );
+
+    it("sends the JSON of a param that uses content", () => {
+      const content = { "application/json": { schema: object } };
+      const options = {
+        queryParams: [{ name: "obj", in: "query", content, value }],
+        cookieParams: [{ name: "obj", in: "cookie", content, value }],
+      };
+      expect(query(options)).toEqual([["obj", value]]);
+      expect(cookie(options)).toBe(`obj=${encodeURIComponent(value)}`);
+    });
+
+    it("sends an API key that is JSON as typed", () => {
+      const withKey = (location: string) => ({
+        auth: {
+          data: { key: { apiKey: value } },
+          options: {
+            selected: [
+              {
+                key: "key",
+                scopes: [],
+                type: "apiKey",
+                in: location,
+                name: "token",
+              },
+            ],
+          },
+          selected: "selected",
+        },
+      });
+      expect(query(withKey("query"))).toEqual([["token", value]]);
+      expect(cookie(withKey("cookie"))).toBe(
+        `token=${encodeURIComponent(value)}`
+      );
+    });
+  });
 
   describe("JSON value and schema type", () => {
     const value = '{"token":"abc","sessionId":"s1"}';

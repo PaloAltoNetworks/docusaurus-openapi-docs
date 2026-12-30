@@ -33,6 +33,12 @@ function normalizeParams(params: Param[]): NormalizedParam[] {
   }));
 }
 
+// OpenAPI: explode defaults to true for form, the default style of query and
+// cookie params.
+function isExploded(param: NormalizedParam) {
+  return param.explode ?? (param.style ?? "form") === "form";
+}
+
 function setQueryParams(postman: sdk.Request, queryParams: NormalizedParam[]) {
   postman.url.query.clear();
 
@@ -54,7 +60,7 @@ function setQueryParams(postman: sdk.Request, queryParams: NormalizedParam[]) {
             key: param.name,
             value: param.value.join("|"),
           });
-        } else if (param.explode) {
+        } else if (isExploded(param)) {
           return param.value.map(
             (val) =>
               new sdk.QueryParam({
@@ -82,7 +88,7 @@ function setQueryParams(postman: sdk.Request, queryParams: NormalizedParam[]) {
               })
           );
         }
-      } else if (param.explode) {
+      } else if (isExploded(param)) {
         const jsonResult = decodeParamValue(param);
         if (isPlainObject(jsonResult)) {
           return Object.entries(jsonResult).map(
@@ -235,7 +241,7 @@ function buildCookie(cookieParams: NormalizedParam[]) {
         if (jsonResult && typeof jsonResult === "object") {
           if (param.style === "form" || param.style === undefined) {
             // Handle form style
-            if (param.explode) {
+            if (isExploded(param)) {
               // Serialize each key-value pair as a separate cookie
               return Object.entries(jsonResult).map(
                 ([key, val]) =>
@@ -376,9 +382,10 @@ function isScalarSchema(schema: any): boolean {
   return schema?.allOf?.some(isScalarSchema) ?? false;
 }
 
-// Scalar params are sent as typed, even when the value is valid JSON.
+// Scalar params, and params serialized by their media type, are sent as typed,
+// even when the value is valid JSON.
 function decodeParamValue(param: NormalizedParam): any {
-  if (isScalarSchema(param.schema)) {
+  if (param.content || isScalarSchema(param.schema)) {
     return false;
   }
   return tryDecodeJsonParam(
@@ -721,6 +728,7 @@ function buildPostmanRequest(
       enhancedQueryParams.push({
         name: a.name,
         in: "query",
+        schema: { type: "string" },
         value: apiKey || `<${a.name ?? a.type}>`,
       });
       continue;
@@ -732,6 +740,7 @@ function buildPostmanRequest(
       enhancedCookieParams.push({
         name: a.name,
         in: "cookie",
+        schema: { type: "string" },
         value: apiKey || `<${a.name ?? a.type}>`,
       });
       continue;
