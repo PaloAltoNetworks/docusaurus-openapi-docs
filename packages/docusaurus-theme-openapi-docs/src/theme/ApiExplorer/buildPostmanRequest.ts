@@ -71,7 +71,7 @@ function setQueryParams(postman: sdk.Request, queryParams: NormalizedParam[]) {
 
       // Handle object values
       if (param.style === "deepObject") {
-        const jsonResult = tryDecodeJsonParam(param.value);
+        const jsonResult = decodeParamValue(param);
         if (jsonResult && typeof jsonResult === "object") {
           return Object.entries(jsonResult).map(
             ([key, val]) =>
@@ -82,7 +82,7 @@ function setQueryParams(postman: sdk.Request, queryParams: NormalizedParam[]) {
           );
         }
       } else if (param.explode) {
-        const jsonResult = tryDecodeJsonParam(param.value);
+        const jsonResult = decodeParamValue(param);
         if (jsonResult && typeof jsonResult === "object") {
           return Object.entries(jsonResult).map(
             ([key, val]) =>
@@ -147,7 +147,7 @@ function setPathParams(
       });
     }
 
-    const jsonResult = tryDecodeJsonParam(param.value);
+    const jsonResult = decodeParamValue(param);
 
     if (jsonResult && typeof jsonResult === "object") {
       if (param.style === "matrix") {
@@ -230,7 +230,7 @@ function buildCookie(cookieParams: NormalizedParam[]) {
   const cookies = cookieParams
     .map((param) => {
       if (param.value) {
-        const jsonResult = tryDecodeJsonParam(param.value as string);
+        const jsonResult = decodeParamValue(param);
         if (jsonResult && typeof jsonResult === "object") {
           if (param.style === "form" || param.style === undefined) {
             // Handle form style
@@ -320,7 +320,7 @@ function setHeaders(
         return;
       }
 
-      const jsonResult = tryDecodeJsonParam(param.value);
+      const jsonResult = decodeParamValue(param);
       if (jsonResult && typeof jsonResult === "object") {
         if (param.style === "simple" || param.style === undefined) {
           if (param.explode) {
@@ -360,6 +360,27 @@ function tryDecodeJsonParam(value: string): any {
   } catch (e) {
     return false;
   }
+}
+
+function isScalarSchema(schema: any): boolean {
+  if (schema?.type) {
+    return [schema.type]
+      .flat()
+      .every((type) => type !== "object" && type !== "array");
+  }
+  const members = schema?.anyOf ?? schema?.oneOf;
+  if (members) {
+    return members.every(isScalarSchema);
+  }
+  return schema?.allOf?.some(isScalarSchema) ?? false;
+}
+
+// Scalar params are sent as typed, even when the value is valid JSON.
+function decodeParamValue(param: NormalizedParam): any {
+  if (isScalarSchema(param.schema)) {
+    return false;
+  }
+  return tryDecodeJsonParam(param.value as string);
 }
 
 function setBodyMode(body: sdk.RequestBody, mode: string) {
