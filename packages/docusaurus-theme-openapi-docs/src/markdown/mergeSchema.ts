@@ -32,6 +32,32 @@ const CHILD_KEYS = [
   "additionalProperties",
 ];
 
+// Keywords that combineMembers handles itself.
+const COMBINED_KEYS = [
+  ...CHILD_KEYS,
+  "allOf",
+  "required",
+  "if",
+  "then",
+  "else",
+  "unevaluatedProperties",
+  "unevaluatedItems",
+];
+
+// Keywords that describe a schema, but do not limit its values.
+const ANNOTATION_KEYS = [
+  "title",
+  "description",
+  "nullable",
+  "deprecated",
+  "readOnly",
+  "writeOnly",
+  "externalDocs",
+  "xml",
+  "$comment",
+];
+const VALUE_KEYS = ["const", "enum", "default", "example", "examples"];
+
 const MAX_COMBINATIONS = 1024;
 
 // Docs show the last format when members disagree, not an impossible schema.
@@ -78,10 +104,20 @@ function mapSubschemas(node: any, fn: (schema: any) => any): any {
   return result;
 }
 
+function isAnnotation(key: string): boolean {
+  return ANNOTATION_KEYS.includes(key) || key.startsWith("x-");
+}
+
+function pickKeys(schema: any, keep: (key: string) => boolean): any {
+  return Object.fromEntries(
+    Object.entries(schema).filter(([key]) => keep(key))
+  );
+}
+
 /**
  * Replaces "circular(Name)" strings with objects, because the merge ignores
- * a schema that is a string. An allOf member that is a marker adds no fields
- * to the merged schema, so it is removed.
+ * a schema that is a string. A marker next to other allOf members adds no
+ * fields to the merged schema, so it is removed.
  */
 function protectCircular(schema: any): any {
   if (circularName(schema) !== undefined) {
@@ -90,18 +126,29 @@ function protectCircular(schema: any): any {
   if (!isObject(schema)) return schema;
   const node = mapSubschemas(schema, protectCircular);
   if (Array.isArray(node.allOf)) {
-    node.allOf = node.allOf
-      .filter((member: any) => circularName(member) === undefined)
-      .map(protectCircular);
+    const members = node.allOf.filter(
+      (member: any) => circularName(member) === undefined
+    );
+    if (members.length === 0 && node.allOf.length > 0) {
+      const { allOf, ...rest } = node;
+      return { ...rest, [CIRCULAR_KEY]: allOf[0] };
+    }
+    node.allOf = members.map(protectCircular);
   }
   return node;
 }
 
+/**
+ * Writes the markers as strings again. A marker with a description or other
+ * annotations becomes an allOf, the form that the spec loader gives it.
+ */
 function restoreCircular(schema: any): any {
   if (!isObject(schema)) return schema;
   const { [CIRCULAR_KEY]: marker, ...rest } = schema;
-  if (marker !== undefined && Object.keys(rest).length === 0) {
-    return marker;
+  if (marker !== undefined) {
+    const keys = Object.keys(rest);
+    if (keys.length === 0) return marker;
+    if (keys.every(isAnnotation)) return { ...rest, allOf: [marker] };
   }
   const node = mapSubschemas(rest, restoreCircular);
   if (Array.isArray(node.allOf)) {
@@ -151,10 +198,7 @@ function mergeDefinitions(definitions: any[]): any {
   const hasChildren = members.some((member) =>
     CHILD_KEYS.some((key) => member[key] !== undefined)
   );
-  if (hasChildren) return combineMembers(members);
-  const last = schemas[schemas.length - 1];
-  const own = mergeProtected(last);
-  return own === false ? combineMembers(flattenMembers(last)) : own;
+  return combineMembers(members, !hasChildren);
 }
 
 function definitionsOf(members: any[], key: string, name?: string): any[] {
@@ -194,13 +238,44 @@ function combineChoices(groups: any[][]): any[] {
 }
 
 /**
- * Combines members that the merge cannot, so that every field still shows.
- * The last value of a keyword wins, and a contradictory type is left out.
+ * Merges the keywords of one more member. When they conflict, the values of
+ * the last member win, and the keywords that do not conflict stay.
  */
-function combineMembers(members: any[]): any {
-  const { allOf: _allOf, ...result } = Object.assign({}, ...members);
-  if (typesDisagree(members)) {
+function combineKeywords(schema: any, member: any): any {
+  const attempts = [
+    schema,
+    pickKeys(schema, (key) => !VALUE_KEYS.includes(key)),
+    pickKeys(schema, isAnnotation),
+  ];
+  for (const attempt of attempts) {
+    const merged: any = merge({ allOf: [attempt, member] }, { rules: RULES });
+    if (isObject(merged) && !merged.allOf) return merged;
+  }
+  return { ...schema, ...member };
+}
+
+/**
+ * Combines members that the merge cannot, so that every field still shows.
+ * A contradictory type is left out, unless `keepLastType` is set.
+ */
+function combineMembers(members: any[], keepLastType = false): any {
+  const result = members
+    .map((member) => pickKeys(member, (key) => !COMBINED_KEYS.includes(key)))
+    .reduce(combineKeywords, {});
+  if (!keepLastType && typesDisagree(members)) {
     delete result.type;
+  }
+  const conditions = members.filter((member) => member.if !== undefined).pop();
+  for (const key of ["if", "then", "else"]) {
+    if (conditions?.[key] !== undefined) {
+      result[key] = conditions[key];
+    }
+  }
+  for (const key of ["unevaluatedProperties", "unevaluatedItems"]) {
+    const value = definitionsOf(members, key).pop();
+    if (value !== undefined) {
+      result[key] = value;
+    }
   }
   const required = members.flatMap((member) =>
     Array.isArray(member.required) ? member.required : []
@@ -225,8 +300,8 @@ function combineMembers(members: any[]): any {
     const definitions = definitionsOf(members, key);
     if (definitions.includes(false)) {
       result[key] = false;
-    } else if (isObject(result[key])) {
-      result[key] = mergeDefinitions(definitions.filter(isObject));
+    } else if (definitions.length > 0) {
+      result[key] = mergeDefinitions(definitions);
     }
   }
   for (const key of CHOICE_KEYS) {
@@ -258,12 +333,19 @@ function completeMerge(merged: any, sources: any[]): any {
       : completeMerge(value, definitions);
   const result = { ...merged };
   for (const key of SCHEMA_MAP_KEYS) {
-    if (isObject(merged[key])) {
+    // The merge removes a field that a strict member does not allow.
+    const names = [merged, ...members].flatMap((member) =>
+      Object.keys(member[key] ?? {})
+    );
+    if (isObject(merged[key]) || names.length > 0) {
       result[key] = withoutUndefined(
         Object.fromEntries(
-          Object.entries(merged[key]).map(([name, value]) => [
+          [...new Set(names)].map((name) => [
             name,
-            complete(value, definitionsOf(members, key, name)),
+            complete(
+              merged[key]?.[name] ?? false,
+              definitionsOf(members, key, name)
+            ),
           ])
         )
       );
@@ -310,6 +392,7 @@ export function mergeSchema(
   if (merged === false) {
     merged = combineMembers(flattenMembers(source));
   }
+  delete merged[CIRCULAR_KEY];
   if (
     schema.allOf &&
     isObject(merged.properties) &&

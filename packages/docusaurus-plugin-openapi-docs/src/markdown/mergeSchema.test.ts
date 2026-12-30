@@ -326,6 +326,75 @@ describe("mergeSchema", () => {
     expect(warnings).toEqual([expect.stringContaining("minimum")]);
   });
 
+  it.each([
+    ["enum", { enum: ["base"] }, { enum: ["dog"] }],
+    ["const", { const: "base" }, { const: "dog" }],
+  ])("keeps the type and description when %s changes", (_name, base, child) => {
+    const { result, messages } = mergeWithMessages({
+      allOf: [
+        { properties: { k: { ...str, description: "Kind", ...base } } },
+        { properties: { k: child } },
+      ],
+    });
+    expect(result.properties.k).toEqual({
+      ...str,
+      description: "Kind",
+      ...child,
+    });
+    expect(messages.length).toBeGreaterThan(0);
+  });
+
+  it("keeps the description, but no old limits, when the type changes", () => {
+    const { result } = mergeWithMessages({
+      allOf: [
+        { properties: { k: { ...str, description: "Size", minLength: 2 } } },
+        { properties: { k: { ...int, minimum: 1 } } },
+      ],
+    });
+    expect(result.properties.k).toEqual({
+      ...int,
+      description: "Size",
+      minimum: 1,
+    });
+  });
+
+  it("merges the keywords of members that have conditions", () => {
+    const condition = (minimum: number) => ({ if: { minimum }, then: {} });
+    expect(
+      mergeWithMessages({
+        allOf: [
+          { ...int, enum: [1, 2], ...condition(1) },
+          { type: "number", enum: [2, 3], ...condition(2) },
+        ],
+      }).result
+    ).toEqual({ ...int, enum: [2], ...condition(2) });
+  });
+
+  it("keeps the fields next to one strict allOf member", () => {
+    const { result } = mergeWithMessages({
+      properties: { b: str },
+      allOf: [{ additionalProperties: false, properties: { a: str } }],
+    });
+    expect(result.properties).toEqual({ a: str, b: str });
+  });
+
+  it("keeps a circular marker that has a description", () => {
+    const field = { allOf: ["circular(Pet)"], description: "Parent" };
+    const text = { description: "Text" };
+    expect(
+      mergeWithMessages({ allOf: [{ properties: { p: field } }, text] }).result
+    ).toEqual({ properties: { p: field }, ...text });
+    expect(
+      mergeWithMessages({
+        allOf: [
+          { properties: { p: "circular(Pet)" } },
+          { properties: { p: { description: "Parent" } } },
+        ],
+      }).result
+    ).toEqual({ properties: { p: field } });
+    expect(mergeWithMessages(field).result).toEqual({ description: "Parent" });
+  });
+
   it("does not change its input", () => {
     const schema = {
       allOf: [
@@ -336,5 +405,105 @@ describe("mergeSchema", () => {
     const copy = JSON.parse(JSON.stringify(schema));
     mergeWithMessages(schema);
     expect(schema).toEqual(copy);
+  });
+});
+
+/** Repeatable random numbers from 0 to 1. */
+function randomFrom(seed: number) {
+  let state = seed;
+  return () => {
+    state = (state + 0x6d2b79f5) | 0;
+    let t = Math.imul(state ^ (state >>> 15), state | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+describe("mergeSchema with random schemas", () => {
+  const random = randomFrom(1820);
+  const chance = (value: number) => random() < value;
+  const pick = (values: any[]) => values[Math.floor(random() * values.length)];
+  const list = (max: number, create: () => any) =>
+    Array.from({ length: 1 + Math.floor(random() * max) }, create);
+
+  function randomSchema(depth: number): any {
+    if (depth < 3 && chance(0.06)) return "circular(Pet)";
+    const schema: any = {};
+    if (chance(0.7)) {
+      schema.type = pick(["string", "integer", "number", "object", "array"]);
+    }
+    if (chance(0.3)) schema.description = pick(["one", "two"]);
+    if (chance(0.15)) schema.enum = pick([["a"], ["b"], ["a", "b"]]);
+    if (chance(0.1)) schema.format = pick(["uuid", "email"]);
+    if (chance(0.05)) schema.title = undefined;
+    if (depth === 0) return schema;
+    const child = () => randomSchema(depth - 1);
+    if (chance(0.6)) {
+      schema.properties = Object.fromEntries(
+        list(3, () => [pick(["p", "q", "r", "s"]), child()])
+      );
+    }
+    if (chance(0.15)) schema.items = child();
+    if (chance(0.15)) schema.additionalProperties = pick([child(), false]);
+    if (chance(0.05)) schema.patternProperties = { "^x": child() };
+    if (chance(0.2)) schema[pick(["oneOf", "anyOf"])] = list(3, child);
+    if (chance(0.25)) schema.allOf = list(3, child);
+    if (chance(0.05)) schema.if = { required: ["p"] };
+    if (chance(0.03)) schema.unevaluatedProperties = false;
+    return schema;
+  }
+
+  const isSchema = (value: any) => Boolean(value) && typeof value === "object";
+  const members = (schema: any): any[] =>
+    isSchema(schema) ? [...(schema.allOf ?? []).flatMap(members), schema] : [];
+
+  /** Lists what the result lost from the definitions in `sources`. */
+  function losses(result: any, sources: any[], path = "root"): string[] {
+    const all = sources.flatMap(members);
+    const problems: string[] = [];
+    const marker =
+      typeof result === "string" || typeof result?.allOf?.[0] === "string";
+    if (!marker && !isSchema(result)) return [`${path}: ${result}`];
+    if (result.allOf && !(marker && path !== "root")) {
+      problems.push(`${path}: allOf`);
+    }
+    if (
+      typeof result !== "string" &&
+      all.some((member) => member.description) &&
+      !result.description
+    ) {
+      problems.push(`${path}: description`);
+    }
+    const names = all.flatMap((member) => Object.keys(member.properties ?? {}));
+    for (const name of new Set(names)) {
+      const definitions = all
+        .map((member) => member.properties?.[name])
+        .filter((definition) => definition !== undefined);
+      problems.push(
+        ...losses(result.properties?.[name], definitions, `${path}.${name}`)
+      );
+    }
+    for (const key of ["oneOf", "anyOf"]) {
+      if (all.some((member) => member[key]) && !result[key]?.length) {
+        problems.push(`${path}: ${key}`);
+      }
+      if (result[key]?.some((option: any) => !option)) {
+        problems.push(`${path}: impossible ${key} option`);
+      }
+    }
+    return problems;
+  }
+
+  it("loses no field, description or choice", () => {
+    const failures: string[] = [];
+    for (let index = 0; index < 3000 && failures.length === 0; index += 1) {
+      const schema = { allOf: list(3, () => randomSchema(3)) };
+      const { result } = mergeWithMessages(schema);
+      const problems = losses(result, [schema]);
+      if (problems.length > 0) {
+        failures.push(...problems, JSON.stringify(schema));
+      }
+    }
+    expect(failures).toEqual([]);
   });
 });
