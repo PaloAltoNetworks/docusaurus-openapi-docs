@@ -16,6 +16,7 @@ import buildPostmanRequest from "./buildPostmanRequest";
 import CodeSnippets from "./CodeSnippets";
 import Request from "./Request";
 import * as requestModule from "./Request/makeRequest";
+import ModernRequest from "./Request/Modern";
 
 type MountedRoot = {
   render: (children: React.ReactNode) => void;
@@ -173,33 +174,36 @@ it("keeps the unique-field upload selectable without a rendering error", () => {
   ).toBe(false);
 });
 
-it("base64-encodes basic auth credentials as UTF-8", () => {
-  const postman = new sdk.Request({
-    url: "http://example.com/auth",
-    method: "GET",
-  });
-  const request = buildPostmanRequest(postman, {
-    queryParams: [],
-    pathParams: [],
-    cookieParams: [],
-    headerParams: [],
-    contentType: "",
-    accept: "",
-    body: { type: "empty" },
-    auth: {
-      data: { BasicAuth: { username: "user", password: "pass€word" } },
-      options: {
-        BasicAuth: [
-          { key: "BasicAuth", scopes: [], type: "http", scheme: "basic" },
-        ],
+it.each(["pass", "café", "pass€word"])(
+  "base64-encodes the basic auth password %s as UTF-8",
+  (password) => {
+    const postman = new sdk.Request({
+      url: "http://example.com/auth",
+      method: "GET",
+    });
+    const request = buildPostmanRequest(postman, {
+      queryParams: [],
+      pathParams: [],
+      cookieParams: [],
+      headerParams: [],
+      contentType: "",
+      accept: "",
+      body: { type: "empty" },
+      auth: {
+        data: { BasicAuth: { username: "user", password } },
+        options: {
+          BasicAuth: [
+            { key: "BasicAuth", scopes: [], type: "http", scheme: "basic" },
+          ],
+        },
+        selected: "BasicAuth",
       },
-      selected: "BasicAuth",
-    },
-  });
-  expect(request.headers.get("Authorization")).toBe(
-    `Basic ${Buffer.from("user:pass€word", "utf8").toString("base64")}`
-  );
-});
+    });
+    expect(request.headers.get("Authorization")).toBe(
+      `Basic ${Buffer.from(`user:${password}`, "utf8").toString("base64")}`
+    );
+  }
+);
 
 function acceptSections() {
   return Array.from(host.querySelectorAll("summary")).map(
@@ -207,21 +211,27 @@ function acceptSections() {
   );
 }
 
-it("renders the Accept section when more than one media type is offered", () => {
-  mockState.accept.options = ["application/json", "application/xml"];
-  mockState.contentType = { value: undefined };
-  mockState.body = { type: "empty" };
-  const postman = new sdk.Request({
-    url: "http://example.com/pets",
-    method: "GET",
-  });
-  render(
-    React.createElement(Request, {
-      item: { postman: postman.toJSON(), method: "get" } as any,
-    })
-  );
-  expect(acceptSections()).toContain("Accept");
-});
+it.each([
+  ["classic", Request],
+  ["modern", ModernRequest],
+])(
+  "renders the Accept section when more than one media type is offered (%s)",
+  (_layout, Form: any) => {
+    mockState.accept.options = ["application/json", "application/xml"];
+    mockState.contentType = { value: undefined };
+    mockState.body = { type: "empty" };
+    const postman = new sdk.Request({
+      url: "http://example.com/pets",
+      method: "GET",
+    });
+    render(
+      React.createElement(Form, {
+        item: { postman: postman.toJSON(), method: "get" } as any,
+      })
+    );
+    expect(acceptSections()).toContain("Accept");
+  }
+);
 
 it("omits the Accept section when only one media type is offered", () => {
   mockState.accept.options = ["application/json"];
@@ -234,6 +244,19 @@ it("omits the Accept section when only one media type is offered", () => {
   render(
     React.createElement(Request, {
       item: { postman: postman.toJSON(), method: "get" } as any,
+    })
+  );
+  expect(acceptSections()).toContain("Body");
+  expect(acceptSections()).not.toContain("Accept");
+});
+
+it("omits the Accept section for a webhook", () => {
+  mockState.accept.options = ["application/json", "application/xml"];
+  mockState.contentType = { value: "application/json" };
+  mockState.body = { type: "empty" };
+  render(
+    React.createElement(Request, {
+      item: { postman: {}, method: "event" } as any,
     })
   );
   expect(acceptSections()).toContain("Body");

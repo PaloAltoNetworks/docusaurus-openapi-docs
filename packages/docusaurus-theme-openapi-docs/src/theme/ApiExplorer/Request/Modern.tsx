@@ -310,7 +310,7 @@ function Request({
   };
 
   const showServerOptions = serverOptions.length > 0;
-  const showAcceptOptions = acceptOptions.length > 1;
+  const showAcceptOptions = item.method !== "event" && acceptOptions.length > 1;
   const showRequestBody = contentType !== undefined;
   const showAuth = authSelected !== undefined;
   const showParams = allParams.length > 0;
