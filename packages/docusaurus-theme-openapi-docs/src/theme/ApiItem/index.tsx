@@ -119,7 +119,7 @@ export default function ApiItem(props: Props): JSX.Element {
         acceptArray.push(Object.keys(content.content ?? {}));
       }
     }
-    acceptArray = acceptArray.flat();
+    acceptArray = [...new Set(acceptArray.flat())];
 
     const content = api?.requestBody?.content ?? {};
     const contentTypeArray = Object.keys(content);
