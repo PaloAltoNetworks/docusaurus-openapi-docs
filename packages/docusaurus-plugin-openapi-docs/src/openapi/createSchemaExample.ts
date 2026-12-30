@@ -186,6 +186,11 @@ export const sampleFromSchema = (
       }
     }
 
+    // A union with a default falls through to `primitive`, which returns it.
+    if (schemaCopy.default === undefined) {
+      type = firstType(type);
+    }
+
     if (type === "object") {
       let obj: any = {};
       for (let [name, prop] of Object.entries(properties ?? {}) as any) {
@@ -253,6 +258,13 @@ export const sampleFromSchema = (
   }
 };
 
+// OpenAPI 3.1 allows a list of types. Use the first one that is not "null".
+function firstType(type: any) {
+  return Array.isArray(type)
+    ? (type.find((item) => item !== "null") ?? type[0])
+    : type;
+}
+
 function primitive(schema: SchemaObject = {}) {
   let { type, format } = schema;
 
@@ -260,12 +272,9 @@ function primitive(schema: SchemaObject = {}) {
     return;
   }
 
-  // If type is an array, use the first type
-  if (Array.isArray(type)) {
-    type = type[0];
-    if (type === undefined) {
-      return;
-    }
+  type = firstType(type);
+  if (type === undefined) {
+    return;
   }
 
   // Use schema default if available, otherwise use type default

@@ -140,6 +140,45 @@ describe("sampleFromSchema", () => {
     });
   });
 
+  describe("type arrays (OpenAPI 3.1)", () => {
+    const context = { type: "response" as const };
+    const address = { properties: { city: { type: "string" } } };
+
+    it.each([
+      ["object", { type: ["object", "null"], ...address }, { city: "string" }],
+      [
+        "array",
+        { type: ["array", "null"], items: address },
+        [{ city: "string" }],
+      ],
+      ["string", { type: ["string", "null"] }, "string"],
+    ])("should sample a nullable %s", (_, schema: any, expected) => {
+      expect(sampleFromSchema(schema, context)).toEqual(expected);
+      expect(
+        sampleFromSchema({ type: "object", properties: { a: schema } }, context)
+      ).toEqual({ a: expected });
+    });
+
+    it("should skip null when it comes first", () => {
+      const sample = (schema: any) => sampleFromSchema(schema, context);
+
+      expect(sample({ type: ["null", "string"] })).toBe("string");
+      expect(sample({ type: ["null", "object"], ...address })).toEqual({
+        city: "string",
+      });
+    });
+
+    it("should keep the default of a nullable object", () => {
+      const schema: any = {
+        type: ["object", "null"],
+        ...address,
+        default: null,
+      };
+
+      expect(sampleFromSchema(schema, context)).toBeNull();
+    });
+  });
+
   describe("allOf with incompatible types", () => {
     it("should return undefined when allOf contains incompatible types", () => {
       const schema: SchemaObject = {
