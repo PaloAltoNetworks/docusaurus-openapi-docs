@@ -343,6 +343,57 @@ describe("buildPostmanRequest", () => {
     }
   );
 
+  describe("JSON value and schema type", () => {
+    const value = '{"token":"abc","sessionId":"s1"}';
+    const string = { type: "string" };
+    const nullType = { type: "null" };
+    const object = { type: "object" };
+    const optionsFor = (schema: any) => ({
+      queryParams: [
+        { name: "filter", in: "query", explode: true, schema, value },
+      ],
+      pathParams: [{ name: "petId", in: "path", schema, value }],
+      headerParams: [{ name: "X-Payload", in: "header", schema, value }],
+      cookieParams: [{ name: "session", in: "cookie", schema, value }],
+    });
+
+    it.each([
+      { type: ["string", "null"] },
+      { type: ["string", "integer"] },
+      { anyOf: [string, nullType] },
+      { oneOf: [string, nullType] },
+      { allOf: [string, { description: "A token" }] },
+    ])("sends the value as typed for %j", (schema) => {
+      const options = optionsFor(schema);
+      expect(query(options)).toEqual([["filter", value]]);
+      expect(pathVariable(options)).toBe(value);
+      expect(headers(options)).toContainEqual(["X-Payload", value]);
+      expect(cookie(options)).toContain(`session=${encodeURIComponent(value)}`);
+    });
+
+    it.each([
+      undefined,
+      {},
+      object,
+      { type: ["object", "null"] },
+      { type: ["string", "object"] },
+      { anyOf: [string, object] },
+      { anyOf: [string, {}] },
+      { allOf: [object, { description: "A filter" }] },
+    ])("serializes the value as an object for %j", (schema) => {
+      const options = optionsFor(schema);
+      expect(query(options)).toEqual([
+        ["token", "abc"],
+        ["sessionId", "s1"],
+      ]);
+      expect(pathVariable(options)).toBe("token=abc,sessionId=s1");
+      expect(headers(options)).toContainEqual([
+        "X-Payload",
+        "token,abc,sessionId,s1",
+      ]);
+    });
+  });
+
   it("excludes null and serializes raw objects and allowEmptyValue booleans", () => {
     expect(
       query({

@@ -362,9 +362,22 @@ function tryDecodeJsonParam(value: string): any {
   }
 }
 
-// String-typed params are sent as typed, even when the value is valid JSON.
+function isScalarSchema(schema: any): boolean {
+  if (schema?.type) {
+    return [schema.type]
+      .flat()
+      .every((type) => type !== "object" && type !== "array");
+  }
+  const members = schema?.anyOf ?? schema?.oneOf;
+  if (members) {
+    return members.every(isScalarSchema);
+  }
+  return schema?.allOf?.some(isScalarSchema) ?? false;
+}
+
+// Scalar params are sent as typed, even when the value is valid JSON.
 function decodeParamValue(param: NormalizedParam): any {
-  if (param.schema?.type === "string") {
+  if (isScalarSchema(param.schema)) {
     return false;
   }
   return tryDecodeJsonParam(param.value as string);
