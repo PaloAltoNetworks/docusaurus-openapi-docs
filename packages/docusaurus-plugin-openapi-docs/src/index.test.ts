@@ -9,7 +9,7 @@ import fs from "fs";
 import os from "os";
 import path from "path";
 
-import pluginOpenAPIDocs, { getInfoPath } from "./index";
+import pluginOpenAPIDocs, { getInfoPath, getVersionedInfoPath } from "./index";
 
 const GENERATED = [
   "petstore.api.mdx",
@@ -208,42 +208,73 @@ describe("getInfoPath", () => {
       ).toBe(expected);
     }
   );
+});
+
+describe("getVersionedInfoPath", () => {
+  const names = ["2.0.0", "1.0.0"];
 
   it.each([
+    [{}, "2.0.0", "docs/reference/petstore-api"],
+    [{}, "1.0.0", "docs/1.0.0/reference/petstore-api"],
+    [{ routeBasePath: "/" }, "2.0.0", "reference/petstore-api"],
+    [{ routeBasePath: "/" }, "1.0.0", "1.0.0/reference/petstore-api"],
+    [{ routeBasePath: "api/" }, "1.0.0", "api/1.0.0/reference/petstore-api"],
+    [{ lastVersion: "1.0.0" }, "1.0.0", "docs/reference/petstore-api"],
+    [{ lastVersion: "1.0.0" }, "2.0.0", "docs/2.0.0/reference/petstore-api"],
+    [{ lastVersion: "current" }, "2.0.0", "docs/2.0.0/reference/petstore-api"],
     [
-      "docs",
-      "versioned_docs/version-2.0.0/reference",
-      "docs",
-      ["2.0.0", "1.0.0"],
+      { versions: { "1.0.0": { path: "v1" } } },
+      "1.0.0",
+      "docs/v1/reference/petstore-api",
+    ],
+    [
+      { versions: { "2.0.0": { path: "v2" } } },
+      "2.0.0",
+      "docs/v2/reference/petstore-api",
+    ],
+    [
+      { onlyIncludeVersions: ["1.0.0"] },
+      "1.0.0",
       "docs/reference/petstore-api",
     ],
-    [
-      "docs",
-      "versioned_docs/version-1.0.0/reference",
-      "docs",
-      ["2.0.0", "1.0.0"],
-      "docs/1.0.0/reference/petstore-api",
-    ],
-    [
-      "/",
-      "versioned_docs/version-2.0.0/reference",
-      "docs",
-      ["2.0.0", "1.0.0"],
-      "reference/petstore-api",
-    ],
-    [
-      "/",
-      "versioned_docs/version-1.0.0/reference",
-      "docs",
-      ["2.0.0", "1.0.0"],
-      "1.0.0/reference/petstore-api",
-    ],
   ])(
-    "resolves versioned_docs info_path for routeBasePath %s and outputDir %s",
-    (routeBasePath, outputDir, docPath, versions, expected) => {
+    "follows the docs options %j for version %s",
+    (docData, version, expected) => {
       expect(
-        getInfoPath(routeBasePath, outputDir, docPath, "petstore-api", versions)
+        getVersionedInfoPath(
+          docData,
+          `versioned_docs/version-${version}/reference`,
+          names,
+          "petstore-api"
+        )
       ).toBe(expected);
     }
   );
+
+  it("supports an outputDir at the root of a version", () => {
+    expect(
+      getVersionedInfoPath(
+        {},
+        "versioned_docs/version-1.0.0",
+        names,
+        "petstore-api"
+      )
+    ).toBe("docs/1.0.0/petstore-api");
+  });
+
+  it("uses the versioned directory of a docs plugin instance with an id", () => {
+    const docData = { id: "community", routeBasePath: "community" };
+    const get = (outputDir: string) =>
+      getVersionedInfoPath(docData, outputDir, names, "petstore-api");
+    expect(get("community_versioned_docs/version-1.0.0/api")).toBe(
+      "community/1.0.0/api/petstore-api"
+    );
+    expect(get("versioned_docs/version-1.0.0/api")).toBeUndefined();
+  });
+
+  it("ignores an outputDir that is not in versioned docs", () => {
+    expect(
+      getVersionedInfoPath({}, "docs/petstore", names, "petstore-api")
+    ).toBeUndefined();
+  });
 });

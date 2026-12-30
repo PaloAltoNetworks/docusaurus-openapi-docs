@@ -60,25 +60,8 @@ export function getInfoPath(
   docRouteBasePath: string,
   outputDir: string,
   docPath: string | undefined,
-  infoId: string | undefined,
-  versions?: string[]
+  infoId: string | undefined
 ): string {
-  const versionedMatch = outputDir.match(
-    /^versioned_docs\/version-([^/]+)(?:\/(.*))?$/
-  );
-  if (versionedMatch) {
-    const [, version, subPath = ""] = versionedMatch;
-    const isLatestVersion = versions?.[0] === version;
-    const basePath = isLatestVersion
-      ? subPath
-      : [version, subPath].filter(Boolean).join("/");
-    return [docRouteBasePath, basePath, infoId]
-      .filter(Boolean)
-      .join("/")
-      .replace(/\/{2,}/g, "/")
-      .replace(/^\/+/g, "");
-  }
-
   return [docRouteBasePath, getBasePathFromOutput(outputDir, docPath), infoId]
     .filter(Boolean)
     .join("/")
@@ -86,17 +69,51 @@ export function getInfoPath(
     .replace(/^\/+/g, "");
 }
 
-function loadDocsVersions(siteDir: string): string[] | undefined {
-  const versionsPath = path.join(siteDir, "versions.json");
-  if (!fs.existsSync(versionsPath)) {
+/**
+ * Served path of the info page for an outputDir in the versioned docs of a docs
+ * plugin instance, by the rules Docusaurus uses for its version paths.
+ */
+export function getVersionedInfoPath(
+  docData: any,
+  outputDir: string,
+  versionNames: string[],
+  infoId: string | undefined
+): string | undefined {
+  const prefix = getDocsInstancePrefix(docData);
+  const [versionedDir, versionDir, ...subPath] = outputDir.split("/");
+  if (
+    versionedDir !== `${prefix}versioned_docs` ||
+    !versionDir?.startsWith("version-")
+  ) {
     return undefined;
   }
-  try {
-    const parsed = JSON.parse(fs.readFileSync(versionsPath, "utf8"));
-    return Array.isArray(parsed) ? parsed : undefined;
-  } catch {
-    return undefined;
-  }
+  const version = versionDir.slice("version-".length);
+  const included = docData?.onlyIncludeVersions ?? versionNames;
+  const lastVersion =
+    docData?.lastVersion ??
+    versionNames.find((name) => included.includes(name));
+  const versionPath =
+    docData?.versions?.[version]?.path ??
+    (version === lastVersion ? "" : version);
+
+  return [docData?.routeBasePath ?? "docs", versionPath, ...subPath, infoId]
+    .filter(Boolean)
+    .join("/")
+    .replace(/\/{2,}/g, "/")
+    .replace(/^\/+/g, "");
+}
+
+/** Docusaurus adds the id of a non-default instance to its version files. */
+function getDocsInstancePrefix(docData: any): string {
+  return docData?.id && docData.id !== "default" ? `${docData.id}_` : "";
+}
+
+function readDocsVersionNames(siteDir: string, docData: any): string[] {
+  const file = path.join(
+    siteDir,
+    `${getDocsInstancePrefix(docData)}versions.json`
+  );
+  return fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, "utf8")) : [];
 }
 
 export function getDocsPluginConfig(
@@ -398,6 +415,8 @@ custom_edit_url: null
         schema: (pageData) => schemaPageGenerator(pageData, parseMarkdown),
       };
 
+      const docsVersionNames = readDocsVersionNames(siteDir, docData);
+
       loadedApi.map(async (item) => {
         if (downloadUrl) {
           item.downloadUrl = downloadUrl;
@@ -447,10 +466,16 @@ custom_edit_url: null
               docRouteBasePath,
               outputDir,
               docPath,
-              item.infoId,
-              loadDocsVersions(siteDir)
+              item.infoId
             );
           }
+          infoBasePath =
+            getVersionedInfoPath(
+              docData,
+              outputDir,
+              docsVersionNames,
+              item.infoId
+            ) ?? infoBasePath;
           if (item.infoId) item.infoPath = infoBasePath;
         }
 
@@ -862,7 +887,9 @@ custom_edit_url: null
         baseUrl,
         plugins: loadedPlugins,
         options,
-        docsInstanceId: docsConfig ? docsConfig.id ?? "default" : docsPluginId,
+        docsInstanceId: docsConfig
+          ? (docsConfig.id ?? "default")
+          : docsPluginId,
       });
     },
 
