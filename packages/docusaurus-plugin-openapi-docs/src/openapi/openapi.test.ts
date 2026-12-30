@@ -96,6 +96,66 @@ describe("openapi", () => {
     });
   });
 
+  describe("tag pages", () => {
+    const openapiData = {
+      openapi: "3.0.0",
+      info: { title: "Tag Pages", version: "1.0.0" },
+      tags: [
+        { name: "pets" },
+        { name: "models" },
+        { name: "shared" },
+        { name: "unused" },
+      ],
+      paths: {
+        "/pets": {
+          get: {
+            summary: "List pets",
+            operationId: "listPets",
+            tags: ["pets", "shared"],
+            responses: { "200": { description: "OK" } },
+          },
+        },
+      },
+      components: {
+        schemas: {
+          Pet: {
+            title: "Pet",
+            type: "object",
+            "x-tags": ["models", "shared", "undeclared"],
+          },
+          Owner: { title: "Owner", type: "object" },
+        },
+      },
+    };
+
+    async function tagPageIds(
+      showSchemas: boolean,
+      sidebarOptions: SidebarOptions
+    ) {
+      const [items] = await processOpenapiFile(
+        openapiData as any,
+        { specPath: "", outputDir: "build", showSchemas },
+        sidebarOptions
+      );
+      return items.filter((item) => item.type === "tag").map((item) => item.id);
+    }
+
+    it.each([true, false])(
+      "creates one page for each declared tag used by an operation or a schema (showSchemas: %s)",
+      async (showSchemas) => {
+        expect(
+          await tagPageIds(showSchemas, { categoryLinkSource: "tag" })
+        ).toEqual(["pets", "models", "shared"]);
+      }
+    );
+
+    it("creates no tag pages when categoryLinkSource is not tag", async () => {
+      expect(await tagPageIds(true, { categoryLinkSource: "auto" })).toEqual(
+        []
+      );
+    });
+  });
+
   describe("path template and custom verb handling", () => {
     it("binds postman requests for OpenAPI templates and path verbs", async () => {
       const openapiData = {
