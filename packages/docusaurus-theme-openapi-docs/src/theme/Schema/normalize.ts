@@ -5,10 +5,8 @@
  * LICENSE file in the root directory of this source tree.
  * ========================================================================== */
 
-// eslint-disable-next-line import/no-extraneous-dependencies
-import { merge } from "allof-merge";
-
 import { circularName } from "../../markdown/circular";
+import { mergeSchema } from "../../markdown/mergeSchema";
 
 export function isCircularMarker(value: unknown): value is string {
   return circularName(value) !== undefined;
@@ -59,11 +57,9 @@ export function mergeAllOf(schema: any): any {
   if (cacheable && mergedSchemas.has(schema)) {
     return mergedSchemas.get(schema);
   }
-  const onMergeError = (msg: string) => console.warn(msg);
-  const merged =
-    merge(stripConflictingAdditionalProps(schema), {
-      onMergeError,
-    }) ?? {};
+  const merged = mergeSchema(stripConflictingAdditionalProps(schema), (msg) =>
+    console.warn(msg)
+  );
   if (cacheable) {
     mergedSchemas.set(schema, merged);
   }

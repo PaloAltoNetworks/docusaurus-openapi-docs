@@ -509,6 +509,29 @@ describe("formatSchema", () => {
     expect(markdown).not.toContain("``");
   });
 
+  it("does not show a member title or a conflict when the title is hidden", () => {
+    const output = formatSchema({
+      title: undefined,
+      allOf: [
+        {
+          title: "Base",
+          type: "object",
+          properties: { a: { type: "string" } },
+        },
+        {
+          title: "Extra",
+          type: "object",
+          properties: { b: { type: "string" } },
+        },
+      ],
+    });
+    expect(output).toContain("- `a` (string)");
+    expect(output).toContain("- `b` (string)");
+    expect(output).not.toContain("Base");
+    expect(output).not.toContain("Extra");
+    expect(output).not.toContain("conflicting");
+  });
+
   it("lists allOf members that could not be merged", () => {
     const output = formatSchema({
       allOf: [
