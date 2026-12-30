@@ -215,6 +215,7 @@ describe("gen-api-docs info_path (#1692)", () => {
   beforeEach(() => {
     siteDir = fs.mkdtempSync(path.join(os.tmpdir(), "openapi-docs-"));
     apiDir = path.join(siteDir, "docs");
+    fs.mkdirSync(apiDir);
     fs.writeFileSync(path.join(siteDir, "spec.json"), JSON.stringify(spec));
     jest.spyOn(console, "log").mockImplementation(() => {});
   });
@@ -246,6 +247,18 @@ describe("gen-api-docs info_path (#1692)", () => {
     );
     expect(page).not.toContain("info_path");
   });
+
+  it.each(["minimal-api.info.mdx", "minimal-api.md", "minimal-api.mdx"])(
+    "points at %s when it exists and showInfoPage is false",
+    async (file) => {
+      fs.writeFileSync(path.join(apiDir, file), "# Minimal API");
+      const page = await generate({ showInfoPage: false });
+      expect(page).toMatch(/^info_path: .*\/minimal-api$/m);
+      expect(fs.readFileSync(path.join(apiDir, file), "utf8")).toBe(
+        "# Minimal API"
+      );
+    }
+  );
 });
 
 describe("getInfoPath", () => {
