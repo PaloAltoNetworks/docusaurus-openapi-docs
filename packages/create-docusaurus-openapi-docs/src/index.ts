@@ -8,7 +8,7 @@
 import fs from "fs";
 import path from "path";
 
-import spawn from "cross-spawn";
+import { spawnSync } from "cross-spawn";
 import prompts from "prompts";
 
 // eslint-disable-next-line @typescript-eslint/no-var-requires
@@ -51,7 +51,7 @@ function findPackageManagerFromUserAgent(): PackageManager | undefined {
 }
 
 function runCommand(command: string, args: string[]): number {
-  const result = spawn.sync(command, args, { stdio: "inherit" });
+  const result = spawnSync(command, args, { stdio: "inherit" });
   return result.status ?? 1;
 }
 
