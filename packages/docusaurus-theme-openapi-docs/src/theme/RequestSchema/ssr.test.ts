@@ -1707,3 +1707,75 @@ describe("schema examples (#1752)", () => {
     expect(warnings).toEqual([]);
   });
 });
+
+describe("free-form additionalProperties (#966)", () => {
+  const body = (schema: any, layout: "classic" | "modern" = "classic") =>
+    serverMarkup(
+      React.createElement(RequestSchema, {
+        title: "Body",
+        body: { content: { "application/json": { schema } } },
+      }),
+      layout
+    );
+  const count = (view: string, text: string) => view.split(text).length - 1;
+  const map = {
+    type: "object",
+    description: "Free-form map",
+    nullable: true,
+    deprecated: true,
+    minProperties: 2,
+  };
+
+  it.each([
+    ["{}", {}],
+    ["true", true],
+  ])("shows a property with %s one time", (_, additionalProperties) => {
+    const view = body(
+      {
+        type: "object",
+        properties: { labels: { ...map, additionalProperties } },
+      },
+      "modern"
+    );
+    expect(view).toContain("property name*");
+    expect(count(view, "Free-form map")).toBe(1);
+    expect(count(view, "openapi-schema__nullable")).toBe(1);
+    expect(count(view, ">deprecated<")).toBe(1);
+    expect(count(view, "Number of properties:")).toBe(1);
+  });
+
+  it("shows the description of a oneOf member one time", () => {
+    const view = body({
+      oneOf: [{ ...map, additionalProperties: {} }, { type: "string" }],
+    });
+    expect(view).toContain("property name*");
+    expect(count(view, "Free-form map")).toBe(1);
+    expect(count(view, "openapi-schema__nullable")).toBe(1);
+  });
+
+  it("keeps the default and example that only its row shows", () => {
+    const view = body({
+      type: "object",
+      properties: {
+        labels: {
+          ...map,
+          additionalProperties: {},
+          default: { a: "default-value" },
+          example: { a: "example-value" },
+        },
+      },
+    });
+    expect(view).toContain("Default value:");
+    expect(view).toContain("default-value");
+    expect(view).toContain("example-value");
+  });
+
+  it("keeps the description of array items that only its row shows", () => {
+    const view = body({
+      type: "array",
+      items: { ...map, additionalProperties: true },
+    });
+    expect(count(view, "Free-form map")).toBe(1);
+    expect(count(view, "openapi-schema__nullable")).toBe(1);
+  });
+});

@@ -131,6 +131,11 @@ interface SchemaProps {
    * to enable dynamic body example updates.
    */
   schemaPath?: string;
+  /**
+   * What the page shows of `schema` right above: its description only, or a
+   * node header (description, constraints, nullable and deprecated).
+   */
+  shownAbove?: "description" | "header";
 }
 
 /** True for a schema that describes an object, not a primitive value. */
@@ -468,6 +473,7 @@ const AnyOneOf: React.FC<SchemaProps> = ({
                   <AdditionalProperties
                     schema={anyOneSchema}
                     schemaType={schemaType}
+                    shownAbove="description"
                   />
                 )}
               {(anyOneSchema.allOf ||
@@ -878,9 +884,22 @@ const AdditionalProperties: React.FC<SchemaProps> = (props) => (
   </SchemaParents>
 );
 
+/** The parts of a free-form map that the page does not show above its row. */
+function freeFormRow(
+  schema: SchemaObject,
+  shownAbove: SchemaProps["shownAbove"]
+): { schema: SchemaObject; qualifierMessage?: string } {
+  if (!shownAbove) return { schema };
+  const { description: _description, ...undescribed } = schema;
+  if (shownAbove === "description") return { schema: undescribed };
+  const { nullable: _nullable, deprecated: _deprecated, ...rest } = undescribed;
+  return { schema: rest, qualifierMessage: "" };
+}
+
 const AdditionalPropertiesRow: React.FC<SchemaProps> = ({
   schema,
   schemaType,
+  shownAbove,
 }) => {
   const additionalProperties = schema.additionalProperties;
 
@@ -910,7 +929,7 @@ const AdditionalPropertiesRow: React.FC<SchemaProps> = ({
         name={PLACEHOLDER_NAME}
         required={false}
         schemaName="any"
-        schema={schema}
+        {...freeFormRow(schema, shownAbove)}
         collapsible={false}
         discriminator={false}
       />
@@ -1133,6 +1152,7 @@ const SchemaNodeDetails: React.FC<SchemaEdgeProps> = ({
                     schema={schema}
                     schemaType={schemaType}
                     schemaPath={schemaPath}
+                    shownAbove="header"
                   />
                 </SchemaParents>
               </FieldAnchorScope>
@@ -1506,7 +1526,8 @@ const SchemaEdge: React.FC<SchemaEdgeProps> = ({
 function renderChildren(
   schema: SchemaObject,
   schemaType: "request" | "response",
-  schemaPath?: string
+  schemaPath?: string,
+  shownAbove?: SchemaProps["shownAbove"]
 ) {
   // Fold sibling properties into each oneOf/anyOf branch to avoid duplicate
   // property rendering. See issue #1218.
@@ -1540,7 +1561,11 @@ function renderChildren(
         />
       )}
       {schema.additionalProperties && (
-        <AdditionalProperties schema={schema} schemaType={schemaType} />
+        <AdditionalProperties
+          schema={schema}
+          schemaType={schemaType}
+          shownAbove={shownAbove}
+        />
       )}
       {schema.items && (
         <Items
@@ -1557,6 +1582,7 @@ const SchemaNode: React.FC<SchemaProps> = ({
   schema: rawSchema,
   schemaType,
   schemaPath,
+  shownAbove,
 }) => {
   const schema = useMemo(() => normalizeSchema(rawSchema), [rawSchema]);
   // Resolve the discriminator through allOf members, so a schema that extends
@@ -1763,7 +1789,7 @@ const SchemaNode: React.FC<SchemaProps> = ({
     );
   }
 
-  return renderChildren(schema, schemaType, schemaPath);
+  return renderChildren(schema, schemaType, schemaPath, shownAbove);
 };
 
 export default SchemaNode;
