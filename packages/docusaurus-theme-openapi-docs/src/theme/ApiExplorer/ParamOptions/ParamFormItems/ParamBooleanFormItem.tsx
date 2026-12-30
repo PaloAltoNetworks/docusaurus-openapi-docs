@@ -5,7 +5,7 @@
  * LICENSE file in the root directory of this source tree.
  * ========================================================================== */
 
-import React, { useEffect } from "react";
+import React, { useEffect, useId } from "react";
 
 import { translate } from "@docusaurus/Translate";
 import { ErrorMessage } from "@hookform/error-message";
@@ -27,6 +27,9 @@ export default function ParamBooleanFormItem({
   type,
   required,
 }: ParamProps) {
+  // Each parameter needs its own form field, or all of them show one value.
+  const fieldName = useId();
+
   const dispatch = useTypedDispatch();
 
   const {
@@ -35,14 +38,14 @@ export default function ParamBooleanFormItem({
     setValue,
   } = useFormContext();
 
-  const showErrorMessage = errors?.paramBoolean;
+  const showErrorMessage = errors?.[fieldName];
 
   useEffect(() => {
     if (param.value === undefined) return;
     const initial =
       typeof param.value === "boolean" ? String(param.value) : param.value;
     if (initial === "true" || initial === "false") {
-      setValue("paramBoolean", initial);
+      setValue(fieldName, initial);
       // Boolean defaults arrive in redux as actual booleans; normalize to the
       // string form the rest of the form uses.
       if (typeof param.value === "boolean") {
@@ -64,7 +67,7 @@ export default function ParamBooleanFormItem({
               })
             : false,
         }}
-        name="paramBoolean"
+        name={fieldName}
         render={({ field: { onChange, value } }) => (
           <FormSelect
             label={label}
@@ -88,7 +91,7 @@ export default function ParamBooleanFormItem({
       {showErrorMessage && (
         <ErrorMessage
           errors={errors}
-          name="paramBoolean"
+          name={fieldName}
           render={({ message }) => (
             <div className="openapi-explorer__input-error">{message}</div>
           )}

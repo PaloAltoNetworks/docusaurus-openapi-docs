@@ -5,7 +5,7 @@
  * LICENSE file in the root directory of this source tree.
  * ========================================================================== */
 
-import React, { useEffect } from "react";
+import React, { useEffect, useId } from "react";
 
 import FormTextInput from "@theme/ApiExplorer/FormTextInput";
 import { Param, setParam } from "@theme/ApiExplorer/ParamOptions/slice";
@@ -25,12 +25,15 @@ export default function ParamTextFormItem({
   type,
   required,
 }: ParamProps) {
+  // A path and a query parameter can have the same name.
+  const fieldName = useId();
+
   const dispatch = useTypedDispatch();
   const { setValue } = useFormContext();
 
   useEffect(() => {
     if (param.value !== undefined && !Array.isArray(param.value)) {
-      setValue(param.name, param.value);
+      setValue(fieldName, param.value);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -41,7 +44,7 @@ export default function ParamTextFormItem({
       type={type}
       required={required}
       isRequired={param.required}
-      paramName={param.name}
+      paramName={fieldName}
       placeholder={param.description || param.name}
       onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
         dispatch(
