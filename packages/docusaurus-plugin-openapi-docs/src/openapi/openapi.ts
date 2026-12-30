@@ -434,7 +434,7 @@ export function createItems(
       if (
         schemasOnly ||
         options?.showSchemas === true ||
-        schemaObject["x-tags"]
+        schemaObject["x-tags"]?.length
       ) {
         const baseIdSpaces =
           schemaObject?.title?.replace(" ", "-").toLowerCase() ?? "";
