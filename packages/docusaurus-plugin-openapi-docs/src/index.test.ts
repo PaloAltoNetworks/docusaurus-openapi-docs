@@ -192,6 +192,75 @@ describe("gen-api-docs tag pages", () => {
   });
 });
 
+describe("gen-api-docs info_path (#1692)", () => {
+  let siteDir: string;
+  let apiDir: string;
+
+  const spec = {
+    openapi: "3.0.3",
+    info: { title: "Minimal API", version: "1.0.0" },
+    security: [{ key: [] }],
+    paths: {
+      "/ping": {
+        get: { operationId: "ping", responses: { 200: { description: "ok" } } },
+      },
+    },
+    components: {
+      securitySchemes: {
+        key: { type: "apiKey", in: "header", name: "X-API-KEY" },
+      },
+    },
+  };
+
+  beforeEach(() => {
+    siteDir = fs.mkdtempSync(path.join(os.tmpdir(), "openapi-docs-"));
+    apiDir = path.join(siteDir, "docs");
+    fs.mkdirSync(apiDir);
+    fs.writeFileSync(path.join(siteDir, "spec.json"), JSON.stringify(spec));
+    jest.spyOn(console, "log").mockImplementation(() => {});
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+    fs.rmSync(siteDir, { recursive: true, force: true });
+  });
+
+  async function generate(apiOptions: Record<string, any> = {}) {
+    await runCommand(siteDir, "gen-api-docs", {
+      specPath: "spec.json",
+      outputDir: apiDir,
+      ...apiOptions,
+    });
+    return fs.readFileSync(path.join(apiDir, "ping.api.mdx"), "utf8");
+  }
+
+  it("points at the info page that it generates", async () => {
+    const page = await generate();
+    expect(fs.existsSync(path.join(apiDir, "minimal-api.info.mdx"))).toBe(true);
+    expect(page).toMatch(/^info_path: .*\/minimal-api$/m);
+  });
+
+  it("is omitted when showInfoPage is false", async () => {
+    const page = await generate({ showInfoPage: false });
+    expect(fs.existsSync(path.join(apiDir, "minimal-api.info.mdx"))).toBe(
+      false
+    );
+    expect(page).not.toContain("info_path");
+  });
+
+  it.each(["minimal-api.info.mdx", "minimal-api.md", "minimal-api.mdx"])(
+    "points at %s when it exists and showInfoPage is false",
+    async (file) => {
+      fs.writeFileSync(path.join(apiDir, file), "# Minimal API");
+      const page = await generate({ showInfoPage: false });
+      expect(page).toMatch(/^info_path: .*\/minimal-api$/m);
+      expect(fs.readFileSync(path.join(apiDir, file), "utf8")).toBe(
+        "# Minimal API"
+      );
+    }
+  );
+});
+
 describe("getInfoPath", () => {
   it.each([
     ["docs", "docs/petstore", "docs", "docs/petstore/petstore-api"],

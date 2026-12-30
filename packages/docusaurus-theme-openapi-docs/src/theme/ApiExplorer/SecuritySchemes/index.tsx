@@ -11,10 +11,14 @@ import Link from "@docusaurus/Link";
 import { translate } from "@docusaurus/Translate";
 import { useTypedSelector } from "@theme/ApiItem/hooks";
 
-function SecuritySchemes(props: any) {
+interface Props {
+  /** Path of the API's info page; undefined when the API has none. */
+  infoPath?: string;
+}
+
+function SecuritySchemes({ infoPath }: Props) {
   const options = useTypedSelector((state: any) => state.auth.options);
   const selected = useTypedSelector((state: any) => state.auth.selected);
-  const infoAuthPath = `/${props.infoPath}#authentication`;
 
   if (selected === undefined) return null;
 
@@ -23,6 +27,10 @@ function SecuritySchemes(props: any) {
   }
 
   const selectedAuth = options[selected];
+
+  // Links to the info page's authentication section, when there is an info page.
+  const renderName = (name: string) =>
+    infoPath ? <Link to={`/${infoPath}#authentication`}>{name}</Link> : name;
 
   // Each label uses a static `translate()` call (literal id + message) so that
   // `docusaurus write-translations` can statically extract it. A dynamic
@@ -99,7 +107,7 @@ function SecuritySchemes(props: any) {
                         message: "name:",
                       })}
                     </strong>{" "}
-                    <Link to={infoAuthPath}>{name ?? key}</Link>
+                    {renderName(name ?? key)}
                   </span>
                   <span>
                     <strong>
@@ -146,7 +154,7 @@ function SecuritySchemes(props: any) {
                         message: "name:",
                       })}
                     </strong>{" "}
-                    <Link to={infoAuthPath}>{name ?? key}</Link>
+                    {renderName(name ?? key)}
                   </span>
                   <span>
                     <strong>
@@ -191,7 +199,7 @@ function SecuritySchemes(props: any) {
                       message: "name:",
                     })}
                   </strong>{" "}
-                  <Link to={infoAuthPath}>{auth.name ?? auth.key}</Link>
+                  {renderName(auth.name ?? auth.key)}
                 </span>
                 <span>
                   <strong>
@@ -234,7 +242,7 @@ function SecuritySchemes(props: any) {
                       message: "name:",
                     })}
                   </strong>{" "}
-                  <Link to={infoAuthPath}>{name ?? key}</Link>
+                  {renderName(name ?? key)}
                 </span>
                 <span>
                   <strong>
@@ -282,7 +290,7 @@ function SecuritySchemes(props: any) {
                       message: "name:",
                     })}
                   </strong>{" "}
-                  <Link to={infoAuthPath}>{name ?? key}</Link>
+                  {renderName(name ?? key)}
                 </span>
                 <span>
                   <strong>
@@ -343,7 +351,7 @@ function SecuritySchemes(props: any) {
                       message: "name:",
                     })}
                   </strong>{" "}
-                  <Link to={infoAuthPath}>{name ?? key}</Link>
+                  {renderName(name ?? key)}
                 </span>
                 <span>
                   <strong>

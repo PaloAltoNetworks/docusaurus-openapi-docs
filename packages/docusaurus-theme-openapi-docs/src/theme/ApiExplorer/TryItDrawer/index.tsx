@@ -23,7 +23,7 @@ const FOCUSABLE =
 
 export interface Props {
   item: NonNullable<ApiItem>;
-  infoPath: string;
+  infoPath?: string;
   snippets?: React.ReactNode;
 }
 

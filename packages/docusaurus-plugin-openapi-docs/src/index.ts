@@ -368,6 +368,17 @@ custom_edit_url: null
         schema: (pageData) => schemaPageGenerator(pageData, parseMarkdown),
       };
 
+      // An API has no generated info page when `showInfoPage` is false, but the
+      // site can have its own page in the same place.
+      const infoPageIds = new Set(
+        loadedApi.filter((item) => item.type === "info").map((item) => item.id)
+      );
+      const hasInfoPage = (id: string) =>
+        infoPageIds.has(id) ||
+        [".info.mdx", ".md", ".mdx"].some((ext) =>
+          fs.existsSync(`${outputDir}/${id}${ext}`)
+        );
+
       loadedApi.map(async (item) => {
         if (downloadUrl) {
           item.downloadUrl = downloadUrl;
@@ -420,7 +431,9 @@ custom_edit_url: null
               item.infoId
             );
           }
-          if (item.infoId) item.infoPath = infoBasePath;
+          if (item.infoId && hasInfoPage(item.infoId)) {
+            item.infoPath = infoBasePath;
+          }
         }
 
         const generatePage = (template: string) =>

@@ -26,7 +26,7 @@ function ApiExplorer({
   infoPath,
 }: {
   item: NonNullable<ApiItem>;
-  infoPath: string;
+  infoPath?: string;
 }) {
   const metadata = useDoc();
   const { mask_credentials } = metadata.frontMatter;
