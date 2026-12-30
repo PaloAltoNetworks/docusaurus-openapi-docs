@@ -434,7 +434,7 @@ export function createItems(
       if (
         schemasOnly ||
         options?.showSchemas === true ||
-        schemaObject["x-tags"]
+        schemaObject["x-tags"]?.length
       ) {
         const baseIdSpaces =
           schemaObject?.title?.replace(" ", "-").toLowerCase() ?? "";
@@ -493,9 +493,24 @@ export function createItems(
       ),
     ];
 
+    // Get schema tags
+    const schemaItems = items.filter((item) => {
+      return item.type === "schema";
+    }) as SchemaPageMetadata[];
+    const schemaTags = [
+      ...new Set(
+        schemaItems
+          .flatMap((item) => item.schema["x-tags"])
+          .filter((item): item is string => !!item)
+      ),
+    ];
+
     // eslint-disable-next-line array-callback-return
     tags
-      .filter((tag) => operationTags.includes(tag.name!)) // include only tags referenced by operation
+      .filter(
+        (tag) =>
+          operationTags.includes(tag.name!) || schemaTags.includes(tag.name!)
+      ) // include only tags referenced by operation or schema
       // eslint-disable-next-line array-callback-return
       .map((tag) => {
         const description = getTagDisplayName(

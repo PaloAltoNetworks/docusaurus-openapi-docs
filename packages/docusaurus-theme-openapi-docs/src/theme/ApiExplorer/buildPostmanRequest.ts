@@ -17,6 +17,7 @@ import type {
   ServerObject,
 } from "docusaurus-plugin-openapi-docs/src/openapi/types";
 import cloneDeep from "lodash/cloneDeep";
+import isPlainObject from "lodash/isPlainObject";
 import * as sdk from "postman-collection";
 
 type Param = {
@@ -72,24 +73,24 @@ function setQueryParams(postman: sdk.Request, queryParams: NormalizedParam[]) {
 
       // Handle object values
       if (param.style === "deepObject") {
-        const jsonResult = tryDecodeJsonParam(param.value);
-        if (jsonResult && typeof jsonResult === "object") {
+        const jsonResult = decodeParamValue(param);
+        if (isPlainObject(jsonResult)) {
           return Object.entries(jsonResult).map(
             ([key, val]) =>
               new sdk.QueryParam({
-                key: `${param.name}[${key}]`,
-                value: String(val),
+                key: `${param.name}[${encodeURIComponent(key)}]`,
+                value: encodeURIComponent(String(val)),
               })
           );
         }
       } else if (param.explode) {
-        const jsonResult = tryDecodeJsonParam(param.value);
-        if (jsonResult && typeof jsonResult === "object") {
+        const jsonResult = decodeParamValue(param);
+        if (isPlainObject(jsonResult)) {
           return Object.entries(jsonResult).map(
             ([key, val]) =>
               new sdk.QueryParam({
-                key: key,
-                value: String(val),
+                key: encodeURIComponent(key),
+                value: encodeURIComponent(String(val)),
               })
           );
         }
@@ -148,7 +149,7 @@ function setPathParams(
       });
     }
 
-    const jsonResult = tryDecodeJsonParam(param.value);
+    const jsonResult = decodeParamValue(param);
 
     if (jsonResult && typeof jsonResult === "object") {
       if (param.style === "matrix") {
@@ -231,7 +232,7 @@ function buildCookie(cookieParams: NormalizedParam[]) {
   const cookies = cookieParams
     .map((param) => {
       if (param.value) {
-        const jsonResult = tryDecodeJsonParam(param.value as string);
+        const jsonResult = decodeParamValue(param);
         if (jsonResult && typeof jsonResult === "object") {
           if (param.style === "form" || param.style === undefined) {
             // Handle form style
@@ -321,7 +322,7 @@ function setHeaders(
         return;
       }
 
-      const jsonResult = tryDecodeJsonParam(param.value);
+      const jsonResult = decodeParamValue(param);
       if (jsonResult && typeof jsonResult === "object") {
         if (param.style === "simple" || param.style === undefined) {
           if (param.explode) {
@@ -355,12 +356,37 @@ function setHeaders(
   }
 }
 
-function tryDecodeJsonParam(value: string): any {
+function tryDecodeJsonParam(value: string, decode = decodeURI): any {
   try {
-    return JSON.parse(decodeURI(value));
+    return JSON.parse(decode(value));
   } catch (e) {
     return false;
   }
+}
+
+function isScalarSchema(schema: any): boolean {
+  if (schema?.type) {
+    return [schema.type]
+      .flat()
+      .every((type) => type !== "object" && type !== "array");
+  }
+  const members = schema?.anyOf ?? schema?.oneOf;
+  if (members) {
+    return members.every(isScalarSchema);
+  }
+  return schema?.allOf?.some(isScalarSchema) ?? false;
+}
+
+// Scalar params are sent as typed, even when the value is valid JSON.
+function decodeParamValue(param: NormalizedParam): any {
+  if (isScalarSchema(param.schema)) {
+    return false;
+  }
+  return tryDecodeJsonParam(
+    param.value as string,
+    // The form stores query values encoded with encodeURIComponent.
+    param.in === "query" ? decodeURIComponent : decodeURI
+  );
 }
 
 function setBodyMode(body: sdk.RequestBody, mode: string) {

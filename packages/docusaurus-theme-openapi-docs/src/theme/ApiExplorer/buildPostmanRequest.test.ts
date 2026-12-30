@@ -227,6 +227,60 @@ describe("buildPostmanRequest", () => {
       ]);
     });
 
+    it.each(["form", "deepObject"])(
+      "keeps a JSON array typed in the form as one value with style %s",
+      (style) => {
+        const value = encodeURIComponent("[1,2]");
+        expect(
+          query({
+            queryParams: [
+              { name: "ids", in: "query", style, explode: true, value },
+            ],
+          })
+        ).toEqual([["ids", value]]);
+      }
+    );
+
+    describe("object typed in the form", () => {
+      const typed = {
+        minPrice: 10,
+        "sort by": "a&b=c#d",
+        time: "10:30, 100%",
+        city: "Zürich",
+      };
+      // The text input stores query values encoded with encodeURIComponent.
+      const options = (style: string) => ({
+        queryParams: [
+          {
+            name: "filters",
+            in: "query",
+            style,
+            explode: true,
+            schema: { type: "object" },
+            value: encodeURIComponent(JSON.stringify(typed)),
+          },
+        ],
+      });
+
+      it.each([
+        ["form", (key: string) => key],
+        ["deepObject", (key: string) => `filters[${key}]`],
+      ])(
+        "sends each key and value intact with style %s",
+        async (style, name) => {
+          const { url } = await sendRequest(build(options(style)), {
+            type: "empty",
+          });
+          expect([...new URL(url).searchParams]).toEqual(
+            Object.entries(typed).map(([key, value]) => [
+              name(key),
+              String(value),
+            ])
+          );
+        }
+      );
+    });
+
     it("serializes a deepObject as name[key]=value pairs", () => {
       expect(
         query({
@@ -337,6 +391,79 @@ describe("buildPostmanRequest", () => {
       expect(cookie(options)).toContain(`flag=${String(value)}`);
     }
   );
+
+  it.each([undefined, "simple"])(
+    "keeps a JSON value as typed when the schema is a string (style %s)",
+    (style) => {
+      const value = '{"token":"abc","sessionId":"s1"}';
+      const schema = { type: "string" };
+      const options = {
+        queryParams: [
+          { name: "filter", in: "query", explode: true, schema, value },
+        ],
+        pathParams: [{ name: "petId", in: "path", schema, value }],
+        headerParams: [
+          { name: "X-Payload", in: "header", style, schema, value },
+        ],
+        cookieParams: [{ name: "session", in: "cookie", schema, value }],
+      };
+      expect(query(options)).toEqual([["filter", value]]);
+      expect(pathVariable(options)).toBe(value);
+      expect(headers(options)).toContainEqual(["X-Payload", value]);
+      expect(cookie(options)).toContain(`session=${encodeURIComponent(value)}`);
+    }
+  );
+
+  describe("JSON value and schema type", () => {
+    const value = '{"token":"abc","sessionId":"s1"}';
+    const string = { type: "string" };
+    const nullType = { type: "null" };
+    const object = { type: "object" };
+    const optionsFor = (schema: any) => ({
+      queryParams: [
+        { name: "filter", in: "query", explode: true, schema, value },
+      ],
+      pathParams: [{ name: "petId", in: "path", schema, value }],
+      headerParams: [{ name: "X-Payload", in: "header", schema, value }],
+      cookieParams: [{ name: "session", in: "cookie", schema, value }],
+    });
+
+    it.each([
+      { type: ["string", "null"] },
+      { type: ["string", "integer"] },
+      { anyOf: [string, nullType] },
+      { oneOf: [string, nullType] },
+      { allOf: [string, { description: "A token" }] },
+    ])("sends the value as typed for %j", (schema) => {
+      const options = optionsFor(schema);
+      expect(query(options)).toEqual([["filter", value]]);
+      expect(pathVariable(options)).toBe(value);
+      expect(headers(options)).toContainEqual(["X-Payload", value]);
+      expect(cookie(options)).toContain(`session=${encodeURIComponent(value)}`);
+    });
+
+    it.each([
+      undefined,
+      {},
+      object,
+      { type: ["object", "null"] },
+      { type: ["string", "object"] },
+      { anyOf: [string, object] },
+      { anyOf: [string, {}] },
+      { allOf: [object, { description: "A filter" }] },
+    ])("serializes the value as an object for %j", (schema) => {
+      const options = optionsFor(schema);
+      expect(query(options)).toEqual([
+        ["token", "abc"],
+        ["sessionId", "s1"],
+      ]);
+      expect(pathVariable(options)).toBe("token=abc,sessionId=s1");
+      expect(headers(options)).toContainEqual([
+        "X-Payload",
+        "token,abc,sessionId,s1",
+      ]);
+    });
+  });
 
   it("excludes null and serializes raw objects and allowEmptyValue booleans", () => {
     expect(
