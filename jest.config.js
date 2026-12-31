@@ -44,6 +44,8 @@ const config = {
 
 const bodyExamplesTest =
   "<rootDir>/packages/docusaurus-theme-openapi-docs/src/theme/ApiExplorer/Body/jsonExamples.test.ts";
+const hiddenBodyTest =
+  "<rootDir>/packages/docusaurus-theme-openapi-docs/src/theme/ApiExplorer/hiddenBody.test.ts";
 const requestTest =
   "<rootDir>/packages/docusaurus-theme-openapi-docs/src/theme/ApiExplorer/Request/makeRequest.test.ts";
 const bodyContentTypesTest =
@@ -94,6 +96,7 @@ module.exports = {
       testPathIgnorePatterns: [
         "/node_modules/",
         bodyExamplesTest.replace(/\./g, "\\.") + "$",
+        hiddenBodyTest.replace(/\./g, "\\.") + "$",
         requestTest.replace(/\./g, "\\.") + "$",
         ...markdownTests.map((test) => test.replace(/\./g, "\\.") + "$"),
         bodyContentTypesTest.replace(/\./g, "\\.") + "$",
@@ -138,6 +141,16 @@ module.exports = {
       displayName: "body-examples",
       testEnvironment: "jsdom",
       testMatch: [bodyExamplesTest],
+    },
+    {
+      ...bodyConfig,
+      displayName: "hidden-body",
+      testEnvironment: "jsdom",
+      testMatch: [hiddenBodyTest],
+      // Renders real components, which the package tsc already type-checks.
+      globals: {
+        "ts-jest": { ...bodyConfig.globals["ts-jest"], isolatedModules: true },
+      },
     },
     {
       ...bodyConfig,

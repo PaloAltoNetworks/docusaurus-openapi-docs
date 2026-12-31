@@ -62,7 +62,8 @@ function Body({
   jsonRequestBodyExample,
   methods,
   required,
-}: Props) {
+  initializeOnly = false,
+}: Props & { initializeOnly?: boolean }) {
   const contentType = useTypedSelector((state: any) => state.contentType.value);
   const schemaSelections = useTypedSelector(
     (state: any) => state.schemaSelection?.selections ?? {}
@@ -292,6 +293,10 @@ function Body({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [contentType, schemaSelections, defaultBody]);
 
+  if (initializeOnly) {
+    return null;
+  }
+
   // Now handle early returns after all hooks have been called
   if (schema?.format === "binary") {
     return (
@@ -513,6 +518,10 @@ function Body({
       </LiveApp>
     </FormItem>
   );
+}
+
+export function BodyInitializer(props: Props) {
+  return <Body {...props} initializeOnly />;
 }
 
 export default BodyWrap;
