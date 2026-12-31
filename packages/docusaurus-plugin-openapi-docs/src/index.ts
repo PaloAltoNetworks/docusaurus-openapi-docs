@@ -56,6 +56,140 @@ const externalizedJsonGlobs = [...EXTERNALIZABLE_COMPONENTS].flatMap(
   (component) => [`*.${component}.json`, `*.${component}.[0-9]*.json`]
 );
 
+type DocWriter = {
+  incremental: boolean;
+  write: (filePath: string, content: string) => void;
+  sync?: () => Promise<void>;
+};
+
+function createLegacyWriter(): DocWriter {
+  return {
+    incremental: false,
+    write(filePath, content) {
+      if (fs.existsSync(filePath)) {
+        return;
+      }
+      const dir = path.dirname(filePath);
+      if (!fs.existsSync(dir)) {
+        fs.mkdirSync(dir, { recursive: true });
+      }
+      fs.writeFileSync(filePath, content, "utf8");
+      console.log(chalk.green(`Successfully created "${filePath}"`));
+    },
+  };
+}
+
+function createIncrementalWriter(
+  outputDir: string,
+  schemasOnly: boolean
+): DocWriter {
+  const desired = new Map<string, string>();
+  const relativePath = (filePath: string) =>
+    posixPath(path.relative(outputDir, filePath));
+
+  return {
+    incremental: true,
+    write(filePath, content) {
+      const relPath = relativePath(filePath);
+      // A clean directory keeps the first page written for a duplicate path.
+      if (!desired.has(relPath)) {
+        desired.set(relPath, content);
+      }
+    },
+    async sync() {
+      for (const [relPath, content] of desired) {
+        const filePath = path.join(outputDir, relPath);
+        let current: string | undefined;
+        try {
+          if (fs.existsSync(filePath)) {
+            current = fs.readFileSync(filePath, "utf8");
+          }
+        } catch (err) {
+          console.error(
+            chalk.red(`Failed to read "${filePath}"`),
+            chalk.yellow(err)
+          );
+        }
+        if (current === content) {
+          continue;
+        }
+        try {
+          const dir = path.dirname(filePath);
+          if (!fs.existsSync(dir)) {
+            fs.mkdirSync(dir, { recursive: true });
+          }
+          fs.writeFileSync(filePath, content, "utf8");
+          console.log(chalk.green(`Successfully created "${filePath}"`));
+        } catch (err) {
+          console.error(
+            chalk.red(`Failed to write "${filePath}"`),
+            chalk.yellow(err)
+          );
+        }
+      }
+
+      const desiredPaths = new Set(desired.keys());
+      const staleFiles: string[] = [];
+      if (!schemasOnly) {
+        const generatedFiles = await Globby(
+          [
+            "*.api.mdx",
+            "*.info.mdx",
+            "*.tag.mdx",
+            "sidebar.js",
+            "sidebar.ts",
+            ...externalizedJsonGlobs,
+          ],
+          { cwd: path.resolve(outputDir), deep: 1 }
+        );
+        staleFiles.push(...generatedFiles.map((file) => posixPath(file)));
+      }
+
+      const schemasDir = `${outputDir}/schemas`;
+      if (fs.existsSync(schemasDir)) {
+        const schemaFiles = await Globby(
+          ["*.schema.mdx", ...externalizedJsonGlobs],
+          { cwd: path.resolve(schemasDir), deep: 1 }
+        );
+        staleFiles.push(
+          ...schemaFiles.map((file) => posixPath(path.join("schemas", file)))
+        );
+      }
+
+      for (const relPath of staleFiles) {
+        if (desiredPaths.has(relPath)) {
+          continue;
+        }
+        const filePath = path.join(outputDir, relPath);
+        try {
+          fs.unlinkSync(filePath);
+          console.log(chalk.green(`Cleanup succeeded for "${filePath}"`));
+        } catch (err) {
+          console.error(
+            chalk.red(`Cleanup failed for "${filePath}"`),
+            chalk.yellow(err)
+          );
+        }
+      }
+
+      if (
+        fs.existsSync(schemasDir) &&
+        fs.readdirSync(schemasDir).length === 0
+      ) {
+        try {
+          fs.rmdirSync(schemasDir);
+          console.log(chalk.green(`Cleanup succeeded for "${schemasDir}"`));
+        } catch (err) {
+          console.error(
+            chalk.red(`Cleanup failed for "${schemasDir}"`),
+            chalk.yellow(err)
+          );
+        }
+      }
+    },
+  };
+}
+
 export function getInfoPath(
   docRouteBasePath: string,
   outputDir: string,
@@ -144,7 +278,11 @@ export default function pluginOpenAPIDocs(
   let docRouteBasePath = docData ? docData.routeBasePath : undefined;
   let docPath = docData ? (docData.path ? docData.path : "docs") : undefined;
 
-  async function generateApiDocs(options: APIOptions, pluginId: any) {
+  async function generateApiDocs(
+    options: APIOptions,
+    pluginId: any,
+    incremental = false
+  ) {
     let {
       specPath,
       outputDir,
@@ -163,6 +301,9 @@ export default function pluginOpenAPIDocs(
 
     // Remove trailing slash before proceeding
     outputDir = outputDir.replace(/\/$/, "");
+    const writer = incremental
+      ? createIncrementalWriter(outputDir, isSchemasOnly)
+      : createLegacyWriter();
 
     // Override docPath if pluginId provided
     if (pluginId) {
@@ -217,18 +358,13 @@ export default function pluginOpenAPIDocs(
           ),
         });
 
-        if (!fs.existsSync(`${outputDir}/sidebar.ts`)) {
-          try {
-            fs.writeFileSync(`${outputDir}/sidebar.ts`, view, "utf8");
-            console.log(
-              chalk.green(`Successfully created "${outputDir}/sidebar.ts"`)
-            );
-          } catch (err) {
-            console.error(
-              chalk.red(`Failed to write "${outputDir}/sidebar.ts"`),
-              chalk.yellow(err)
-            );
-          }
+        try {
+          writer.write(`${outputDir}/sidebar.ts`, view);
+        } catch (err) {
+          console.error(
+            chalk.red(`Failed to write "${outputDir}/sidebar.ts"`),
+            chalk.yellow(err)
+          );
         }
       }
 
@@ -375,11 +511,12 @@ custom_edit_url: null
       );
       const hasInfoPage = (id: string) =>
         infoPageIds.has(id) ||
-        [".info.mdx", ".md", ".mdx"].some((ext) =>
-          fs.existsSync(`${outputDir}/${id}${ext}`)
-        );
+        (writer.incremental
+          ? [".md", ".mdx"]
+          : [".info.mdx", ".md", ".mdx"]
+        ).some((ext) => fs.existsSync(`${outputDir}/${id}${ext}`));
 
-      loadedApi.map(async (item) => {
+      const tasks = loadedApi.map(async (item) => {
         if (downloadUrl) {
           item.downloadUrl = downloadUrl;
         }
@@ -446,7 +583,8 @@ custom_edit_url: null
         const tagUtils = generatePage(tagMdTemplate);
 
         if (item.type === "api") {
-          if (!fs.existsSync(`${outputDir}/${item.id}.api.mdx`)) {
+          const apiPath = `${outputDir}/${item.id}.api.mdx`;
+          if (writer.incremental || !fs.existsSync(apiPath)) {
             try {
               // kebabCase(arg) returns 0-length string when arg is undefined
               if (item.id.length === 0) {
@@ -458,23 +596,13 @@ custom_edit_url: null
               // Write externalized JSON files
               for (const jsonFile of externalFiles) {
                 const jsonPath = `${outputDir}/${jsonFile.filename}`;
-                if (!fs.existsSync(jsonPath)) {
-                  fs.writeFileSync(jsonPath, jsonFile.content, "utf8");
-                  console.log(
-                    chalk.green(`Successfully created "${jsonPath}"`)
-                  );
-                }
+                writer.write(jsonPath, jsonFile.content);
               }
 
-              fs.writeFileSync(`${outputDir}/${item.id}.api.mdx`, view, "utf8");
-              console.log(
-                chalk.green(
-                  `Successfully created "${outputDir}/${item.id}.api.mdx"`
-                )
-              );
+              writer.write(apiPath, view);
             } catch (err) {
               console.error(
-                chalk.red(`Failed to write "${outputDir}/${item.id}.api.mdx"`),
+                chalk.red(`Failed to write "${apiPath}"`),
                 chalk.yellow(err)
               );
             }
@@ -482,30 +610,16 @@ custom_edit_url: null
         }
 
         if (item.type === "info") {
-          if (!fs.existsSync(`${outputDir}/${item.id}.info.mdx`)) {
-            try {
-              sidebarOptions?.categoryLinkSource === "info" || infoTemplate // Only use utils template if set to "info" or if infoTemplate is set
-                ? fs.writeFileSync(
-                    `${outputDir}/${item.id}.info.mdx`,
-                    utils,
-                    "utf8"
-                  )
-                : fs.writeFileSync(
-                    `${outputDir}/${item.id}.info.mdx`,
-                    view,
-                    "utf8"
-                  );
-              console.log(
-                chalk.green(
-                  `Successfully created "${outputDir}/${item.id}.info.mdx"`
-                )
-              );
-            } catch (err) {
-              console.error(
-                chalk.red(`Failed to write "${outputDir}/${item.id}.info.mdx"`),
-                chalk.yellow(err)
-              );
-            }
+          const infoPath = `${outputDir}/${item.id}.info.mdx`;
+          try {
+            sidebarOptions?.categoryLinkSource === "info" || infoTemplate // Only use utils template if set to "info" or if infoTemplate is set
+              ? writer.write(infoPath, utils)
+              : writer.write(infoPath, view);
+          } catch (err) {
+            console.error(
+              chalk.red(`Failed to write "${infoPath}"`),
+              chalk.yellow(err)
+            );
           }
         }
 
@@ -519,21 +633,13 @@ custom_edit_url: null
               ({ type, id }) =>
                 (type === "api" || type === "info") && id === item.id
             );
-          if (!idIsTaken && !fs.existsSync(`${outputDir}/${item.id}.tag.mdx`)) {
+          if (!idIsTaken) {
+            const tagPath = `${outputDir}/${item.id}.tag.mdx`;
             try {
-              fs.writeFileSync(
-                `${outputDir}/${item.id}.tag.mdx`,
-                tagUtils,
-                "utf8"
-              );
-              console.log(
-                chalk.green(
-                  `Successfully created "${outputDir}/${item.id}.tag.mdx"`
-                )
-              );
+              writer.write(tagPath, tagUtils);
             } catch (err) {
               console.error(
-                chalk.red(`Failed to write "${outputDir}/${item.id}.tag.mdx"`),
+                chalk.red(`Failed to write "${tagPath}"`),
                 chalk.yellow(err)
               );
             }
@@ -541,20 +647,8 @@ custom_edit_url: null
         }
 
         if (item.type === "schema") {
-          if (!fs.existsSync(`${outputDir}/schemas/${item.id}.schema.mdx`)) {
-            if (!fs.existsSync(`${outputDir}/schemas`)) {
-              try {
-                fs.mkdirSync(`${outputDir}/schemas`, { recursive: true });
-                console.log(
-                  chalk.green(`Successfully created "${outputDir}/schemas"`)
-                );
-              } catch (err) {
-                console.error(
-                  chalk.red(`Failed to create "${outputDir}/schemas"`),
-                  chalk.yellow(err)
-                );
-              }
-            }
+          const schemaPath = `${outputDir}/schemas/${item.id}.schema.mdx`;
+          if (writer.incremental || !fs.existsSync(schemaPath)) {
             try {
               // kebabCase(arg) returns 0-length string when arg is undefined
               if (item.id.length === 0) {
@@ -565,29 +659,13 @@ custom_edit_url: null
               // Write externalized JSON files in schemas directory
               for (const jsonFile of externalFiles) {
                 const jsonPath = `${outputDir}/schemas/${jsonFile.filename}`;
-                if (!fs.existsSync(jsonPath)) {
-                  fs.writeFileSync(jsonPath, jsonFile.content, "utf8");
-                  console.log(
-                    chalk.green(`Successfully created "${jsonPath}"`)
-                  );
-                }
+                writer.write(jsonPath, jsonFile.content);
               }
 
-              fs.writeFileSync(
-                `${outputDir}/schemas/${item.id}.schema.mdx`,
-                schemaView,
-                "utf8"
-              );
-              console.log(
-                chalk.green(
-                  `Successfully created "${outputDir}/${item.id}.schema.mdx"`
-                )
-              );
+              writer.write(schemaPath, schemaView);
             } catch (err) {
               console.error(
-                chalk.red(
-                  `Failed to write "${outputDir}/${item.id}.schema.mdx"`
-                ),
+                chalk.red(`Failed to write "${schemaPath}"`),
                 chalk.yellow(err)
               );
             }
@@ -595,6 +673,11 @@ custom_edit_url: null
         }
         return;
       });
+      await Promise.all(tasks);
+
+      if (writer.sync) {
+        await writer.sync();
+      }
 
       return;
     } catch (e) {
@@ -709,7 +792,11 @@ custom_edit_url: null
     }
   }
 
-  async function generateVersions(versions: object, outputDir: string) {
+  async function generateVersions(
+    versions: object,
+    outputDir: string,
+    incremental = false
+  ) {
     let versionsArray = [] as object[];
     for (const [version, metadata] of Object.entries(versions)) {
       versionsArray.push({
@@ -733,18 +820,23 @@ custom_edit_url: null
     }
 
     const versionsJson = JSON.stringify(versionsArray, null, 2);
+    const versionsPath = `${outputDir}/versions.json`;
+    const content = versionsJson + "\n";
+    if (incremental && fs.existsSync(versionsPath)) {
+      try {
+        if (fs.readFileSync(versionsPath, "utf8") === content) {
+          return;
+        }
+      } catch {
+        // Fall through and rewrite the file.
+      }
+    }
     try {
-      fs.writeFileSync(
-        `${outputDir}/versions.json`,
-        versionsJson + "\n",
-        "utf8"
-      );
-      console.log(
-        chalk.green(`Successfully created "${outputDir}/versions.json"`)
-      );
+      fs.writeFileSync(versionsPath, content, "utf8");
+      console.log(chalk.green(`Successfully created "${versionsPath}"`));
     } catch (err) {
       console.error(
-        chalk.red(`Failed to write "${outputDir}/versions.json"`),
+        chalk.red(`Failed to write "${versionsPath}"`),
         chalk.yellow(err)
       );
     }
@@ -767,7 +859,11 @@ custom_edit_url: null
     }
   }
 
-  async function generateAllVersions(options: APIOptions, pluginId: any) {
+  async function generateAllVersions(
+    options: APIOptions,
+    pluginId: any,
+    incremental = false
+  ) {
     const parentOptions = Object.assign({}, options);
     const { versions } = parentOptions as any;
 
@@ -788,8 +884,12 @@ custom_edit_url: null
       delete parentOptions.baseUrl;
       delete parentOptions.downloadUrl;
 
-      await generateVersions(mergedVersions, parentOptions.outputDir);
-      Object.keys(versions).forEach(async (key) => {
+      await generateVersions(
+        mergedVersions,
+        parentOptions.outputDir,
+        incremental
+      );
+      for (const key of Object.keys(versions)) {
         if (key === "all") {
           console.error(
             chalk.red(
@@ -802,8 +902,8 @@ custom_edit_url: null
           ...parentOptions,
           ...versionOptions,
         };
-        await generateApiDocs(mergedOptions, pluginId);
-      });
+        await generateApiDocs(mergedOptions, pluginId, incremental);
+      }
     }
   }
 
@@ -861,11 +961,16 @@ custom_edit_url: null
         .option("-p, --plugin-id <plugin>", "OpenAPI docs plugin ID.")
         .option("--all-versions", "Generate all versions.")
         .option("--schemas-only", "Generate only schema docs.")
+        .option(
+          "--incremental",
+          "Only write changed files and remove stale generated files."
+        )
         .action(async (id, instance) => {
           const options = instance.opts();
           const pluginId = options.pluginId;
           const allVersions = options.allVersions;
           const schemasOnly = options.schemasOnly;
+          const incremental = options.incremental;
           const pluginInstances = getPluginInstances(plugins);
           let targetConfig: any;
           let targetDocsPluginId: any;
@@ -903,13 +1008,21 @@ custom_edit_url: null
                 )
               );
             } else {
-              Object.keys(targetConfig).forEach(async function (key) {
+              for (const key of Object.keys(targetConfig)) {
                 const apiOptions = withSchemaOverride(targetConfig[key]);
-                await generateApiDocs(apiOptions, targetDocsPluginId);
+                await generateApiDocs(
+                  apiOptions,
+                  targetDocsPluginId,
+                  incremental
+                );
                 if (allVersions) {
-                  await generateAllVersions(apiOptions, targetDocsPluginId);
+                  await generateAllVersions(
+                    apiOptions,
+                    targetDocsPluginId,
+                    incremental
+                  );
                 }
-              });
+              }
             }
           } else if (!targetConfig[id]) {
             console.error(
@@ -917,9 +1030,13 @@ custom_edit_url: null
             );
           } else {
             const apiOptions = withSchemaOverride(targetConfig[id]);
-            await generateApiDocs(apiOptions, targetDocsPluginId);
+            await generateApiDocs(apiOptions, targetDocsPluginId, incremental);
             if (allVersions) {
-              await generateAllVersions(apiOptions, targetDocsPluginId);
+              await generateAllVersions(
+                apiOptions,
+                targetDocsPluginId,
+                incremental
+              );
             }
           }
         });
@@ -933,10 +1050,15 @@ custom_edit_url: null
         .arguments("<id:version>")
         .option("-p, --plugin-id <plugin>", "OpenAPI docs plugin ID.")
         .option("--schemas-only", "Generate only schema docs.")
+        .option(
+          "--incremental",
+          "Only write changed files and remove stale generated files."
+        )
         .action(async (id, instance) => {
           const options = instance.opts();
           const pluginId = options.pluginId;
           const schemasOnly = options.schemasOnly;
+          const incremental = options.incremental;
           const pluginInstances = getPluginInstances(plugins);
           let targetConfig: any;
           let targetDocsPluginId: any;
@@ -994,15 +1116,23 @@ custom_edit_url: null
                 )
               );
             } else {
-              await generateVersions(mergedVersions, parentConfig.outputDir);
-              Object.keys(versions).forEach(async (key) => {
+              await generateVersions(
+                mergedVersions,
+                parentConfig.outputDir,
+                incremental
+              );
+              for (const key of Object.keys(versions)) {
                 const versionConfig = versions[key];
                 const mergedConfig = withSchemaOverride({
                   ...parentConfig,
                   ...versionConfig,
                 });
-                await generateApiDocs(mergedConfig, targetDocsPluginId);
-              });
+                await generateApiDocs(
+                  mergedConfig,
+                  targetDocsPluginId,
+                  incremental
+                );
+              }
             }
           } else if (!versions[versionId]) {
             console.error(
@@ -1016,8 +1146,16 @@ custom_edit_url: null
               ...parentConfig,
               ...versionConfig,
             });
-            await generateVersions(mergedVersions, parentConfig.outputDir);
-            await generateApiDocs(mergedConfig, targetDocsPluginId);
+            await generateVersions(
+              mergedVersions,
+              parentConfig.outputDir,
+              incremental
+            );
+            await generateApiDocs(
+              mergedConfig,
+              targetDocsPluginId,
+              incremental
+            );
           }
         });
 

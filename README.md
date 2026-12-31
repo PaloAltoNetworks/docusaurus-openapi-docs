@@ -517,6 +517,14 @@ yarn docusaurus gen-api-docs petstore --schemas-only
 
 The `--schemas-only` flag is also available for `gen-api-docs:version`.
 
+To only write generated files that are missing or whose content changed, and to remove stale generated files that are no longer produced by the specs, use the `--incremental` flag:
+
+```bash
+yarn docusaurus gen-api-docs all --incremental
+```
+
+> Without `--incremental`, `gen-api-docs` skips files that already exist and never deletes files. With `--incremental`, unchanged files are left untouched (including their modification times), stale generated MDX, sidebar and externalized JSON files are removed, and unrelated files such as hand-authored docs and `_category_.json` are preserved. The flag works with `--all-versions`, `--schemas-only` and the `all` id, and is also available for `gen-api-docs:version`.
+
 ### Cleaning API Docs
 
 To clean/remove all API Docs, run the following command from the root directory of your project:
