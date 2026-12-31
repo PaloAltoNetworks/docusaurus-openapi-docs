@@ -68,13 +68,12 @@ export default function FormBodyItem({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const [value, setValue] = useState(() => {
-    let initialValue = exampleValue ?? "";
-
     if (schemaObject.type === "object" && exampleValue) {
-      initialValue = JSON.stringify(exampleValue, null, 2);
+      return JSON.stringify(exampleValue, null, 2);
     }
 
-    return initialValue;
+    // A form sends text, so 3 and false have to be strings too.
+    return String(exampleValue ?? "");
   });
 
   useEffect(() => {
