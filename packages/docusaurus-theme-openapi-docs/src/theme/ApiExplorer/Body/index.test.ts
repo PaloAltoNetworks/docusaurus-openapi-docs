@@ -269,6 +269,26 @@ describe("request body media types", () => {
     });
   });
 
+  it("prefills form fields with their example or default", () => {
+    const { formFields } = renderBody("multipart/form-data", {
+      "multipart/form-data": {
+        schema: {
+          type: "object",
+          properties: {
+            both: { type: "integer", example: 1, default: 2 },
+            limit: { type: "integer", default: 0 },
+            name: { type: "string" },
+          },
+        },
+      },
+    });
+    expect(formFields.map((field) => field.exampleValue)).toEqual([
+      1,
+      0,
+      undefined,
+    ]);
+  });
+
   it("keeps binary uploads", () => {
     const { editors } = renderBody("application/pdf", {
       "application/pdf": { schema: { type: "string", format: "binary" } },

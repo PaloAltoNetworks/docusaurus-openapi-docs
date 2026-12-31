@@ -54,6 +54,11 @@ jest.mock("@theme/ApiExplorer/LiveEditor", () => ({
   default: (props: EditorProps) => mockEditor(props),
 }));
 jest.mock("@theme/ApiExplorer/FormFileUpload", () => () => null);
+jest.mock("@theme/ApiExplorer/FormTextInput", () => ({
+  __esModule: true,
+  default: ({ value }: { value?: string }) =>
+    mockContainer({ children: value }),
+}));
 jest.mock("@theme/ApiExplorer/FormItem", () => ({
   __esModule: true,
   default: (props: any) => mockContainer(props),
@@ -496,6 +501,39 @@ describe("JSON request examples", () => {
       expect(editors).toHaveLength(0);
     }
   );
+
+  it.each<[any, string]>([
+    [3, "3"],
+    [0, "0"],
+    [false, "false"],
+    ["text", "text"],
+    [["x", "y"], "x,y"],
+  ])("shows and stores the form value %p as text", (value, text) => {
+    const { default: FormBodyItem } = jest.requireActual("./FormBodyItem");
+    const store = configureStore({
+      reducer: { body: bodyReducer },
+      preloadedState: { body: { type: "empty" as const } },
+    });
+    host = document.createElement("div");
+    mountedRoot = createRoot(host);
+    const field = React.createElement(FormBodyItem, {
+      id: "field",
+      schema: {},
+      schemaObject: {},
+      exampleValue: value,
+    });
+    // eslint-disable-next-line testing-library/no-unnecessary-act -- Direct ReactDOM rendering needs act to flush effects.
+    act(() =>
+      mountedRoot?.render(
+        React.createElement(Provider, { store, children: field })
+      )
+    );
+    expect(host.innerHTML).toBe(text);
+    expect(store.getState().body).toEqual({
+      type: "form",
+      content: { field: { type: "string", value: text } },
+    });
+  });
 
   it("keeps binary uploads", () => {
     const { editors } = renderBody(

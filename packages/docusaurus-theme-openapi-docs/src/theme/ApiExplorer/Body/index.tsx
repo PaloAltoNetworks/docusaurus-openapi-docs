@@ -345,7 +345,7 @@ function Body({
                     schemaObject={val}
                     id={key}
                     schema={schema}
-                    exampleValue={val.example}
+                    exampleValue={val.example ?? val.default}
                     label={key}
                     required={
                       Array.isArray(schema.required) &&
