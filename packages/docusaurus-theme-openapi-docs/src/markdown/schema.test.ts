@@ -95,6 +95,33 @@ describe("getSchemaName", () => {
     expect(getSchemaName(schema)).toBe("(string | null)<uuid>");
   });
 
+  it.each<[any, string]>([
+    [{ type: "string" }, "string | null"],
+    [{ type: "string", format: "date" }, "string<date> | null"],
+    [{ type: "array", items: { type: "string" } }, "string[] | null"],
+    [{ type: "object" }, "object | null"],
+    [{ properties: {} }, "object | null"],
+    ["circular(Node)", "Node | null"],
+  ])("names anyOf and oneOf with %p or null", (member, name) => {
+    const members = [member, { type: "null" }];
+    expect(getSchemaName({ anyOf: members } as any)).toBe(name);
+    expect(getSchemaName({ oneOf: members } as any)).toBe(name);
+  });
+
+  it("keeps object for other anyOf and oneOf schemas", () => {
+    const members = [{ type: "string" }, { type: "integer" }];
+    expect(getSchemaName({ anyOf: members } as any)).toBe("object");
+    expect(getSchemaName({ oneOf: members } as any)).toBe("object");
+  });
+
+  it("puts nullable array items in parentheses", () => {
+    const schema: any = {
+      type: "array",
+      items: { anyOf: [{ type: "string" }, { type: "null" }] },
+    };
+    expect(getSchemaName(schema)).toBe("(string | null)[]");
+  });
+
   it("resolves type from an allOf wrapper that contains an enum", () => {
     const schema = {
       allOf: [{ type: "string", enum: ["a", "b"] }],

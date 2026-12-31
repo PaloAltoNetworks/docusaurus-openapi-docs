@@ -99,12 +99,13 @@ function prettyName(schema: SchemaObject, circular?: boolean) {
     return "object";
   }
 
-  if (schema.oneOf) {
-    return "object";
-  }
-
-  if (schema.anyOf) {
-    return "object";
+  const members = (schema.oneOf ?? schema.anyOf) as SchemaObject[] | undefined;
+  if (members) {
+    // One type or null, such as `anyOf: [{ type: "string" }, { type: "null" }]`
+    const types = members.filter((member) => member.type !== "null");
+    return members.length === 2 && types.length === 1
+      ? `${getSchemaName(types[0]) || "object"} | null`
+      : "object";
   }
 
   if (t.single === "object") {
@@ -134,8 +135,8 @@ export function getSchemaName(
   if (schema.items) {
     const items = schema.items as SchemaObject;
     const inner = getSchemaName(items, circular);
-    const needsParens =
-      Array.isArray((items as any).type) && (items as any).type.length > 1;
+    const isUnion = items.oneOf || items.anyOf || Array.isArray(items.type);
+    const needsParens = isUnion && inner.includes(" | ");
     return needsParens ? `(${inner})[]` : `${inner}[]`;
   }
 
