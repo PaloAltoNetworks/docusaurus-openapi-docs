@@ -389,6 +389,7 @@ function normalize(schema: unknown): SchemaNode {
       return node;
     }
     const members = node.allOf ?? [];
+    const hidesTitle = "title" in node && node.title === undefined;
     let choices = separateChoices(node);
     const conflicts: string[] = [];
     try {
@@ -408,6 +409,9 @@ function normalize(schema: unknown): SchemaNode {
     } catch {
       // fall back to the unmerged schema
       choices = [];
+    }
+    if (hidesTitle) {
+      node = { ...node, title: undefined };
     }
     if (choices.length > 0) {
       node = {

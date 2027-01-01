@@ -1609,7 +1609,10 @@ const SchemaNode: React.FC<SchemaProps> = ({
       ) as SchemaObject;
       const dropped = Object.entries(
         (schema.properties ?? {}) as Record<string, SchemaObject>
-      ).filter(([key]) => !merged.properties?.[key]);
+      ).filter(
+        ([key, property]) =>
+          (property as unknown) !== false && !merged.properties?.[key]
+      );
       if (Object.keys(merged).length > 0) {
         host = dropped.length
           ? {

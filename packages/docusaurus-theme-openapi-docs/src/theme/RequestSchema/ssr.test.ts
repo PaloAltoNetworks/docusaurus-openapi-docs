@@ -630,6 +630,24 @@ describe("discriminator hosts", () => {
     expect(ids(view)).toContain("request-cat.meow");
   });
 
+  it("hides a field that the schema sets to false", () => {
+    const view = body({
+      type: "object",
+      properties: { a: false },
+      allOf: [
+        {
+          discriminator: {
+            propertyName: "kind",
+            mapping: { cat: { properties: { meow: { type: "string" } } } },
+          },
+          properties: { kind: { type: "string" }, a: { type: "string" } },
+        },
+      ],
+    });
+    expect(ids(view)).toContain("request-kind");
+    expect(ids(view)).not.toContain("request-a");
+  });
+
   it("treats a shared field as the same however it is written", () => {
     const person = { type: "object", properties: { name: { type: "string" } } };
     const owner = { allOf: [person], description: "Owner" };

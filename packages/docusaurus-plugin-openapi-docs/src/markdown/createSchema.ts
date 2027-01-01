@@ -5,8 +5,6 @@
  * LICENSE file in the root directory of this source tree.
  * ========================================================================== */
 
-// eslint-disable-next-line import/no-extraneous-dependencies
-import { merge } from "allof-merge";
 import clsx from "clsx";
 
 import {
@@ -16,6 +14,7 @@ import {
 import { createDescription } from "./createDescription";
 import { createDetails } from "./createDetails";
 import { createDetailsSummary } from "./createDetailsSummary";
+import { mergeSchema } from "./mergeSchema";
 import { getSchemaName } from "./schema";
 import { create, guard } from "./utils";
 import { SchemaObject } from "../openapi/types";
@@ -99,10 +98,10 @@ export function mergeAllOf(
     console.warn(msg);
   }
 ) {
-  const mergedSchemas = merge(stripConflictingAdditionalProps(allOf), {
-    onMergeError,
-  }) as SchemaObject;
-  return mergedSchemas ?? ({} as SchemaObject);
+  return mergeSchema(
+    stripConflictingAdditionalProps(allOf),
+    onMergeError
+  ) as SchemaObject;
 }
 
 /**
