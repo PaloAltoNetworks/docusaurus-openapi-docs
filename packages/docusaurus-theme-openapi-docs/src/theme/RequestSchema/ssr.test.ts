@@ -1708,6 +1708,57 @@ describe("schema examples (#1752)", () => {
   });
 });
 
+describe("additionalProperties value label (#539)", () => {
+  const object = { type: "object", properties: { url: { type: "string" } } };
+  const list = { type: "array", items: { type: "string" } };
+  const title = "DownloadLinks";
+
+  // The plugin writes the component name into the title of a $ref schema.
+  it.each([
+    ["an object", { ...object, title }, "object"],
+    [
+      "an object without a type",
+      { ...object, title, type: undefined },
+      "object",
+    ],
+    ["an array", { ...list, title }, "string[]"],
+    ["a oneOf", { title, oneOf: [object, { type: "string" }] }, "object"],
+    ["an allOf of objects", { title, allOf: [object, object] }, "object"],
+    [
+      "an allOf of arrays",
+      { title, allOf: [list, { maxItems: 2 }] },
+      "string[]",
+    ],
+    [
+      "an allOf of an enum",
+      { allOf: [{ type: "string", enum: ["a"], title }] },
+      "string",
+    ],
+    [
+      "an object with an XML name",
+      { ...object, title, xml: { name: "link" } },
+      "object",
+    ],
+    ["a circular allOf", { allOf: ["circular(Node)"] }, "Node"],
+  ])("labels %s", (_, additionalProperties, label) => {
+    const view = serverMarkup(
+      React.createElement(RequestSchema, {
+        title: "Body",
+        body: {
+          content: {
+            "application/json": {
+              schema: { type: "object", additionalProperties } as any,
+            },
+          },
+        },
+      }),
+      "classic"
+    );
+    expect(view.replace(/<[^>]+>/g, "")).toContain(`property name* ${label}`);
+    expect(view).not.toContain(title);
+  });
+});
+
 describe("free-form additionalProperties (#966)", () => {
   const body = (schema: any, layout: "classic" | "modern" = "classic") =>
     serverMarkup(

@@ -945,13 +945,21 @@ const AdditionalPropertiesRow: React.FC<SchemaProps> = ({
     additionalProperties.oneOf ||
     additionalProperties.anyOf
   ) {
-    const title =
-      additionalProperties.title || getSchemaName(additionalProperties);
+    // An allOf is merged, otherwise a list would read "object". The title, which
+    // the plugin fills with the component name, and the XML name are left out:
+    // getSchemaName would show them in place of the type.
+    const merged = additionalProperties.allOf
+      ? mergeAllOf(additionalProperties)
+      : additionalProperties;
+    const schemaName =
+      getSchemaName({ ...merged, title: undefined, xml: undefined }) ||
+      circularName(additionalProperties.allOf?.[0]) ||
+      "object";
     const required = schema.required || false;
     return (
       <SchemaNodeDetails
         name={PLACEHOLDER_NAME}
-        schemaName={title}
+        schemaName={schemaName}
         required={required}
         nullable={schema.nullable}
         schema={additionalProperties}
