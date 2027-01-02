@@ -8,11 +8,12 @@
 import type { Nodes, Root } from "mdast";
 
 export type MarkdownParser = (value: string) => Root;
+type LoadedParser = MarkdownParser & { summary(value: string): string };
 
-let markdownParserPromise: Promise<MarkdownParser | undefined> | undefined;
+let markdownParserPromise: Promise<LoadedParser | undefined> | undefined;
 
 /** Load the ESM parser on the asynchronous generation path, without a transpiler. */
-export function loadMarkdownParser(): Promise<MarkdownParser | undefined> {
+export function loadMarkdownParser(): Promise<LoadedParser | undefined> {
   if (!markdownParserPromise) {
     // CommonJS TypeScript output rewrites import() to require(). Keep native
     // imports here; all module specifiers are fixed, never supplied by users.
@@ -35,19 +36,19 @@ export function loadMarkdownParser(): Promise<MarkdownParser | undefined> {
         return load();
       })
       .then(([{ fromMarkdown }, { gfm }, { gfmFromMarkdown }]) => {
-        const options = {
-          extensions: [
-            gfm(),
-            {
-              // Match MDX blocks and expose image alt text without rewriting syntax.
-              disable: {
-                null: ["htmlFlow", "codeIndented", "labelStartImage"],
-              },
-            },
-          ],
+        const options = (disabled: string[]) => ({
+          extensions: [gfm(), { disable: { null: disabled } }],
           mdastExtensions: [gfmFromMarkdown()],
-        };
-        return (value: string) => fromMarkdown(value, options);
+        });
+        // The MDX cleaner needs source offsets inside alt text. Summaries need
+        // the image node itself so the parser can supply its text alternative.
+        const mdx = ["htmlFlow", "codeIndented"];
+        const body = options([...mdx, "labelStartImage"]);
+        const summary = options(mdx);
+        return Object.assign((value: string) => fromMarkdown(value, body), {
+          summary: (value: string) =>
+            descriptionSummary(fromMarkdown(value, summary)),
+        });
       })
       .catch(() => {
         // Restricted VM contexts may not support native imports. Keep generation
@@ -275,6 +276,38 @@ export function render(children: Children): string {
 const htmlTagNames =
   "button|code|details|summary|hr|br|span|strong|small|table|thead|tbody|td|tr|th|h1|h2|h3|h4|h5|h6|title|p|em|b|i|u|strike|bold|a|li|ol|ul|img|svg|div|center";
 const allowedHtmlTag = new RegExp(`^<\\/?(?:${htmlTagNames})(?=[\\s/>])`, "u");
+
+/** Get the first visible line, resolving references against the full description. */
+function descriptionSummary(root: Root): string {
+  const text = (node: Nodes): string => {
+    if (node.type === "footnoteDefinition") return "";
+    if (node.type === "break") return "\n";
+    if (node.type === "html") {
+      if (/^<br[\s/>]/i.test(node.value)) return " ";
+      if (/^<\/(?:p|div|li|h[1-6])\s*>/i.test(node.value)) return "\n";
+      if (
+        allowedHtmlTag.test(node.value.toLowerCase()) ||
+        node.value.startsWith("<!--")
+      )
+        return "";
+    }
+    if ("alt" in node) return (node.alt ?? "").replace(/\r?\n/g, " ");
+    if ("value" in node) return node.value;
+    if (!("children" in node)) return "";
+    const block = /^(root|list|listItem|blockquote|table)$/.test(node.type);
+    const separator = block ? "\n" : node.type === "tableRow" ? " " : "";
+    const content = node.children.map(text).join(separator);
+    return node.type === "link" || node.type === "linkReference"
+      ? content.replace(/\r?\n/g, " ")
+      : content;
+  };
+  return (
+    text(root)
+      .split(/\r\n?|\n/)
+      .find((line) => line.trim())
+      ?.trim() ?? ""
+  );
+}
 
 // Match the whole HTML tag name, without consuming a comparison's equals sign.
 export const lessThan = new RegExp(

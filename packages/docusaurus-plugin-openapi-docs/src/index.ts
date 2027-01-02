@@ -237,7 +237,7 @@ export default function pluginOpenAPIDocs(
         : `---
 id: {{{id}}}
 title: "{{{title}}}"
-description: "{{{frontMatter.description}}}"
+description: {{{descriptionYaml}}}
 {{^api}}
 sidebar_label: Introduction
 {{/api}}
@@ -286,7 +286,7 @@ mask_credentials: false
         : `---
 id: {{{id}}}
 title: "{{{title}}}"
-description: "{{{frontMatter.description}}}"
+description: {{{descriptionYaml}}}
 sidebar_label: "{{{title}}}"
 hide_title: true
 custom_edit_url: null
@@ -326,7 +326,7 @@ import {useCurrentSidebarCategory} from '@docusaurus/theme-common';
         : `---
 id: {{{id}}}
 title: "{{{title}}}"
-description: "{{{frontMatter.description}}}"
+description: {{{descriptionYaml}}}
 sidebar_label: "{{{title}}}"
 hide_title: true
 {{#schema}}
@@ -392,6 +392,7 @@ custom_edit_url: null
           };
         }
 
+        const originalDescription = item.frontMatter.description;
         // Generate markdown, with externalization for API and schema pages
         let externalFiles: ExternalFile[] = [];
         if (
@@ -436,9 +437,25 @@ custom_edit_url: null
           }
         }
 
+        // Only the built-in templates use the plain YAML scalar. Keep the
+        // original descriptions available to custom templates and page bodies.
+        const source =
+          item.type === "api"
+            ? item.api.description
+            : item.type === "info"
+              ? item.info.description
+              : item.type === "schema"
+                ? item.schema.description
+                : undefined;
+        const descriptionYaml =
+          source &&
+          parseMarkdown &&
+          item.frontMatter.description === originalDescription
+            ? JSON.stringify(parseMarkdown.summary(source))
+            : `"${item.frontMatter.description}"`;
         const generatePage = (template: string) =>
           withMarkdownExportFrontMatter(
-            render(template, item),
+            render(template, { ...item, descriptionYaml }),
             item.frontMatter
           );
         const view = generatePage(mdTemplate);
