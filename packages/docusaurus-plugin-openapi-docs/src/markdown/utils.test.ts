@@ -502,6 +502,28 @@ describe("asynchronous Markdown generation", () => {
     return fs.readFileSync(path.join(directory, file!), "utf8");
   }
 
+  it("writes plain text in default descriptions and keeps Markdown in the body", async () => {
+    const file = path.join(siteDir, "spec.json");
+    const spec = JSON.parse(fs.readFileSync(file, "utf8"));
+    const link = "Endpoint to get [Profile](./page/to/profile)";
+    spec.paths["/pets"].get.description = link + "\n\nMore **details**.";
+    spec.info.description =
+      "See **our** [guide][g] &amp; ![icon](image).\n\n[g]: ./guide";
+    spec.components.schemas.Pet.description =
+      "Match `\\d+` or &#92;w+ in &quot;id&quot;.";
+    fs.writeFileSync(file, JSON.stringify(spec));
+
+    await generate();
+    const api = page(".api.mdx");
+    expect(api).toContain('description: "Endpoint to get Profile"');
+    expect(api).toContain(link + "\n\nMore **details**.");
+    expect(page(".info.mdx")).toContain('description: "See our guide & icon."');
+    expect(page(".schema.mdx", path.join(outputDir, "schemas"))).toContain(
+      'description: "Match \\\\d+ or \\\\w+ in \\"id\\"."'
+    );
+    expect(page(".tag.mdx")).toContain('description: "pets"');
+  });
+
   it("loads the parser and passes it through all default page generators", async () => {
     await generate();
     const api = page(".api.mdx");

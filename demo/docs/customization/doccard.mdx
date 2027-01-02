@@ -13,6 +13,11 @@ as plain text. Any Markdown inside the description is escaped rather than
 rendered. To support Markdown, you can swizzle the component and update it to use
 `@theme/Markdown`.
 
+The built-in API, info, and schema templates write plain-text summaries. To keep
+Markdown formatting on those cards, use a custom template that reads
+`frontMatter.description`, as in the [demo API template](https://github.com/PaloAltoNetworks/docusaurus-openapi-docs/blob/main/demo/templates/api.mustache).
+Swizzling alone cannot restore formatting removed during generation.
+
 ## Swizzling the component
 
 Docusaurus 3.10 renders the card description in a separate `DocCard/Description` component, so you only need to eject that one. Run the swizzle command from your site directory:
